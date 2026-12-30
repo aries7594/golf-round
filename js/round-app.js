@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229j";
+var APP_BUILD_VERSION = "20261229k";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1341,7 +1341,6 @@ function handlePwaInstallClick() {
   var modal = document.getElementById("pwaInstallGuideModal");
   var androidBox = document.getElementById("pwaGuideAndroidBox");
   var iosBox = document.getElementById("pwaGuideIosBox");
-  var readyNote = document.getElementById("pwaAndroidReadyNote");
   var actionBtn = document.getElementById("pwaAndroidInstallActionBtn");
   var fallbackNote = document.getElementById("pwaAndroidFallbackNote");
 
@@ -1352,11 +1351,9 @@ function handlePwaInstallClick() {
     if (iosBox) iosBox.style.display = "none";
     if (androidBox) androidBox.style.display = "block";
     if (deferredPwaPrompt) {
-      if (readyNote) readyNote.style.display = "block";
       if (actionBtn) actionBtn.style.display = "block";
       if (fallbackNote) fallbackNote.style.display = "none";
     } else {
-      if (readyNote) readyNote.style.display = "none";
       if (actionBtn) actionBtn.style.display = "none";
       if (fallbackNote) fallbackNote.style.display = "block";
     }
@@ -1374,7 +1371,7 @@ function triggerDeferredPwaInstall() {
     if (choice && choice.outcome === "accepted") {
       closePwaInstallModal();
       dismissPwaInstallBar();
-      showToast("✅ 설치 완료! 오른쪽으로 넘긴 마지막 화면(또는 앱 목록)에서 초록색 골프 깃발 아이콘을 찾아보세요.", 4200);
+      showToast("✅ 설치 완료! 앱 목록에서 Golf Round 아이콘을 찾아보세요.", 4200);
     }
     deferredPwaPrompt = null;
   }).catch(function () {

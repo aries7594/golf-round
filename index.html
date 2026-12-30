@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261229j">
+  <meta name="app-version" content="20261229k">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261229j">
+  <link rel="manifest" href="manifest.json?v=20261229k">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229j">
-  <link rel="stylesheet" href="css/round.css?v=20261229j">
+  <link rel="stylesheet" href="css/app.css?v=20261229k">
+  <link rel="stylesheet" href="css/round.css?v=20261229k">
 </head>
 
 <body>
@@ -403,7 +403,7 @@
     </div>
   </div>
 
-  <!-- Unified PWA Install Guide Modal (icon preview + icon location + Android/iOS instructions) -->
+  <!-- Unified PWA Install Guide Modal (icon preview + OS-specific instructions & icon location) -->
   <div id="pwaInstallGuideModal" class="mode-modal-backdrop" style="z-index:10600;"
     onclick="if(event.target===this) closePwaInstallModal()">
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
@@ -411,23 +411,25 @@
       <div class="pwa-icon-preview-wrap">
         <img src="icons/icon-192.png" alt="Golf Round 앱 아이콘" class="pwa-icon-preview-img">
         <div class="pwa-icon-preview-name">Golf Round</div>
-        <div class="pwa-icon-preview-hint">휴대폰에 이 앱 아이콘이 생겨요</div>
       </div>
-      <div class="pwa-loc-tip">
-        📍 <b>아이콘 찾는 법:</b> 설치 후 첫 화면이 아니라 <b>오른쪽으로 넘긴 마지막 화면(또는 앱 목록)</b>에 위 초록색 골프 깃발 아이콘이 생깁니다. 아이콘을 길게 눌러 첫 화면으로 옮겨두시면 편해요!
-      </div>
-      <div id="pwaGuideAndroidBox" class="gg-box gg-box-main" style="display:none;">
-        <div id="pwaAndroidReadyNote">아래 버튼을 누르면 바로 설치 창이 열립니다.</div>
-        <button type="button" class="gg-btn-main" id="pwaAndroidInstallActionBtn" style="background:#1b5e20; margin-top:8px;"
+      <div id="pwaGuideAndroidBox" style="display:none;">
+        <div class="pwa-loc-tip">설치 후 <b>앱 목록</b>에 위 아이콘이 추가됩니다.</div>
+        <button type="button" class="gg-btn-main" id="pwaAndroidInstallActionBtn" style="background:#1b5e20;"
           onclick="triggerDeferredPwaInstall()">📲 지금 바로 설치하기</button>
-        <div id="pwaAndroidFallbackNote" style="display:none; font-size:12.5px; line-height:1.45; margin-top:6px;">
+        <div id="pwaAndroidFallbackNote" class="gg-box gg-box-main" style="display:none; font-size:12.5px; line-height:1.45;">
           브라우저 오른쪽 위 <b>⋮ 메뉴</b> ➔ <b>Install and create shortcut</b> (또는 <b>홈 화면에 추가</b>)를 눌러 설치해 주세요.
         </div>
       </div>
-      <div id="pwaGuideIosBox" class="gg-box gg-box-main" style="display:none;">
-        <div>1️⃣ 화면 맨 아래 가운데 <b>공유 버튼 (□↑)</b> 터치</div>
-        <div style="margin-top:6px;">2️⃣ 아래로 살짝 내려서 <b>홈 화면에 추가 (Add to Home Screen)</b> 터치</div>
-        <div style="margin-top:6px;">3️⃣ 오른쪽 위 <b>추가 (Add)</b> 터치 완료!</div>
+      <div id="pwaGuideIosBox" style="display:none;">
+        <div class="gg-box gg-box-main">
+          <div>1️⃣ 화면 맨 아래 가운데 <b>공유 버튼 (□↑)</b> 터치</div>
+          <div style="margin-top:6px;">2️⃣ 아래로 살짝 내려서 <b>홈 화면에 추가 (Add to Home Screen)</b> 터치</div>
+          <div style="margin-top:6px;">3️⃣ 오른쪽 위 <b>추가 (Add)</b> 터치 완료!</div>
+        </div>
+        <div class="pwa-loc-tip" style="margin-top:8px; margin-bottom:0;">
+          추가 후 <b>홈 화면의 빈 자리</b>에 위 아이콘이 생깁니다.<br>
+          <span style="color:#6c757d;">(안 보이면 오른쪽으로 넘겨 찾아보세요)</span>
+        </div>
       </div>
       <div class="gg-btns">
         <button type="button" class="gg-btn-sub" onclick="closePwaInstallModal()">닫기</button>
@@ -450,8 +452,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229j"></script>
-  <script src="js/gps-map.js?v=20261229j"></script>
+  <script src="js/round-app.js?v=20261229k"></script>
+  <script src="js/gps-map.js?v=20261229k"></script>
 </body>
 
 </html>
