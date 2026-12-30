@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229u";
+var APP_BUILD_VERSION = "20261229v";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -2006,13 +2006,43 @@ function initPwaInstallSupport() {
 }
 
 /* ============================================================================
- * Golf Draw Tube ("뽑기통") — Order Draw & 2:2 Team Draw with Shake Animation
+ * Golf Draw Tube ("뽑기통") — 5-Stick Draw (2 Red, 2 Green, 1 Black) & Order Draw
  * ============================================================================ */
 var dtState = {
-  mode: "order", // "order" | "team"
+  mode: "stick", // "stick" | "order"
   timer: null,
   shaking: false
 };
+
+var DT_STICK_META = {
+  red:   { label: "빨강", dot: "🔴", fill: "#e03131" },
+  green: { label: "녹색", dot: "🟢", fill: "#2f9e44" },
+  black: { label: "검정", dot: "⚫", fill: "#1c1e21" }
+};
+
+function buildOrangeStickSvg(tipType, compact) {
+  var meta = DT_STICK_META[tipType] || DT_STICK_META.red;
+  var cls = compact ? "dt-stick-svg compact" : "dt-stick-svg";
+  var w = compact ? 58 : 136;
+  var h = compact ? 14 : 24;
+  return '<svg class="' + cls + '" width="' + w + '" height="' + h + '" viewBox="0 0 136 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    // Rounded cylindrical orange body
+    '<path d="M12 2.5 H127 C131.5 2.5, 134 6.5, 134 12 C134 17.5, 131.5 21.5, 127 21.5 H12 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.2"/>' +
+    // Top glossy highlight band along the orange shaft
+    '<path d="M16 4.8 H126 C128.5 4.8, 130 6.2, 130.5 8 H16 Z" fill="#ffb347" opacity="0.72"/>' +
+    // Bottom shading band along the orange shaft
+    '<path d="M16 16.5 H130.5 C130 18.4, 128.5 19.7, 126 19.7 H16 Z" fill="#d9480f" opacity="0.65"/>' +
+    // 3 subtle grip grooves near tip (matching the reference photo)
+    '<line x1="25" y1="3.4" x2="25" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/>' +
+    '<line x1="30" y1="3.4" x2="30" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/>' +
+    '<line x1="35" y1="3.4" x2="35" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/>' +
+    // Circular left end cap with orange rim
+    '<ellipse cx="11.5" cy="12" rx="9" ry="9.5" fill="#ff922b" stroke="#c2410c" stroke-width="1.3"/>' +
+    // Colored tip dot (red / green / black)
+    '<ellipse cx="11.5" cy="12" rx="5.8" ry="6.2" fill="' + meta.fill + '"/>' +
+    '<ellipse cx="9.8" cy="10" rx="1.6" ry="1.8" fill="rgba(255,255,255,0.28)"/>' +
+    '</svg>';
+}
 
 function shuffleDrawArray(arr) {
   var copy = arr.slice();
@@ -2025,14 +2055,18 @@ function shuffleDrawArray(arr) {
   return copy;
 }
 
+function syncDrawTubeTabBtns() {
+  var stickBtn = document.getElementById("dtTabStickBtn");
+  var orderBtn = document.getElementById("dtTabOrderBtn");
+  if (stickBtn) stickBtn.className = "dt-tab-btn" + (dtState.mode === "stick" ? " active" : "");
+  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
+}
+
 function openDrawTubeModal() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   var modal = document.getElementById("drawTubeModal");
   if (modal) modal.style.display = "flex";
-  var orderBtn = document.getElementById("dtTabOrderBtn");
-  var teamBtn = document.getElementById("dtTabTeamBtn");
-  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
-  if (teamBtn) teamBtn.className = "dt-tab-btn" + (dtState.mode === "team" ? " active" : "");
+  syncDrawTubeTabBtns();
   runDrawTubeShake();
 }
 
@@ -2049,40 +2083,58 @@ function closeDrawTubeModal() {
 }
 
 function switchDrawTubeMode(mode) {
-  dtState.mode = (mode === "team") ? "team" : "order";
-  var orderBtn = document.getElementById("dtTabOrderBtn");
-  var teamBtn = document.getElementById("dtTabTeamBtn");
-  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
-  if (teamBtn) teamBtn.className = "dt-tab-btn" + (dtState.mode === "team" ? " active" : "");
+  dtState.mode = (mode === "order") ? "order" : "stick";
+  syncDrawTubeTabBtns();
   runDrawTubeShake();
 }
 
-function renderDrawTubeResults(shuffledNames) {
+function renderDrawTubeResults(names) {
   var box = document.getElementById("dtResultBox");
   if (!box) return;
 
-  if (dtState.mode === "team") {
-    if (shuffledNames.length < 2) {
-      box.innerHTML = '<div class="dt-empty-msg">팀 뽑기는 2명 이상일 때 가능합니다.</div>';
-      return;
+  if (dtState.mode === "stick") {
+    // Exact 5-stick pool: 2 red, 2 green, 1 black
+    var stickPool = shuffleDrawArray(["red", "red", "green", "green", "black"]);
+    var drawnCount = Math.min(names.length, stickPool.length);
+    var groups = { red: [], green: [], black: [] };
+
+    var rowsHtml = '<div class="dt-stick-list">';
+    for (var i = 0; i < drawnCount; i++) {
+      var tip = stickPool[i];
+      var meta = DT_STICK_META[tip];
+      groups[tip].push(names[i]);
+      rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
+        '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
+        buildOrangeStickSvg(tip, false) +
+        '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
+        '</div>';
     }
-    var half = Math.ceil(shuffledNames.length / 2);
-    var blueTeam = shuffledNames.slice(0, half);
-    var redTeam = shuffledNames.slice(half);
-    var html = '<div class="dt-team-grid">' +
-      '<div class="dt-team-card blue">' +
-      '<div class="dt-team-title">🔵 블루팀</div>' +
-      blueTeam.map(function (n) { return '<div class="dt-team-member">' + escapeHtmlText(n) + '</div>'; }).join("") +
-      '</div>' +
-      '<div class="dt-team-card red">' +
-      '<div class="dt-team-title">🔴 레드팀</div>' +
-      redTeam.map(function (n) { return '<div class="dt-team-member">' + escapeHtmlText(n) + '</div>'; }).join("") +
-      '</div>' +
-      '</div>';
-    box.innerHTML = html;
+    rowsHtml += '</div>';
+
+    var summaryParts = [];
+    ["red", "green", "black"].forEach(function (k) {
+      if (groups[k].length > 0) {
+        summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
+      }
+    });
+    var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
+
+    var leftovers = stickPool.slice(drawnCount);
+    var leftoverHtml = "";
+    if (leftovers.length > 0) {
+      leftoverHtml = '<div class="dt-stick-leftover"><span>통에 남은 작대기:</span>' +
+        leftovers.map(function (tipKey) {
+          var lm = DT_STICK_META[tipKey];
+          return '<span class="dt-leftover-item">' + buildOrangeStickSvg(tipKey, true) + '<span>' + lm.dot + ' ' + lm.label + '</span></span>';
+        }).join("") +
+        '</div>';
+    }
+
+    box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
   } else {
+    var shuffled = shuffleDrawArray(names);
     var listHtml = '<div class="dt-order-list">';
-    shuffledNames.forEach(function (name, idx) {
+    shuffled.forEach(function (name, idx) {
       listHtml += '<div class="dt-order-row">' +
         '<span class="dt-rank-badge">' + (idx + 1) + '</span>' +
         '<span class="dt-order-name">' + escapeHtmlText(name) + '</span>' +
@@ -2125,8 +2177,7 @@ function runDrawTubeShake() {
     dtState.shaking = false;
     if (tube) tube.classList.remove("shaking");
     var names = roundState.players.map(function (p) { return p.name; });
-    var shuffled = shuffleDrawArray(names);
-    renderDrawTubeResults(shuffled);
+    renderDrawTubeResults(names);
     if (statusEl) statusEl.textContent = "결과 공개! (통을 터치해도 다시 뽑기)";
   }, 950);
 }
