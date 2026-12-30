@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230c";
+var APP_BUILD_VERSION = "20261230d";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -996,6 +996,28 @@ function hasAnyScoreInRound(rs) {
     }
   }
   return false;
+}
+
+function startNewRound() {
+  if (!roundState) return;
+  if (!confirm("현재 점수를 초기화하고 새 라운드를 시작할까요?\n(입력된 점수가 있으면 지난 라운드 기록에 자동 보관됩니다.)")) {
+    return;
+  }
+  if (hasAnyScoreInRound(roundState)) {
+    upsertRoundIntoHistory(roundState);
+  }
+  roundState.roundId = makeRoundId();
+  roundState.dateStr = getTodayDateStr();
+  roundState.players.forEach(function (p) {
+    p.scores = new Array(18).fill("");
+    p.bets = new Array(18).fill("");
+  });
+  roundState.notes = new Array(18).fill("");
+  currentHole = 1;
+  saveActiveRoundToStorage();
+  renderHole(1, true);
+  closeRoundSetupModal(true);
+  showToast("🔄 새 라운드를 시작했습니다!", 2000);
 }
 
 function formatHistoryPlayerScores(item) {

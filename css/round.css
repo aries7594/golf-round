@@ -534,6 +534,30 @@
   cursor: pointer;
 }
 
+.rs-hist-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.rs-new-round-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #ffa8a8;
+  background: #fff5f5;
+  color: #c92a2a;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rs-new-round-btn:active {
+  background: #ffe3e3;
+}
+
 .rs-history-list {
   display: flex;
   flex-direction: column;
