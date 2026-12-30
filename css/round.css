@@ -154,21 +154,43 @@
   margin-top: 8px;
 }
 
-.share-quick-btn {
-  flex: 1.15;
-  padding: 10px 8px;
+.round-footer-two {
+  display: flex;
+  gap: 8px;
+}
+
+.round-prev-btn {
+  flex: 1;
+}
+
+.save-next-btn {
+  flex: 1.75;
+  padding: 11px 12px;
   border-radius: 10px;
   border: 1px solid #1b5e20;
   background: linear-gradient(135deg, #2b8a3e, #1b5e20);
   color: #fff;
-  font-size: 13.5px;
-  font-weight: 800;
+  font-size: 14.5px;
+  font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(27, 94, 32, 0.25);
 }
 
-.share-quick-btn:active {
+.save-next-btn:active {
   filter: brightness(0.92);
+}
+
+.rs-btn-scorecard {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid #2b8a3e;
+  background: #ebfbee;
+  color: #1b5e20;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 /* Course Picker Modal */

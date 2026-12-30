@@ -24,8 +24,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229f">
-  <link rel="stylesheet" href="css/round.css?v=20261229f">
+  <link rel="stylesheet" href="css/app.css?v=20261229g">
+  <link rel="stylesheet" href="css/round.css?v=20261229g">
 </head>
 
 <body>
@@ -127,11 +127,10 @@
           oninput="onNoteChange(this.value)">
       </div>
 
-      <!-- Prev / Share / Next Footer -->
-      <div class="footer-actions round-footer-actions">
-        <button type="button" class="nav-btn" id="prevBtn" onclick="prevHole()">◀ 이전 홀</button>
-        <button type="button" class="share-quick-btn" onclick="openScorecardModal()">📤 전체 · 이미지</button>
-        <button type="button" class="nav-btn next-ready" id="nextBtn" onclick="nextHole()">다음 홀 ▶</button>
+      <!-- Prev / Save & Next Footer (2-button clean layout) -->
+      <div class="footer-actions round-footer-actions round-footer-two">
+        <button type="button" class="nav-btn round-prev-btn" id="prevBtn" onclick="prevHole()">◀ 이전 홀</button>
+        <button type="button" class="save-next-btn" id="saveNextBtn" onclick="saveAndNextHole()">💾 저장 · 다음 홀 ▶</button>
       </div>
 
       <!-- Bottom Live Mini-Scorecard (sticky names/totals, centered around current hole) -->
@@ -190,6 +189,9 @@
         <button type="button" class="rs-save-names-btn" onclick="applyPlayerNamesFromModal()">✓ 이름 적용하기</button>
 
         <div class="rs-section-title" style="margin-top:14px;">라운드 관리</div>
+        <div class="rs-action-row" style="margin-bottom:8px;">
+          <button type="button" class="rs-btn-scorecard" onclick="closeRoundSetupModal(); openScorecardModal();">📋 전체 스코어카드 · 카톡 공유</button>
+        </div>
         <div class="rs-action-row">
           <button type="button" class="rs-btn-save-hist" onclick="saveCurrentRoundToHistory()">💾 현재 라운드 기록 저장</button>
           <button type="button" class="rs-btn-secondary" onclick="archiveAndResetRound()">🔄 새 라운드 시작</button>
@@ -433,8 +435,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229d"></script>
-  <script src="js/gps-map.js?v=20261229d"></script>
+  <script src="js/round-app.js?v=20261229g"></script>
+  <script src="js/gps-map.js?v=20261229g"></script>
 </body>
 
 </html>

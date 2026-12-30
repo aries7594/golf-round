@@ -553,9 +553,9 @@ function renderHole(holeNum, scrollMiniSc) {
 
   var prevBtn = document.getElementById("prevBtn");
   if (prevBtn) prevBtn.disabled = (h <= 1);
-  var nextBtn = document.getElementById("nextBtn");
-  if (nextBtn) {
-    nextBtn.textContent = (h >= 18) ? "완료 · 카드 ▶" : "다음 홀 ▶";
+  var saveNextBtn = document.getElementById("saveNextBtn");
+  if (saveNextBtn) {
+    saveNextBtn.textContent = (h >= 18) ? "💾 저장 · 카드 보기" : "💾 저장 · 다음 홀 ▶";
   }
 
   renderMiniScorecard(holeChanged);
@@ -585,10 +585,14 @@ function prevHole() {
   if (currentHole > 1) renderHole(currentHole - 1, true);
 }
 
-function nextHole() {
+function saveAndNextHole() {
+  saveActiveRoundToStorage();
   if (currentHole < 18) {
+    var savedHole = currentHole;
     renderHole(currentHole + 1, true);
+    showToast("✓ " + savedHole + "H 저장됨", 1200);
   } else {
+    showToast("✓ 18H 저장 완료! 전체 스코어카드를 엽니다.", 1800);
     openScorecardModal();
   }
 }
