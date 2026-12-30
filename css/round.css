@@ -1332,3 +1332,47 @@
   transform: translateY(1.5px);
   box-shadow: none;
 }
+
+/* Distinct visual theming for Bottom Mini Table: Scoreboard vs Bet Scores */
+#miniScorecardWrap.mode-score {
+  border-top: 3px solid #7b1e3a;
+}
+
+#miniScorecardWrap.mode-score .mini-sc-table th.msc-col-name,
+#miniScorecardWrap.mode-score .mini-sc-table th.msc-col-sum {
+  background: #212529;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#miniScorecardWrap.mode-bet {
+  border-top: 3px solid #f59f00;
+}
+
+#miniScorecardWrap.mode-bet .mini-sc-table th {
+  background: #1e3a5f;
+  color: #ffffff;
+}
+
+#miniScorecardWrap.mode-bet .mini-sc-table th.msc-col-name,
+#miniScorecardWrap.mode-bet .mini-sc-table th.msc-col-sum {
+  background: #152b47;
+  color: #ffe066;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+#miniScorecardWrap.mode-bet .mini-sc-table th.msc-cur-hole {
+  background: #f59f00;
+  color: #191919;
+  font-weight: 900;
+}
+
+#miniScorecardWrap.mode-bet .mini-sc-table td.msc-cur-hole {
+  background: #fff9db;
+}
+
+#miniScorecardWrap.mode-bet .mini-sc-table td.msc-col-name,
+#miniScorecardWrap.mode-bet .mini-sc-table td.msc-col-sum {
+  background: #f0f6ff;
+}

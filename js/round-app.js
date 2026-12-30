@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229t";
+var APP_BUILD_VERSION = "20261229u";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -708,10 +708,10 @@ function syncMiniBoardToggleBtn() {
   var btn = document.getElementById("miniBoardToggleBtn");
   if (!btn) return;
   if (miniBoardMode === "bet") {
-    btn.textContent = "⛳ 스코어보드";
+    btn.textContent = "⛳ 스코어 보기";
     btn.className = "board-toggle-btn showing-bet";
   } else {
-    btn.textContent = "💰 내기점수";
+    btn.textContent = "💰 내기 보기";
     btn.className = "board-toggle-btn";
   }
 }
@@ -728,11 +728,16 @@ function renderMiniScorecard(scrollToActive) {
 
   var players = roundState.players;
   var isBet = (miniBoardMode === "bet");
+  var wrapEl = document.getElementById("miniScorecardWrap");
+  if (wrapEl) {
+    wrapEl.className = "mini-sc-wrap " + (isBet ? "mode-bet" : "mode-score");
+  }
   var openTab = isBet ? "bet" : "score";
-  var sumLabel = isBet ? "합계" : "총점";
+  var nameLabel = isBet ? "💰 내기" : "⛳ 스코어";
+  var sumLabel = isBet ? "내기합" : "총점";
 
   var html = '<table class="mini-sc-table"><thead><tr>' +
-    '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">이름</th>';
+    '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + nameLabel + '</th>';
   for (var h = 1; h <= 18; h++) {
     var curThCls = (h === currentHole) ? " msc-cur-hole" : "";
     html += '<th class="msc-col-hole' + curThCls + '" id="mscHoleTh_' + h + '" onclick="goToHole(' + h + ')">' + h + '</th>';
