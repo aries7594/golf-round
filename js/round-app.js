@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229r";
+var APP_BUILD_VERSION = "20261229s";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -645,7 +645,7 @@ function renderHole(holeNum, scrollMiniSc) {
   if (prevBtn) prevBtn.disabled = (h <= 1);
   var saveNextBtn = document.getElementById("saveNextBtn");
   if (saveNextBtn) {
-    saveNextBtn.textContent = (h >= 18) ? "💾 저장 · 카드 보기" : "💾 저장 · 다음 홀 ▶";
+    saveNextBtn.textContent = (h >= 18) ? "💾 저장 · 카드" : "💾 저장 · 다음 홀 ▶";
   }
 
   renderMiniScorecard(holeChanged);
@@ -704,12 +704,21 @@ function saveAndNextHole() {
 
 var miniBoardMode = "score"; // "score" | "bet"
 
-function switchMiniBoardMode(mode) {
-  miniBoardMode = (mode === "bet") ? "bet" : "score";
-  var scoreBtn = document.getElementById("miniModeScoreBtn");
-  var betBtn = document.getElementById("miniModeBetBtn");
-  if (scoreBtn) scoreBtn.className = "mini-sc-mode-btn" + (miniBoardMode === "score" ? " active" : "");
-  if (betBtn) betBtn.className = "mini-sc-mode-btn" + (miniBoardMode === "bet" ? " active" : "");
+function syncMiniBoardToggleBtn() {
+  var btn = document.getElementById("miniBoardToggleBtn");
+  if (!btn) return;
+  if (miniBoardMode === "bet") {
+    btn.textContent = "⛳ 스코어보드";
+    btn.className = "board-toggle-btn showing-bet";
+  } else {
+    btn.textContent = "💰 내기점수";
+    btn.className = "board-toggle-btn";
+  }
+}
+
+function toggleMiniBoardMode() {
+  miniBoardMode = (miniBoardMode === "bet") ? "score" : "bet";
+  syncMiniBoardToggleBtn();
   renderMiniScorecard(false);
 }
 

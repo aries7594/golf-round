@@ -159,24 +159,27 @@
   margin-top: 8px;
 }
 
-.round-footer-two {
+.round-footer-three {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .round-prev-btn {
-  flex: 1;
+  flex: 0.78;
+  padding: 10px 6px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .save-next-btn {
-  flex: 1.75;
-  padding: 10px 12px;
+  flex: 1.48;
+  padding: 10px 8px;
   border-radius: 11px;
   border: 1.5px solid #237032;
   border-bottom: 4px solid #144a1f;
   background: linear-gradient(180deg, #37b24d 0%, #2b8a3e 100%);
   color: #fff;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
@@ -189,6 +192,36 @@
 .save-next-btn:active {
   transform: translateY(1.5px);
   background: #2b8a3e;
+  box-shadow: none;
+}
+
+.board-toggle-btn {
+  flex: 0.96;
+  padding: 10px 6px;
+  border-radius: 11px;
+  border: 1.5px solid #273447;
+  border-bottom: 4px solid #151e2b;
+  background: linear-gradient(180deg, #52637a 0%, #334155 100%);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 3px 8px rgba(30, 41, 59, 0.28);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
+}
+
+.board-toggle-btn.showing-bet {
+  border-color: #6b152f;
+  border-bottom-color: #460b1d;
+  background: linear-gradient(180deg, #9d294a 0%, #7b1e3a 100%);
+  box-shadow: 0 3px 8px rgba(123, 30, 58, 0.28);
+}
+
+.board-toggle-btn:active {
+  transform: translateY(1.5px);
   box-shadow: none;
 }
 
@@ -1011,38 +1044,4 @@
 .bk-btn-next:active {
   transform: translateY(1.5px);
   box-shadow: none;
-}
-
-/* Bottom Mini-Board Mode Toggle (Scoreboard vs Bet Score) */
-.mini-sc-mode-bar {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 4px;
-  background: #e9ecef;
-  border-bottom: 1px solid #dee2e6;
-}
-
-.mini-sc-mode-btn {
-  padding: 5px 8px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: #495057;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.mini-sc-mode-btn.active {
-  background: #7b1e3a;
-  color: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-}
-
-#miniModeBetBtn.active {
-  background: #2c3a4f;
-  color: #ffffff;
 }

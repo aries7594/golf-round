@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261229r">
+  <meta name="app-version" content="20261229s">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261229r">
+  <link rel="manifest" href="manifest.json?v=20261229s">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229r">
-  <link rel="stylesheet" href="css/round.css?v=20261229r">
+  <link rel="stylesheet" href="css/app.css?v=20261229s">
+  <link rel="stylesheet" href="css/round.css?v=20261229s">
 </head>
 
 <body>
@@ -120,18 +120,15 @@
       <!-- 1~4 Players Score Input Cards -->
       <div id="playersList"></div>
 
-      <!-- Prev / Save & Next Footer (2-button clean layout) -->
-      <div class="footer-actions round-footer-actions round-footer-two">
-        <button type="button" class="nav-btn round-prev-btn" id="prevBtn" onclick="prevHole()">◀ 이전 홀</button>
+      <!-- Prev / Save & Next / Mini-Board Toggle Footer -->
+      <div class="footer-actions round-footer-actions round-footer-three">
+        <button type="button" class="nav-btn round-prev-btn" id="prevBtn" onclick="prevHole()">◀ 이전</button>
         <button type="button" class="save-next-btn" id="saveNextBtn" onclick="saveAndNextHole()">💾 저장 · 다음 홀 ▶</button>
+        <button type="button" class="board-toggle-btn" id="miniBoardToggleBtn" onclick="toggleMiniBoardMode()">💰 내기점수</button>
       </div>
 
-      <!-- Bottom Live Mini-Scorecard (Scoreboard / Bet Score toggle) -->
+      <!-- Bottom Live Mini-Scorecard (Scoreboard / Bet Score) -->
       <div class="mini-sc-wrap" id="miniScorecardWrap">
-        <div class="mini-sc-mode-bar">
-          <button type="button" class="mini-sc-mode-btn active" id="miniModeScoreBtn" onclick="switchMiniBoardMode('score')">⛳ 스코어보드</button>
-          <button type="button" class="mini-sc-mode-btn" id="miniModeBetBtn" onclick="switchMiniBoardMode('bet')">💰 내기점수</button>
-        </div>
         <div class="mini-sc-scroll" id="miniScScroll"></div>
       </div>
     </div>
@@ -491,8 +488,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229r"></script>
-  <script src="js/gps-map.js?v=20261229r"></script>
+  <script src="js/round-app.js?v=20261229s"></script>
+  <script src="js/gps-map.js?v=20261229s"></script>
 </body>
 
 </html>
