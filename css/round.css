@@ -507,43 +507,42 @@
   filter: brightness(0.93);
 }
 
-/* One-tap PWA Install Banner */
-.pwa-install-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 10px 0;
-  padding: 5px 8px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #14532d, #1b5e20);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(20, 83, 45, 0.25);
+/* Compact top-bar PWA install button & clean single full-width Course Map bar */
+.pwa-top-install-btn {
+  background: rgba(43, 138, 62, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
 }
 
-.pwa-install-main-btn {
+.round-holemap-row {
+  padding: 0 !important;
+  margin-bottom: 6px !important;
+}
+
+.round-holemap-full-btn {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  justify-content: space-between !important;
+  padding: 7px 14px !important;
+  min-height: 44px !important;
+}
+
+.round-hm-text-col {
   flex: 1 1 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: transparent;
-  border: none;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  padding: 4px 2px;
-  cursor: pointer;
+  line-height: 1.2;
 }
 
-.pwa-install-close {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
+.round-hm-main {
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: -0.2px;
+}
+
+.round-hm-sub {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.92;
+  margin-top: 1px;
 }

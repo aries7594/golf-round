@@ -24,8 +24,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229c">
-  <link rel="stylesheet" href="css/round.css?v=20261229c">
+  <link rel="stylesheet" href="css/app.css?v=20261229d">
+  <link rel="stylesheet" href="css/round.css?v=20261229d">
 </head>
 
 <body>
@@ -41,8 +41,9 @@
         <span class="rcb-caret">▾</span>
       </button>
       <div class="round-top-actions">
-        <button type="button" class="round-top-action-btn" onclick="openScorecardModal()" title="전체 스코어카드 및 이미지 공유">
-          <span>📋</span><span class="rta-lbl">카드</span>
+        <button type="button" class="round-top-action-btn pwa-top-install-btn" id="pwaInstallBtn" style="display:none;"
+          onclick="handlePwaInstallClick()" title="바탕화면에 앱으로 설치">
+          <span>📲</span><span class="rta-lbl" id="pwaInstallBtnText">설치</span>
         </button>
         <button type="button" class="round-top-action-btn" onclick="openRoundSetupModal()" title="플레이어 이름 및 라운드 설정">
           <span>👥</span><span class="rta-lbl">설정</span>
@@ -50,21 +51,12 @@
       </div>
     </div>
 
-    <!-- One-tap PWA Install Banner (auto-hidden when already installed as standalone app) -->
-    <div id="pwaInstallBar" class="pwa-install-bar" style="display:none;">
-      <button type="button" class="pwa-install-main-btn" id="pwaInstallBtn" onclick="handlePwaInstallClick()">
-        <span>📲</span>
-        <span id="pwaInstallBtnText">바탕화면에 앱으로 설치 (원터치)</span>
-      </button>
-      <button type="button" class="pwa-install-close" onclick="dismissPwaInstallBar()" aria-label="닫기">✕</button>
-    </div>
-
     <!-- Main Scorecard Area (directly visible on open) -->
     <div id="contentArea" style="display:flex; flex: 1 1 auto; flex-direction:column; min-height:0;">
-      <!-- Course Map & Green Slope Heatmap Launch Bar -->
-      <div class="holemap-promo-row">
-        <button type="button" class="holemap-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
-          <svg class="golf-hole-svg" width="22" height="42" viewBox="0 0 36 68" fill="none"
+      <!-- Course Map & Green Slope Heatmap Launch Bar (clean single full-width bar) -->
+      <div class="holemap-promo-row round-holemap-row">
+        <button type="button" class="holemap-btn round-holemap-full-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
+          <svg class="golf-hole-svg" width="20" height="36" viewBox="0 0 36 68" fill="none"
             xmlns="http://www.w3.org/2000/svg">
             <path
               d="M15 65 C8 63 6 54 7 44 C8 35 4 30 6 24 C8 19 13 17 11 11 C9 5 14 2 20 2 C26 2 29 8 30 16 C31 24 33 28 30 36 C27 43 26 51 25 59 C24 64 20 66 15 65 Z"
@@ -79,10 +71,11 @@
             <path d="M18.5 2.5 L26.5 5.6 L18.5 8.7 Z" fill="#ff1e1e" stroke="#ffffff" stroke-width="0.6"
               stroke-linejoin="round" />
           </svg>
-          <span class="holemap-btn-text-col">
-            <span class="holemap-btn-main">코스맵 · 그린</span>
+          <span class="round-hm-text-col">
+            <span class="round-hm-main">코스맵 · 그린 경사</span>
+            <span class="round-hm-sub">GPS 거리 · 바람/고도 보정 · 비거리 측정</span>
           </span>
-          <svg class="golf-hole-svg" width="25" height="36" viewBox="0 0 34 46" fill="none"
+          <svg class="golf-hole-svg" width="22" height="32" viewBox="0 0 34 46" fill="none"
             xmlns="http://www.w3.org/2000/svg">
             <defs>
               <clipPath id="hmPeanutClipTop">
@@ -108,9 +101,6 @@
               stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" fill="none" />
           </svg>
         </button>
-        <div class="holemap-guide-box" onclick="openHoleMapModal('map')">
-          <span>👈 <b>GPS 거리·보정</b>, <b>그린경사</b>, <b>비거리 측정</b></span>
-        </div>
       </div>
 
       <!-- 1 ~ 18 Hole Navigation Bar -->
@@ -443,8 +433,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229c"></script>
-  <script src="js/gps-map.js?v=20261229c"></script>
+  <script src="js/round-app.js?v=20261229d"></script>
+  <script src="js/gps-map.js?v=20261229d"></script>
 </body>
 
 </html>

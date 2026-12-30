@@ -1287,21 +1287,15 @@ function isIosSafariBrowser() {
 
 function showPwaInstallBar(labelText) {
   if (isRunningStandalonePwa()) return;
-  try {
-    if (sessionStorage.getItem("golf_round_pwa_dismissed") === "1") return;
-  } catch (e) {}
-  var bar = document.getElementById("pwaInstallBar");
+  var btn = document.getElementById("pwaInstallBtn");
   var txt = document.getElementById("pwaInstallBtnText");
   if (txt && labelText) txt.textContent = labelText;
-  if (bar) bar.style.display = "flex";
+  if (btn) btn.style.display = "inline-flex";
 }
 
 function dismissPwaInstallBar() {
-  var bar = document.getElementById("pwaInstallBar");
-  if (bar) bar.style.display = "none";
-  try {
-    sessionStorage.setItem("golf_round_pwa_dismissed", "1");
-  } catch (e) {}
+  var btn = document.getElementById("pwaInstallBtn");
+  if (btn) btn.style.display = "none";
 }
 
 function handlePwaInstallClick() {
@@ -1340,7 +1334,7 @@ function initPwaInstallSupport() {
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
     deferredPwaPrompt = e;
-    showPwaInstallBar("바탕화면에 앱으로 설치 (원터치)");
+    showPwaInstallBar("설치");
   });
 
   window.addEventListener("appinstalled", function () {
@@ -1349,7 +1343,7 @@ function initPwaInstallSupport() {
   });
 
   if (isIosSafariBrowser()) {
-    showPwaInstallBar("아이폰 홈 화면에 앱 추가하기");
+    showPwaInstallBar("설치");
   }
 }
 
