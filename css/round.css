@@ -177,20 +177,26 @@
 
 .save-next-btn {
   flex: 1.75;
-  padding: 11px 12px;
-  border-radius: 10px;
-  border: 1px solid #1b5e20;
-  background: linear-gradient(135deg, #2b8a3e, #1b5e20);
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #237032;
+  border-bottom: 4px solid #144a1f;
+  background: linear-gradient(180deg, #37b24d 0%, #2b8a3e 100%);
   color: #fff;
   font-size: 14.5px;
   font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(27, 94, 32, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 8px rgba(27, 94, 32, 0.3);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
 }
 
 .save-next-btn:active {
-  filter: brightness(0.92);
+  transform: translateY(1.5px);
+  background: #2b8a3e;
+  box-shadow: none;
 }
 
 .rs-btn-scorecard {
@@ -582,21 +588,26 @@
   align-items: center;
   justify-content: center;
   padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid #1e293b;
-  background: linear-gradient(180deg, #475569 0%, #2c3a4f 100%);
+  border-radius: 11px;
+  border: 1.5px solid #273447;
+  border-bottom: 4px solid #151e2b;
+  background: linear-gradient(180deg, #52637a 0%, #334155 100%);
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: -0.3px;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.22);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 3px 8px rgba(30, 41, 59, 0.28);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
 }
 
 .round-course-change-btn:active {
-  filter: brightness(0.92);
-  transform: translateY(1px);
+  transform: translateY(1.5px);
+  background: #334155;
+  box-shadow: none;
 }
 
 /* PWA Install Guide Modal: Icon preview & location guidance */
