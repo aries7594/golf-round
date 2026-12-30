@@ -24,22 +24,15 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229d">
-  <link rel="stylesheet" href="css/round.css?v=20261229d">
+  <link rel="stylesheet" href="css/app.css?v=20261229e">
+  <link rel="stylesheet" href="css/round.css?v=20261229e">
 </head>
 
 <body>
   <div class="app-container round-app-container">
-    <!-- Top Header: Course selector (auto GPS nearest) + Scorecard/Share + Players/Settings -->
+    <!-- Top Header: Slim title bar + Install + Settings -->
     <div class="top-compact-bar round-top-bar" id="topCompactBar">
-      <button type="button" class="round-course-btn" id="topCourseBtn" onclick="openCoursePickerModal()">
-        <span class="rcb-icon">⛳</span>
-        <span class="rcb-text-wrap">
-          <span class="rcb-name" id="topCourseName">가까운 골프장 찾는 중...</span>
-          <span class="rcb-sub" id="topCourseSub">📍 GPS 위치 확인 중</span>
-        </span>
-        <span class="rcb-caret">▾</span>
-      </button>
+      <div class="round-brand-title">⛳ Golf Round</div>
       <div class="round-top-actions">
         <button type="button" class="round-top-action-btn pwa-top-install-btn" id="pwaInstallBtn" style="display:none;"
           onclick="handlePwaInstallClick()" title="바탕화면에 앱으로 설치">
@@ -53,10 +46,10 @@
 
     <!-- Main Scorecard Area (directly visible on open) -->
     <div id="contentArea" style="display:flex; flex: 1 1 auto; flex-direction:column; min-height:0;">
-      <!-- Course Map & Green Slope Heatmap Launch Bar (clean single full-width bar) -->
-      <div class="holemap-promo-row round-holemap-row">
-        <button type="button" class="holemap-btn round-holemap-full-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
-          <svg class="golf-hole-svg" width="20" height="36" viewBox="0 0 36 68" fill="none"
+      <!-- Row: Left = Course Map & Green Slope / Right = Course Selector (GPS Auto) -->
+      <div class="holemap-promo-row round-split-row">
+        <button type="button" class="holemap-btn round-hm-compact-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
+          <svg class="golf-hole-svg" width="18" height="34" viewBox="0 0 36 68" fill="none"
             xmlns="http://www.w3.org/2000/svg">
             <path
               d="M15 65 C8 63 6 54 7 44 C8 35 4 30 6 24 C8 19 13 17 11 11 C9 5 14 2 20 2 C26 2 29 8 30 16 C31 24 33 28 30 36 C27 43 26 51 25 59 C24 64 20 66 15 65 Z"
@@ -71,11 +64,10 @@
             <path d="M18.5 2.5 L26.5 5.6 L18.5 8.7 Z" fill="#ff1e1e" stroke="#ffffff" stroke-width="0.6"
               stroke-linejoin="round" />
           </svg>
-          <span class="round-hm-text-col">
-            <span class="round-hm-main">코스맵 · 그린 경사</span>
-            <span class="round-hm-sub">GPS 거리 · 바람/고도 보정 · 비거리 측정</span>
+          <span class="holemap-btn-text-col">
+            <span class="holemap-btn-main">코스맵 · 그린</span>
           </span>
-          <svg class="golf-hole-svg" width="22" height="32" viewBox="0 0 34 46" fill="none"
+          <svg class="golf-hole-svg" width="20" height="30" viewBox="0 0 34 46" fill="none"
             xmlns="http://www.w3.org/2000/svg">
             <defs>
               <clipPath id="hmPeanutClipTop">
@@ -100,6 +92,14 @@
               d="M13.5 2.5 C17.5 2.2 21 6.5 24 12 C27 17.5 30.2 22.5 30 27.5 C29.8 32.5 26 38 21.5 42 C18.5 44.5 14.5 44.5 11.5 42 C8.5 39 7.8 33 6.8 26.5 C5.8 20.5 3.5 15.5 4 10.5 C4.5 5.8 9 2.8 13.5 2.5 Z"
               stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" fill="none" />
           </svg>
+        </button>
+
+        <button type="button" class="round-course-card-btn" id="topCourseBtn" onclick="openCoursePickerModal()">
+          <span class="rcb-text-wrap">
+            <span class="rcb-name-dark" id="topCourseName">가까운 골프장 찾는 중...</span>
+            <span class="rcb-sub-dark" id="topCourseSub">📍 GPS 위치 확인 중</span>
+          </span>
+          <span class="rcb-caret-dark">▾</span>
         </button>
       </div>
 

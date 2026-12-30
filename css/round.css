@@ -7,8 +7,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 10px !important;
-  min-height: 48px;
+  padding: 5px 12px !important;
+  min-height: 40px;
+}
+
+.round-brand-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
 }
 
 .round-course-btn {
@@ -507,42 +515,67 @@
   filter: brightness(0.93);
 }
 
-/* Compact top-bar PWA install button & clean single full-width Course Map bar */
+/* Compact top-bar PWA install button & split Course Map / Course Picker row */
 .pwa-top-install-btn {
   background: rgba(43, 138, 62, 0.92) !important;
   border-color: rgba(255, 255, 255, 0.45) !important;
 }
 
-.round-holemap-row {
-  padding: 0 !important;
+.round-split-row {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 7px !important;
   margin-bottom: 6px !important;
 }
 
-.round-holemap-full-btn {
-  width: 100% !important;
-  flex: 1 1 auto !important;
-  justify-content: space-between !important;
-  padding: 7px 14px !important;
+.round-hm-compact-btn {
+  flex: 0 0 auto !important;
+  padding: 6px 10px !important;
   min-height: 44px !important;
 }
 
-.round-hm-text-col {
+.round-course-card-btn {
   flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  line-height: 1.2;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #2b8a3e;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
-.round-hm-main {
-  font-size: 14.5px;
+.round-course-card-btn:active {
+  background: #ebfbee;
+}
+
+.rcb-name-dark {
+  font-size: 13.5px;
   font-weight: 900;
-  letter-spacing: -0.2px;
+  color: #1b4332;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.round-hm-sub {
+.rcb-sub-dark {
   font-size: 11px;
-  font-weight: 600;
-  opacity: 0.92;
+  font-weight: 700;
+  color: #495057;
   margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rcb-caret-dark {
+  font-size: 13px;
+  font-weight: 900;
+  color: #2b8a3e;
+  flex-shrink: 0;
 }
