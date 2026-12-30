@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261229o">
+  <meta name="app-version" content="20261229p">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261229o">
+  <link rel="manifest" href="manifest.json?v=20261229p">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229o">
-  <link rel="stylesheet" href="css/round.css?v=20261229o">
+  <link rel="stylesheet" href="css/app.css?v=20261229p">
+  <link rel="stylesheet" href="css/round.css?v=20261229p">
 </head>
 
 <body>
@@ -120,13 +120,6 @@
       <!-- 1~4 Players Score Input Cards -->
       <div id="playersList"></div>
 
-      <!-- Optional Hole Note -->
-      <div class="note-box round-note-box">
-        <label id="noteLabel" for="holeNote">📝 1H 메모</label>
-        <input type="text" id="holeNote" class="note-input" placeholder="홀 메모 (선택 입력, 자동 저장)"
-          oninput="onNoteChange(this.value)">
-      </div>
-
       <!-- Prev / Save & Next Footer (2-button clean layout) -->
       <div class="footer-actions round-footer-actions round-footer-two">
         <button type="button" class="nav-btn round-prev-btn" id="prevBtn" onclick="prevHole()">◀ 이전 홀</button>
@@ -210,6 +203,10 @@
         <div class="sc-modal-title" id="scorecardModalTitle">📋 전체 스코어카드</div>
         <button type="button" class="sc-close-btn" onclick="closeScorecardModal()">✕ 닫기</button>
       </div>
+      <div class="sc-tab-bar">
+        <button type="button" class="sc-tab-btn active" id="scTabScoreBtn" onclick="switchScorecardTab('score')">⛳ 스코어카드</button>
+        <button type="button" class="sc-tab-btn" id="scTabBetBtn" onclick="switchScorecardTab('bet')">💰 내기 기록표</button>
+      </div>
       <div class="sc-course-meta" id="scorecardCourseMeta"></div>
       <div id="scorecardModalBody"></div>
       <div class="sc-export-bar">
@@ -219,6 +216,44 @@
         <button type="button" class="sc-export-btn sc-export-save" id="scDownloadBtn" onclick="downloadScorecardImage()">
           💾 이미지 저장 (PNG)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Player Continuous Bet / Side-Game Numeric Keypad Modal -->
+  <div id="betKeypadModal" class="mode-modal-backdrop" style="z-index:10400;"
+    onclick="if(event.target===this) closeBetKeypadModal()">
+    <div class="bk-modal-card">
+      <div class="bk-head">
+        <div class="bk-title-wrap">
+          <span class="bk-title" id="bkModalTitle">💰 1H 내기 입력</span>
+          <span class="bk-sum-badge balanced" id="bkHoleSumBadge">합계: 0</span>
+        </div>
+        <button type="button" class="sc-close-btn" onclick="closeBetKeypadModal()">✕</button>
+      </div>
+      <div class="bk-players-grid" id="bkPlayersRow"></div>
+      <div class="bk-quick-row">
+        <button type="button" class="bk-quick-btn bk-quick-balance" onclick="autoBalanceBetPlayer()">⚖️ 나머지 자동</button>
+        <button type="button" class="bk-quick-btn" onclick="pressBetKey('.')">.</button>
+        <button type="button" class="bk-quick-btn bk-quick-clear" onclick="pressBetKey('CLR')">C 지우기</button>
+      </div>
+      <div class="bk-grid">
+        <button type="button" class="bk-key" onclick="pressBetKey('1')">1</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('2')">2</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('3')">3</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('4')">4</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('5')">5</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('6')">6</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('7')">7</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('8')">8</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('9')">9</button>
+        <button type="button" class="bk-key bk-key-sign" onclick="pressBetKey('SIGN')">+/-</button>
+        <button type="button" class="bk-key" onclick="pressBetKey('0')">0</button>
+        <button type="button" class="bk-key bk-key-bs" onclick="pressBetKey('BS')">⌫</button>
+      </div>
+      <div class="bk-footer">
+        <button type="button" class="bk-btn-close" onclick="closeBetKeypadModal()">닫기</button>
+        <button type="button" class="bk-btn-next" id="bkNextBtn" onclick="betKeypadNextOrDone()">다음 사람 ▶</button>
       </div>
     </div>
   </div>
@@ -452,8 +487,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229o"></script>
-  <script src="js/gps-map.js?v=20261229o"></script>
+  <script src="js/round-app.js?v=20261229p"></script>
+  <script src="js/gps-map.js?v=20261229p"></script>
 </body>
 
 </html>

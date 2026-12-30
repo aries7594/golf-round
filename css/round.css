@@ -155,19 +155,6 @@
   padding: 1px 4px;
 }
 
-.round-note-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.round-note-box label {
-  margin: 0;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .round-footer-actions {
   margin-top: 8px;
 }
@@ -666,4 +653,362 @@
   padding: 9px 11px;
   margin-bottom: 10px;
   text-align: left;
+}
+
+/* Per-Player Bet / Side-Game Pill Button (inside .player-info row) */
+.player-info {
+  gap: 6px;
+}
+
+.player-name-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.player-name-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tot-score-box {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.player-bet-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #ced4da;
+  border-bottom: 2px solid #adb5bd;
+  background: #f8f9fa;
+  color: #495057;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.06s ease;
+  user-select: none;
+}
+
+.player-bet-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.player-bet-btn.has-pos {
+  background: #e7f5ff;
+  border-color: #74c0fc;
+  border-bottom-color: #228be6;
+  color: #1864ab;
+}
+
+.player-bet-btn.has-neg {
+  background: #fff5f5;
+  border-color: #ffa8a8;
+  border-bottom-color: #fa5252;
+  color: #c92a2a;
+}
+
+.player-bet-btn.has-zero {
+  background: #f1f3f5;
+  border-color: #ced4da;
+  border-bottom-color: #868e96;
+  color: #343a40;
+}
+
+/* 2-Tab Bar in Full Scorecard Modal */
+.sc-tab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+  background: #f1f3f5;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.sc-tab-btn {
+  padding: 7px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #495057;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.sc-tab-btn.active {
+  background: #ffffff;
+  color: #7b1e3a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.sc-bet-pos {
+  color: #1971c2;
+  font-weight: 800;
+}
+
+.sc-bet-neg {
+  color: #c92a2a;
+  font-weight: 800;
+}
+
+.sc-bet-tot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.sc-bet-tot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  background: #f8f9fa;
+  font-size: 13px;
+  font-weight: 800;
+  color: #212529;
+}
+
+/* 4-Player Continuous Bet Numeric Keypad Modal */
+.bk-modal-card {
+  width: 94%;
+  max-width: 390px;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.38);
+  border-top: 5px solid #2c3a4f;
+}
+
+.bk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  background: #2c3a4f;
+  color: #fff;
+}
+
+.bk-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bk-title {
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.bk-sum-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bk-sum-badge.balanced {
+  background: #2b8a3e;
+  color: #fff;
+}
+
+.bk-sum-badge.unbalanced {
+  background: #f59f00;
+  color: #191919;
+}
+
+.bk-players-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 10px 10px 8px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.bk-player-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #ced4da;
+  background: #fff;
+  cursor: pointer;
+  min-width: 0;
+  text-align: left;
+}
+
+.bk-player-chip.active {
+  border-color: #1971c2;
+  background: #e7f5ff;
+  box-shadow: 0 0 0 2px rgba(25, 113, 194, 0.22);
+}
+
+.bk-pc-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #212529;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bk-pc-val {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #495057;
+  flex-shrink: 0;
+}
+
+.bk-pc-val.pos {
+  color: #1864ab;
+}
+
+.bk-pc-val.neg {
+  color: #c92a2a;
+}
+
+.bk-quick-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr 1fr;
+  gap: 6px;
+  padding: 8px 10px 4px;
+}
+
+.bk-quick-btn {
+  padding: 9px 6px;
+  border-radius: 9px;
+  border: 1px solid #ced4da;
+  border-bottom: 3px solid #adb5bd;
+  background: #f8f9fa;
+  color: #343a40;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bk-quick-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.bk-quick-balance {
+  background: #ebfbee;
+  border-color: #69db7c;
+  border-bottom-color: #2f9e44;
+  color: #1b5e20;
+}
+
+.bk-quick-clear {
+  background: #fff5f5;
+  border-color: #ffa8a8;
+  border-bottom-color: #e03131;
+  color: #c92a2a;
+}
+
+.bk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px 10px 8px;
+}
+
+.bk-key {
+  padding: 12px 0;
+  border-radius: 10px;
+  border: 1px solid #ced4da;
+  border-bottom: 3px solid #adb5bd;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
+  color: #212529;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bk-key:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+
+.bk-key-sign {
+  background: linear-gradient(180deg, #e7f5ff 0%, #d0ebff 100%);
+  border-color: #74c0fc;
+  border-bottom-color: #228be6;
+  color: #1864ab;
+}
+
+.bk-key-bs {
+  background: linear-gradient(180deg, #f8f9fa 0%, #dee2e6 100%);
+  color: #495057;
+}
+
+.bk-footer {
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px 12px;
+}
+
+.bk-btn-close {
+  flex: 0.9;
+  padding: 11px 8px;
+  border-radius: 10px;
+  border: 1px solid #ced4da;
+  border-bottom: 3px solid #adb5bd;
+  background: #f8f9fa;
+  color: #495057;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bk-btn-next {
+  flex: 1.6;
+  padding: 11px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #1864ab;
+  border-bottom: 4px solid #114780;
+  background: linear-gradient(180deg, #339af0 0%, #1c7ed6 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 900;
+  cursor: pointer;
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.25);
+}
+
+.bk-btn-next.is-done {
+  border-color: #237032;
+  border-bottom-color: #144a1f;
+  background: linear-gradient(180deg, #37b24d 0%, #2b8a3e 100%);
+}
+
+.bk-btn-close:active,
+.bk-btn-next:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
 }
