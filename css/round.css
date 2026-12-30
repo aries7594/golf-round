@@ -598,3 +598,54 @@
   filter: brightness(0.92);
   transform: translateY(1px);
 }
+
+/* PWA Install Guide Modal: Icon preview & location guidance */
+.pwa-icon-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px 10px;
+  margin: 8px 0 10px;
+  border-radius: 12px;
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+}
+
+.pwa-icon-preview-img {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(11, 59, 36, 0.28);
+  display: block;
+}
+
+.pwa-icon-preview-name {
+  margin-top: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #1b4332;
+}
+
+.pwa-icon-preview-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1b5e20;
+  background: #ebfbee;
+  border: 1px solid #b2f2bb;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.pwa-loc-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #343a40;
+  background: #fff9db;
+  border: 1px solid #ffe066;
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  text-align: left;
+}

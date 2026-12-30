@@ -1,4 +1,7 @@
-/* Minimal pass-through Service Worker to enable Android Chrome one-tap PWA install */
+/* Pass-through Service Worker (v=20261229i)
+ * - Enables Android Chrome one-tap PWA install
+ * - Fetches app shell resources with cache: "no-store" so updates appear immediately
+ */
 self.addEventListener("install", function () {
   self.skipWaiting();
 });
@@ -8,5 +11,31 @@ self.addEventListener("activate", function (event) {
 });
 
 self.addEventListener("fetch", function (event) {
-  event.respondWith(fetch(event.request));
+  var req = event.request;
+  if (req.method !== "GET") {
+    event.respondWith(fetch(req));
+    return;
+  }
+
+  var isFreshTarget = false;
+  try {
+    var url = new URL(req.url);
+    var sameOrigin = (url.origin === self.location.origin);
+    if (req.mode === "navigate") {
+      isFreshTarget = true;
+    } else if (sameOrigin && /\.(html|js|css|json)$/i.test(url.pathname)) {
+      isFreshTarget = true;
+    }
+  } catch (e) {}
+
+  if (isFreshTarget) {
+    event.respondWith(
+      fetch(req, { cache: "no-store" }).catch(function () {
+        return fetch(req);
+      })
+    );
+    return;
+  }
+
+  event.respondWith(fetch(req));
 });

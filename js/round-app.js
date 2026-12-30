@@ -2,6 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
+var APP_BUILD_VERSION = "20261229i";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1272,9 +1273,41 @@ function initRoundApp() {
 }
 
 /* ============================================================================
- * One-Tap PWA Install Banner (Android Chrome native prompt + iOS Safari guide)
+ * One-Tap PWA Install Guide (Icon Preview + Location Tip) & Auto-Update Check
  * ============================================================================ */
 var deferredPwaPrompt = null;
+var lastUpdateCheckAt = 0;
+
+function checkForAppUpdate() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (typeof fetch !== "function") return;
+  var now = Date.now();
+  if (now - lastUpdateCheckAt < 30000) return;
+  lastUpdateCheckAt = now;
+
+  fetch("./index.html?_ts=" + now, { cache: "no-store" })
+    .then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.text();
+    })
+    .then(function (html) {
+      if (!html) return;
+      var m = html.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+      if (!m || !m[1]) return;
+      var serverVer = m[1].trim();
+      if (serverVer && serverVer !== APP_BUILD_VERSION) {
+        try {
+          if (sessionStorage.getItem("golf_round_reloaded_ver") === serverVer) return;
+          sessionStorage.setItem("golf_round_reloaded_ver", serverVer);
+        } catch (e) {}
+        showToast("🔄 새 버전으로 자동 업데이트합니다...", 1800);
+        setTimeout(function () {
+          window.location.reload();
+        }, 500);
+      }
+    })
+    .catch(function () {});
+}
 
 function isRunningStandalonePwa() {
   try {
@@ -1305,36 +1338,78 @@ function dismissPwaInstallBar() {
 }
 
 function handlePwaInstallClick() {
-  if (deferredPwaPrompt) {
-    deferredPwaPrompt.prompt();
-    deferredPwaPrompt.userChoice.then(function (choice) {
-      if (choice && choice.outcome === "accepted") {
-        dismissPwaInstallBar();
-        showToast("✅ 바탕화면에 Golf Round 앱이 설치되었습니다!", 2800);
-      }
-      deferredPwaPrompt = null;
-    }).catch(function () {
-      deferredPwaPrompt = null;
-    });
-    return;
-  }
+  var modal = document.getElementById("pwaInstallGuideModal");
+  var androidBox = document.getElementById("pwaGuideAndroidBox");
+  var iosBox = document.getElementById("pwaGuideIosBox");
+  var readyNote = document.getElementById("pwaAndroidReadyNote");
+  var actionBtn = document.getElementById("pwaAndroidInstallActionBtn");
+  var fallbackNote = document.getElementById("pwaAndroidFallbackNote");
+
   if (isIosSafariBrowser()) {
-    var m = document.getElementById("iosInstallModal");
-    if (m) m.style.display = "flex";
-    return;
+    if (androidBox) androidBox.style.display = "none";
+    if (iosBox) iosBox.style.display = "block";
+  } else {
+    if (iosBox) iosBox.style.display = "none";
+    if (androidBox) androidBox.style.display = "block";
+    if (deferredPwaPrompt) {
+      if (readyNote) readyNote.style.display = "block";
+      if (actionBtn) actionBtn.style.display = "block";
+      if (fallbackNote) fallbackNote.style.display = "none";
+    } else {
+      if (readyNote) readyNote.style.display = "none";
+      if (actionBtn) actionBtn.style.display = "none";
+      if (fallbackNote) fallbackNote.style.display = "block";
+    }
   }
-  showToast("브라우저 메뉴(⋮)에서 '앱 설치' 또는 '홈 화면에 추가'를 눌러주세요.", 3200);
+  if (modal) modal.style.display = "flex";
 }
 
-function closeIosInstallModal() {
-  var m = document.getElementById("iosInstallModal");
+function triggerDeferredPwaInstall() {
+  if (!deferredPwaPrompt) {
+    handlePwaInstallClick();
+    return;
+  }
+  deferredPwaPrompt.prompt();
+  deferredPwaPrompt.userChoice.then(function (choice) {
+    if (choice && choice.outcome === "accepted") {
+      closePwaInstallModal();
+      dismissPwaInstallBar();
+      showToast("✅ 설치 완료! 바탕화면 마지막 페이지(또는 앱 서랍)에서 초록색 골프 깃발 아이콘을 찾아보세요.", 4200);
+    }
+    deferredPwaPrompt = null;
+  }).catch(function () {
+    deferredPwaPrompt = null;
+  });
+}
+
+function closePwaInstallModal() {
+  var m = document.getElementById("pwaInstallGuideModal");
   if (m) m.style.display = "none";
 }
 
 function initPwaInstallSupport() {
+  var swReg = null;
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("sw.js?v=" + APP_BUILD_VERSION, { updateViaCache: "none" })
+      .then(function (reg) {
+        swReg = reg;
+        if (reg && typeof reg.update === "function") {
+          reg.update().catch(function () {});
+        }
+      })
+      .catch(function () {});
   }
+
+  setTimeout(checkForAppUpdate, 1500);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      checkForAppUpdate();
+      if (swReg && typeof swReg.update === "function") {
+        swReg.update().catch(function () {});
+      }
+    }
+  });
+
   if (isRunningStandalonePwa()) return;
 
   window.addEventListener("beforeinstallprompt", function (e) {
@@ -1345,6 +1420,7 @@ function initPwaInstallSupport() {
 
   window.addEventListener("appinstalled", function () {
     deferredPwaPrompt = null;
+    closePwaInstallModal();
     dismissPwaInstallBar();
   });
 
