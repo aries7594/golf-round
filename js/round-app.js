@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230b";
+var APP_BUILD_VERSION = "20261230c";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -63,8 +63,15 @@ function calcMiles(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+function makeRoundId() {
+  return "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+}
+
 function ensurePlayerArrays(rs) {
   if (!rs || !Array.isArray(rs.players)) return;
+  if (!rs.roundId) {
+    rs.roundId = makeRoundId();
+  }
   var legacyDefaultMap = {
     "플레이어 1": "A",
     "플레이어 2": "B",
@@ -122,6 +129,7 @@ function createDefaultRoundState(courseKey) {
   var entry = getCourseManifestEntry(courseKey) || (window.COURSE_MANIFEST && window.COURSE_MANIFEST[0]) || null;
   var key = entry ? entry.key : DEFAULT_FALLBACK_COURSE_KEY;
   return {
+    roundId: makeRoundId(),
     courseKey: key,
     courseName: entry ? entry.name : "Baylands Golf Links",
     city: entry ? (entry.city || "") : "",
@@ -727,11 +735,14 @@ function saveAndNextHole() {
     renderHole(savedHole + 1, true);
     showToast("✅ " + savedHole + "H 저장 완료! → " + (savedHole + 1) + "H 이동" + missingWarn, prevMissing.length > 0 ? 3800 : 2500);
   } else {
+    if (hasAnyScoreInRound(roundState)) {
+      upsertRoundIntoHistory(roundState);
+    }
     var allMissing18 = getMissingHolesList(18);
     if (allMissing18.length > 0) {
-      showToast("✅ 18H 저장 완료!\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
+      showToast("✅ 18H 저장 완료! (기록 자동 보관)\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
     } else {
-      showToast("🎉 18홀 모든 점수 저장 완료! 전체표를 표시합니다.", 2500);
+      showToast("🎉 18홀 모든 점수 저장 완료! 기록에 자동 보관되었습니다.", 2800);
     }
     openScorecardModal();
   }
@@ -955,20 +966,25 @@ function saveRoundHistory(list) {
   } catch (e) {}
 }
 
-function saveCurrentRoundToHistory() {
-  if (!roundState) return;
-  if (!hasAnyScoreInRound(roundState)) {
-    showToast("⚠️ 입력된 점수가 없어 기록에 저장할 수 없습니다.");
-    return;
-  }
+function upsertRoundIntoHistory(rs) {
+  if (!rs || !hasAnyScoreInRound(rs)) return;
+  if (!rs.roundId) rs.roundId = makeRoundId();
   var hist = loadRoundHistory();
-  var copy = JSON.parse(JSON.stringify(roundState));
+  var copy = JSON.parse(JSON.stringify(rs));
   copy.savedAt = Date.now();
   copy.pars = getOfficialPars();
+  var existingIdx = -1;
+  for (var i = 0; i < hist.length; i++) {
+    if (hist[i] && hist[i].roundId && hist[i].roundId === copy.roundId) {
+      existingIdx = i;
+      break;
+    }
+  }
+  if (existingIdx !== -1) {
+    hist.splice(existingIdx, 1);
+  }
   hist.unshift(copy);
   saveRoundHistory(hist);
-  renderRoundHistoryList();
-  showToast("💾 현재 라운드가 기록에 저장되었습니다!", 2200);
 }
 
 function hasAnyScoreInRound(rs) {
@@ -980,32 +996,6 @@ function hasAnyScoreInRound(rs) {
     }
   }
   return false;
-}
-
-function archiveAndResetRound() {
-  if (!roundState) return;
-  if (!confirm("현재 점수를 초기화하고 새 라운드를 시작할까요?\n(입력된 점수가 있으면 지난 라운드 기록에 자동 보관됩니다.)")) {
-    return;
-  }
-  if (hasAnyScoreInRound(roundState)) {
-    var hist = loadRoundHistory();
-    var copy = JSON.parse(JSON.stringify(roundState));
-    copy.savedAt = Date.now();
-    copy.pars = getOfficialPars();
-    hist.unshift(copy);
-    saveRoundHistory(hist);
-  }
-  roundState.dateStr = getTodayDateStr();
-  roundState.players.forEach(function (p) {
-    p.scores = new Array(18).fill("");
-    p.bets = new Array(18).fill("");
-  });
-  roundState.notes = new Array(18).fill("");
-  currentHole = 1;
-  saveActiveRoundToStorage();
-  renderHole(1, true);
-  closeRoundSetupModal(true);
-  showToast("🔄 새 라운드를 시작했습니다!", 2000);
 }
 
 function formatHistoryPlayerScores(item) {
