@@ -657,12 +657,14 @@
 .round-hm-compact-btn {
   width: 100% !important;
   min-width: 0 !important;
-  padding: 6px 8px !important;
+  padding: 6px 6px !important;
+  gap: 4px !important;
   min-height: 46px !important;
 }
 
 .round-hm-compact-btn .holemap-btn-main {
-  font-size: clamp(12.5px, 3.4vw, 14.5px);
+  font-size: clamp(10.5px, 3.0vw, 13px);
+  letter-spacing: -0.55px;
   white-space: nowrap;
 }
 
