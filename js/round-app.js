@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229m";
+var APP_BUILD_VERSION = "20261229n";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -458,29 +458,59 @@ function formatTotalScoreText(player) {
   return diffTxt + " (" + s.strokeSum + "타)";
 }
 
-function renderHoleBar() {
+function isHoleFilled(h) {
+  if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return false;
+  for (var i = 0; i < roundState.players.length; i++) {
+    if (normalizeScoreVal(roundState.players[i].scores[h - 1]) === "") return false;
+  }
+  return true;
+}
+
+function getMissingHolesList(upToHole) {
+  var missing = [];
+  for (var h = 1; h <= upToHole; h++) {
+    if (!isHoleFilled(h)) missing.push(h);
+  }
+  return missing;
+}
+
+function renderHoleBar(scrollToActive) {
   var bar = document.getElementById("holeBar");
   if (!bar || !roundState) return;
-  var html = "";
-  for (var h = 1; h <= 18; h++) {
-    var filledCount = 0;
-    for (var p = 0; p < roundState.players.length; p++) {
-      if (normalizeScoreVal(roundState.players[p].scores[h - 1]) !== "") filledCount++;
-    }
-    var cls = "hole-pill";
-    if (h === currentHole) cls += " active";
-    else if (filledCount === roundState.players.length && roundState.players.length > 0) cls += " filled";
-    else if (filledCount > 0) cls += " partial";
-
-    html += '<button type="button" class="' + cls + '" onclick="goToHole(' + h + ')">' + h + '</button>';
+  var chips = bar.children;
+  var needCreate = (chips.length !== 18);
+  if (needCreate) {
+    bar.innerHTML = "";
   }
-  bar.innerHTML = html;
 
-  var activePill = bar.querySelector(".hole-pill.active");
-  if (activePill && activePill.scrollIntoView) {
-    try {
-      activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    } catch (e) {}
+  var activeChipEl = null;
+  for (var h = 1; h <= 18; h++) {
+    var btn = needCreate ? document.createElement("div") : chips[h - 1];
+    var isActive = (h === currentHole);
+    var hasData = isHoleFilled(h);
+
+    var classNames = ["hole-chip"];
+    if (hasData) classNames.push("has-data");
+    if (isActive) classNames.push("active");
+
+    btn.className = classNames.join(" ");
+    if (needCreate) {
+      btn.innerText = h + "H";
+      btn.onclick = (function (holeNum) {
+        return function () {
+          goToHole(holeNum);
+        };
+      })(h);
+      bar.appendChild(btn);
+    }
+    if (isActive) activeChipEl = btn;
+  }
+
+  if ((needCreate || scrollToActive) && activeChipEl) {
+    requestAnimationFrame(function () {
+      var chipCenter = activeChipEl.offsetLeft + (activeChipEl.offsetWidth / 2);
+      bar.scrollLeft = Math.max(0, chipCenter - (bar.clientWidth / 2));
+    });
   }
 }
 
@@ -513,7 +543,7 @@ function renderHole(holeNum, scrollMiniSc) {
     titleEl.innerHTML = '<span class="hole-label">HOLE</span><span class="hole-num">' + h + '</span>';
   }
   renderHoleHeaderMeta(h);
-  renderHoleBar();
+  renderHoleBar(holeChanged);
 
   var noteLbl = document.getElementById("noteLabel");
   if (noteLbl) noteLbl.textContent = "📝 " + h + "H 메모";
@@ -581,7 +611,21 @@ function onNoteChange(val) {
 }
 
 function goToHole(holeNum) {
+  if (holeNum === currentHole) {
+    if (document.activeElement && document.activeElement.id === "holeNote") {
+      document.activeElement.blur();
+    }
+    return;
+  }
+  var missingList = [];
+  if (holeNum > currentHole) {
+    var checkUpTo = (holeNum === currentHole + 1 && !isHoleFilled(currentHole)) ? (currentHole - 1) : (holeNum - 1);
+    missingList = getMissingHolesList(checkUpTo);
+  }
   renderHole(holeNum, true);
+  if (missingList.length > 0) {
+    showToast("⚠️ 이전 홀(" + missingList.map(function (m) { return m + "H"; }).join(", ") + ")에 미입력 점수가 있습니다.", 3500);
+  }
 }
 
 function prevHole() {
@@ -592,10 +636,22 @@ function saveAndNextHole() {
   saveActiveRoundToStorage();
   if (currentHole < 18) {
     var savedHole = currentHole;
-    renderHole(currentHole + 1, true);
-    showToast("✓ " + savedHole + "H 저장됨", 1200);
+    if (typeof stopShotMeasureOnSave === "function") {
+      stopShotMeasureOnSave(savedHole);
+    }
+    var prevMissing = getMissingHolesList(savedHole - 1);
+    var missingWarn = prevMissing.length > 0
+      ? ("\n⚠️ 이전 홀(" + prevMissing.map(function (m) { return m + "H"; }).join(", ") + ") 점수 입력이 누락되어 있습니다.")
+      : "";
+    renderHole(savedHole + 1, true);
+    showToast("✅ " + savedHole + "H 저장 완료! → " + (savedHole + 1) + "H 이동" + missingWarn, prevMissing.length > 0 ? 3800 : 2500);
   } else {
-    showToast("✓ 18H 저장 완료! 전체 스코어카드를 엽니다.", 1800);
+    var allMissing18 = getMissingHolesList(18);
+    if (allMissing18.length > 0) {
+      showToast("✅ 18H 저장 완료!\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
+    } else {
+      showToast("🎉 18홀 모든 점수 저장 완료! 전체표를 표시합니다.", 2500);
+    }
     openScorecardModal();
   }
 }
