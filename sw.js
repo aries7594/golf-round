@@ -1,4 +1,4 @@
-/* Pass-through Service Worker (v=20261230e)
+/* Pass-through Service Worker (v=20261230f)
  * - Enables Android Chrome one-tap PWA install
  * - Fetches app shell resources with cache: "no-store" so updates appear immediately
  */

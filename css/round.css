@@ -1469,36 +1469,64 @@
   background: rgba(255, 255, 255, 0.35);
 }
 
-/* 2-Tab Mode Bar directly below Prev / Save & Next Footer */
+/* Prevent clipping 4th player row when 2-tab bar sits inside #miniScorecardWrap */
+#miniScorecardWrap {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+#miniScorecardWrap .mini-sc-scroll {
+  height: auto !important;
+  overflow-y: visible !important;
+}
+
+/* 3D 2-Tab Mode Bar directly below Prev / Save & Next Footer */
 .mini-sc-mode-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 4px;
-  background: #e9ecef;
+  gap: 6px;
+  padding: 5px 6px 6px;
+  background: #f1f3f5;
   border-bottom: 1px solid #dee2e6;
 }
 
 .mini-sc-mode-btn {
   padding: 6px 8px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
+  border-radius: 9px;
+  border: 1.5px solid #ced4da;
+  border-bottom: 3.5px solid #adb5bd;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
   color: #495057;
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 900;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s ease, color 0.12s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
+}
+
+.mini-sc-mode-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
 }
 
 .mini-sc-mode-btn.active {
-  background: #7b1e3a;
+  border-color: #6b152f;
+  border-bottom-color: #460b1d;
+  background: linear-gradient(180deg, #9d294a 0%, #7b1e3a 100%);
   color: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(123, 30, 58, 0.28);
 }
 
 #miniModeBetBtn.active {
-  background: #1e3a5f;
+  border-color: #162c48;
+  border-bottom-color: #0d1d31;
+  background: linear-gradient(180deg, #2b507f 0%, #1e3a5f 100%);
   color: #ffe066;
+  text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(30, 58, 95, 0.3);
 }
