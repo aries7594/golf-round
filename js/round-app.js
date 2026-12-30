@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229w";
+var APP_BUILD_VERSION = "20261229x";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -2020,7 +2020,6 @@ function loadDrawTubeSoundPref() {
 }
 
 var dtState = {
-  mode: "stick", // "stick" | "order"
   timer: null,
   shaking: false,
   soundOn: loadDrawTubeSoundPref()
@@ -2194,18 +2193,10 @@ function shuffleDrawArray(arr) {
   return copy;
 }
 
-function syncDrawTubeTabBtns() {
-  var stickBtn = document.getElementById("dtTabStickBtn");
-  var orderBtn = document.getElementById("dtTabOrderBtn");
-  if (stickBtn) stickBtn.className = "dt-tab-btn" + (dtState.mode === "stick" ? " active" : "");
-  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
-}
-
 function openDrawTubeModal() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   var modal = document.getElementById("drawTubeModal");
   if (modal) modal.style.display = "flex";
-  syncDrawTubeTabBtns();
   syncDrawTubeSoundBtn();
   runDrawTubeShake();
 }
@@ -2222,67 +2213,48 @@ function closeDrawTubeModal() {
   if (modal) modal.style.display = "none";
 }
 
-function switchDrawTubeMode(mode) {
-  dtState.mode = (mode === "order") ? "order" : "stick";
-  syncDrawTubeTabBtns();
-  runDrawTubeShake();
-}
-
 function renderDrawTubeResults(names) {
   var box = document.getElementById("dtResultBox");
   if (!box) return;
 
-  if (dtState.mode === "stick") {
-    // Exact 5-stick pool: 2 red, 2 green, 1 black
-    var stickPool = shuffleDrawArray(["red", "red", "green", "green", "black"]);
-    var drawnCount = Math.min(names.length, stickPool.length);
-    var groups = { red: [], green: [], black: [] };
+  // Exact 5-stick pool: 2 red, 2 green, 1 black
+  var stickPool = shuffleDrawArray(["red", "red", "green", "green", "black"]);
+  var drawnCount = Math.min(names.length, stickPool.length);
+  var groups = { red: [], green: [], black: [] };
 
-    var rowsHtml = '<div class="dt-stick-list">';
-    for (var i = 0; i < drawnCount; i++) {
-      var tip = stickPool[i];
-      var meta = DT_STICK_META[tip];
-      groups[tip].push(names[i]);
-      rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
-        '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
-        buildOrangeStickSvg(tip, false) +
-        '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
-        '</div>';
-    }
-    rowsHtml += '</div>';
-
-    var summaryParts = [];
-    ["red", "green", "black"].forEach(function (k) {
-      if (groups[k].length > 0) {
-        summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
-      }
-    });
-    var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
-
-    var leftovers = stickPool.slice(drawnCount);
-    var leftoverHtml = "";
-    if (leftovers.length > 0) {
-      leftoverHtml = '<div class="dt-stick-leftover"><span>통에 남은 작대기:</span>' +
-        leftovers.map(function (tipKey) {
-          var lm = DT_STICK_META[tipKey];
-          return '<span class="dt-leftover-item">' + buildOrangeStickSvg(tipKey, true) + '<span>' + lm.dot + ' ' + lm.label + '</span></span>';
-        }).join("") +
-        '</div>';
-    }
-
-    box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
-  } else {
-    var shuffled = shuffleDrawArray(names);
-    var listHtml = '<div class="dt-order-list">';
-    shuffled.forEach(function (name, idx) {
-      listHtml += '<div class="dt-order-row">' +
-        '<span class="dt-rank-badge">' + (idx + 1) + '</span>' +
-        '<span class="dt-order-name">' + escapeHtmlText(name) + '</span>' +
-        '</div>';
-    });
-    listHtml += '</div>';
-    box.innerHTML = listHtml;
+  var rowsHtml = '<div class="dt-stick-list">';
+  for (var i = 0; i < drawnCount; i++) {
+    var tip = stickPool[i];
+    var meta = DT_STICK_META[tip];
+    groups[tip].push(names[i]);
+    rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
+      '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
+      buildOrangeStickSvg(tip, false) +
+      '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
+      '</div>';
   }
+  rowsHtml += '</div>';
+
+  var summaryParts = [];
+  ["red", "green", "black"].forEach(function (k) {
+    if (groups[k].length > 0) {
+      summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
+    }
+  });
+  var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
+
+  var leftovers = stickPool.slice(drawnCount);
+  var leftoverHtml = "";
+  if (leftovers.length > 0) {
+    leftoverHtml = '<div class="dt-stick-leftover"><span>통에 남은 작대기:</span>' +
+      leftovers.map(function (tipKey) {
+        var lm = DT_STICK_META[tipKey];
+        return '<span class="dt-leftover-item">' + buildOrangeStickSvg(tipKey, true) + '<span>' + lm.dot + ' ' + lm.label + '</span></span>';
+      }).join("") +
+      '</div>';
+  }
+
+  box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
 }
 
 function runDrawTubeShake() {

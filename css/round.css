@@ -1119,32 +1119,6 @@
   letter-spacing: -0.2px;
 }
 
-.dt-tab-bar {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 8px 12px 6px;
-  background: #fff4e6;
-  border-bottom: 1px solid #ffd8a8;
-}
-
-.dt-tab-btn {
-  padding: 7px 6px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: #b45309;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.dt-tab-btn.active {
-  background: #ffffff;
-  color: #d9480f;
-  box-shadow: 0 1px 4px rgba(217, 72, 15, 0.2);
-}
-
 .dt-body {
   padding: 12px 14px 8px;
   display: flex;
@@ -1196,88 +1170,6 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-
-.dt-order-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  animation: dtPopIn 0.25s ease-out;
-}
-
-.dt-order-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid #ffd8a8;
-  background: #fff9db;
-}
-
-.dt-rank-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #ff922b 0%, #f76707 100%);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 900;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dt-order-name {
-  font-size: 15px;
-  font-weight: 900;
-  color: #212529;
-}
-
-.dt-team-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  animation: dtPopIn 0.25s ease-out;
-}
-
-.dt-team-card {
-  border-radius: 12px;
-  padding: 10px 8px;
-  text-align: center;
-  border: 1.5px solid #ced4da;
-}
-
-.dt-team-card.blue {
-  background: #e7f5ff;
-  border-color: #74c0fc;
-}
-
-.dt-team-card.red {
-  background: #fff5f5;
-  border-color: #ffa8a8;
-}
-
-.dt-team-title {
-  font-size: 13px;
-  font-weight: 900;
-  margin-bottom: 6px;
-}
-
-.dt-team-card.blue .dt-team-title {
-  color: #1864ab;
-}
-
-.dt-team-card.red .dt-team-title {
-  color: #c92a2a;
-}
-
-.dt-team-member {
-  font-size: 15px;
-  font-weight: 900;
-  color: #212529;
-  padding: 3px 0;
 }
 
 .dt-empty-msg {
