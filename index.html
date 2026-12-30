@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261229x">
+  <meta name="app-version" content="20261229y">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261229x">
+  <link rel="manifest" href="manifest.json?v=20261229y">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229x">
-  <link rel="stylesheet" href="css/round.css?v=20261229x">
+  <link rel="stylesheet" href="css/app.css?v=20261229y">
+  <link rel="stylesheet" href="css/round.css?v=20261229y">
 </head>
 
 <body>
@@ -184,26 +184,42 @@
         <button type="button" class="sc-close-btn" onclick="closeRoundSetupModal()">✕ 닫기</button>
       </div>
       <div class="rs-body">
-        <div class="rs-section-title">플레이어 이름 직접 입력 (1~4명)</div>
+        <div class="rs-section-title">플레이어 이름 &amp; 팀 선택 (빨강 · 파랑 자유 선택)</div>
         <div class="rs-players-grid" id="rsPlayersGrid">
           <div class="rs-player-row">
             <span class="rs-player-num">A</span>
             <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="플레이어 A 이름">
+            <div class="rs-team-toggle">
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_0" onclick="toggleSetupPlayerTeam(0, 'red')">빨강</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_0" onclick="toggleSetupPlayerTeam(0, 'blue')">파랑</button>
+            </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">B</span>
             <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="플레이어 B 이름 (비우면 제외)">
+            <div class="rs-team-toggle">
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_1" onclick="toggleSetupPlayerTeam(1, 'red')">빨강</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_1" onclick="toggleSetupPlayerTeam(1, 'blue')">파랑</button>
+            </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">C</span>
             <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="플레이어 C 이름 (비우면 제외)">
+            <div class="rs-team-toggle">
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_2" onclick="toggleSetupPlayerTeam(2, 'red')">빨강</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_2" onclick="toggleSetupPlayerTeam(2, 'blue')">파랑</button>
+            </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">D</span>
             <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="플레이어 D 이름 (비우면 제외)">
+            <div class="rs-team-toggle">
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_3" onclick="toggleSetupPlayerTeam(3, 'red')">빨강</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_3" onclick="toggleSetupPlayerTeam(3, 'blue')">파랑</button>
+            </div>
           </div>
         </div>
-        <button type="button" class="rs-save-names-btn" onclick="applyPlayerNamesFromModal()">✓ 이름 적용하기</button>
+        <button type="button" class="rs-save-names-btn" onclick="applyPlayerNamesFromModal()">✓ 이름 · 팀 적용하기</button>
 
         <div class="rs-section-title" style="margin-top:14px;">라운드 관리</div>
         <div class="rs-action-row" style="margin-bottom:8px;">
@@ -257,7 +273,7 @@
       </div>
       <div class="bk-players-grid" id="bkPlayersRow"></div>
       <div class="bk-quick-row">
-        <button type="button" class="bk-quick-btn bk-quick-balance" onclick="autoBalanceBetPlayer()">⚖️ 나머지 자동</button>
+        <button type="button" class="bk-quick-btn bk-quick-clear-all" onclick="clearAllBetPlayers()">🗑 모두 지우기</button>
         <button type="button" class="bk-quick-btn" onclick="pressBetKey('.')">.</button>
         <button type="button" class="bk-quick-btn bk-quick-clear" onclick="pressBetKey('CLR')">C 지우기</button>
       </div>
@@ -581,8 +597,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229x"></script>
-  <script src="js/gps-map.js?v=20261229x"></script>
+  <script src="js/round-app.js?v=20261229y"></script>
+  <script src="js/gps-map.js?v=20261229y"></script>
 </body>
 
 </html>
