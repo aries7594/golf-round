@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229v";
+var APP_BUILD_VERSION = "20261229w";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -2008,11 +2008,150 @@ function initPwaInstallSupport() {
 /* ============================================================================
  * Golf Draw Tube ("뽑기통") — 5-Stick Draw (2 Red, 2 Green, 1 Black) & Order Draw
  * ============================================================================ */
+var DT_SOUND_STORAGE_KEY = "golf_round_dt_sound_v1";
+var dtAudioCtx = null;
+
+function loadDrawTubeSoundPref() {
+  try {
+    var v = localStorage.getItem(DT_SOUND_STORAGE_KEY);
+    if (v === "0") return false;
+  } catch (e) {}
+  return true;
+}
+
 var dtState = {
   mode: "stick", // "stick" | "order"
   timer: null,
-  shaking: false
+  shaking: false,
+  soundOn: loadDrawTubeSoundPref()
 };
+
+function getDrawAudioCtx() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!dtAudioCtx) {
+      dtAudioCtx = new AC();
+    }
+    if (dtAudioCtx.state === "suspended" && typeof dtAudioCtx.resume === "function") {
+      dtAudioCtx.resume().catch(function () {});
+    }
+    return dtAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+function syncDrawTubeSoundBtn() {
+  var btn = document.getElementById("dtSoundBtn");
+  if (!btn) return;
+  btn.textContent = dtState.soundOn ? "🔊" : "🔇";
+  btn.title = dtState.soundOn ? "소리 끄기" : "소리 켜기";
+}
+
+function toggleDrawTubeSound() {
+  dtState.soundOn = !dtState.soundOn;
+  try {
+    localStorage.setItem(DT_SOUND_STORAGE_KEY, dtState.soundOn ? "1" : "0");
+  } catch (e) {}
+  syncDrawTubeSoundBtn();
+  if (dtState.soundOn) {
+    playDrawRevealChime();
+  }
+}
+
+// Synthesize plastic draw-stick clacking inside a hollow plastic cylinder
+function playDrawTubeShakeSound() {
+  if (!dtState.soundOn) return;
+  var ctx = getDrawAudioCtx();
+  if (!ctx) return;
+
+  try {
+    var sr = ctx.sampleRate;
+    var bufLen = Math.floor(sr * 0.028);
+    var noiseBuf = ctx.createBuffer(1, bufLen, sr);
+    var data = noiseBuf.getChannelData(0);
+    for (var k = 0; k < bufLen; k++) {
+      var env = 1 - (k / bufLen);
+      data[k] = (Math.random() * 2 - 1) * env * env;
+    }
+
+    // Cadence synchronized with left/right shake peaks across ~0.88s
+    var offsets = [
+      0.03, 0.075, 0.115,
+      0.175, 0.21, 0.255,
+      0.32, 0.365, 0.405,
+      0.47, 0.515, 0.555,
+      0.625, 0.67, 0.715,
+      0.775, 0.82, 0.865
+    ];
+    var now = ctx.currentTime;
+
+    offsets.forEach(function (off, idx) {
+      var t = now + off + (Math.random() * 0.012);
+      var intensity = idx < 13 ? (0.85 + Math.random() * 0.25) : (0.55 + Math.random() * 0.2);
+
+      // 1) Crisp plastic tap (bandpass filtered noise burst)
+      var src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      var filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1800 + Math.random() * 1700, t);
+      filter.Q.setValueAtTime(4.5, t);
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.001, t);
+      ng.gain.linearRampToValueAtTime(0.24 * intensity, t + 0.002);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.028);
+
+      // 2) Hollow plastic cylinder resonance ping
+      var osc = ctx.createOscillator();
+      osc.type = "triangle";
+      var baseFreq = 860 + Math.random() * 780;
+      osc.frequency.setValueAtTime(baseFreq, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, t + 0.026);
+      var og = ctx.createGain();
+      og.gain.setValueAtTime(0.001, t);
+      og.gain.linearRampToValueAtTime(0.11 * intensity, t + 0.0015);
+      og.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
+      osc.connect(og);
+      og.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.029);
+    });
+  } catch (e) {}
+}
+
+function playDrawRevealChime() {
+  if (!dtState.soundOn) return;
+  var ctx = getDrawAudioCtx();
+  if (!ctx) return;
+
+  try {
+    var now = ctx.currentTime;
+    var notes = [
+      { freq: 784.0, start: 0.0, dur: 0.14, vol: 0.13 },   // G5
+      { freq: 1046.5, start: 0.09, dur: 0.22, vol: 0.15 }  // C6
+    ];
+    notes.forEach(function (n) {
+      var osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + n.start);
+      g.gain.linearRampToValueAtTime(n.vol, now + n.start + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.dur + 0.02);
+    });
+  } catch (e) {}
+}
 
 var DT_STICK_META = {
   red:   { label: "빨강", dot: "🔴", fill: "#e03131" },
@@ -2067,6 +2206,7 @@ function openDrawTubeModal() {
   var modal = document.getElementById("drawTubeModal");
   if (modal) modal.style.display = "flex";
   syncDrawTubeTabBtns();
+  syncDrawTubeSoundBtn();
   runDrawTubeShake();
 }
 
@@ -2160,6 +2300,8 @@ function runDrawTubeShake() {
     tube.classList.add("shaking");
   }
 
+  playDrawTubeShakeSound();
+
   try {
     if (navigator && typeof navigator.vibrate === "function") {
       navigator.vibrate([40, 40, 40, 40, 60]);
@@ -2178,6 +2320,7 @@ function runDrawTubeShake() {
     if (tube) tube.classList.remove("shaking");
     var names = roundState.players.map(function (p) { return p.name; });
     renderDrawTubeResults(names);
+    playDrawRevealChime();
     if (statusEl) statusEl.textContent = "결과 공개! (통을 터치해도 다시 뽑기)";
   }, 950);
 }
