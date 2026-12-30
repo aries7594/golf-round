@@ -12,10 +12,22 @@
 }
 
 .round-brand-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 15px;
   font-weight: 900;
   color: #fff;
   letter-spacing: -0.3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.round-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -545,7 +557,7 @@
 
 .round-split-row {
   display: grid !important;
-  grid-template-columns: 1fr 1.15fr !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
   align-items: stretch !important;
   gap: 7px !important;
   margin-bottom: 6px !important;
@@ -558,49 +570,31 @@
   min-height: 46px !important;
 }
 
-.round-course-card-btn {
-  width: 100%;
-  min-width: 0;
+.round-hm-compact-btn .holemap-btn-main {
+  font-size: clamp(12.5px, 3.4vw, 14.5px);
+  white-space: nowrap;
+}
+
+.round-course-change-btn {
+  min-width: 82px;
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  padding: 6px 9px;
+  justify-content: center;
+  padding: 6px 12px;
   border-radius: 10px;
-  border: 1.5px solid #2b8a3e;
-  background: #ffffff;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-.round-course-card-btn:active {
-  background: #ebfbee;
-}
-
-.rcb-name-dark {
-  font-size: 13.5px;
-  font-weight: 900;
-  color: #1b4332;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rcb-sub-dark {
-  font-size: 11px;
-  font-weight: 700;
-  color: #495057;
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rcb-caret-dark {
+  border: 1px solid #1e293b;
+  background: linear-gradient(180deg, #475569 0%, #2c3a4f 100%);
+  color: #ffffff;
   font-size: 13px;
-  font-weight: 900;
-  color: #2b8a3e;
-  flex-shrink: 0;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.22);
+}
+
+.round-course-change-btn:active {
+  filter: brightness(0.92);
+  transform: translateY(1px);
 }

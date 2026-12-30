@@ -24,15 +24,18 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229g">
-  <link rel="stylesheet" href="css/round.css?v=20261229g">
+  <link rel="stylesheet" href="css/app.css?v=20261229h">
+  <link rel="stylesheet" href="css/round.css?v=20261229h">
 </head>
 
 <body>
   <div class="app-container round-app-container">
     <!-- Top Header: Slim title bar + Install + Settings -->
     <div class="top-compact-bar round-top-bar" id="topCompactBar">
-      <div class="round-brand-title">⛳ Golf Round</div>
+      <div class="round-brand-title" onclick="openCoursePickerModal()">
+        <span>⛳</span>
+        <span class="round-brand-name" id="topCourseName">가까운 골프장 찾는 중...</span>
+      </div>
       <div class="round-top-actions">
         <button type="button" class="round-top-action-btn pwa-top-install-btn" id="pwaInstallBtn" style="display:none;"
           onclick="handlePwaInstallClick()" title="바탕화면에 앱으로 설치">
@@ -65,7 +68,7 @@
               stroke-linejoin="round" />
           </svg>
           <span class="holemap-btn-text-col">
-            <span class="holemap-btn-main">코스맵 · 그린</span>
+            <span class="holemap-btn-main">코스맵·그린·GPS거리 보기</span>
           </span>
           <svg class="golf-hole-svg" width="20" height="30" viewBox="0 0 34 46" fill="none"
             xmlns="http://www.w3.org/2000/svg">
@@ -94,12 +97,8 @@
           </svg>
         </button>
 
-        <button type="button" class="round-course-card-btn" id="topCourseBtn" onclick="openCoursePickerModal()">
-          <span class="rcb-text-wrap">
-            <span class="rcb-name-dark" id="topCourseName">가까운 골프장 찾는 중...</span>
-            <span class="rcb-sub-dark" id="topCourseSub">📍 GPS 위치 확인 중</span>
-          </span>
-          <span class="rcb-caret-dark">▾</span>
+        <button type="button" class="round-course-change-btn" id="topCourseBtn" onclick="openCoursePickerModal()">
+          <span class="rcc-label">코스 변경</span>
         </button>
       </div>
 
@@ -435,8 +434,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229g"></script>
-  <script src="js/gps-map.js?v=20261229g"></script>
+  <script src="js/round-app.js?v=20261229h"></script>
+  <script src="js/gps-map.js?v=20261229h"></script>
 </body>
 
 </html>

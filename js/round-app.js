@@ -191,25 +191,27 @@ function cycleMainTee() {
 function updateTopCourseHeader() {
   var nameEl = document.getElementById("topCourseName");
   var subEl = document.getElementById("topCourseSub");
-  if (!nameEl || !subEl || !roundState) return;
+  if (!nameEl || !roundState) return;
 
   nameEl.textContent = roundState.courseName || "골프장 선택";
 
-  var pars = getOfficialPars();
-  var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
-  var parts = ["Par " + parSum];
-  var teeObj = getActiveTeeObj();
-  if (teeObj && teeObj.label) {
-    parts.push(teeObj.label + " Tee");
+  if (subEl) {
+    var pars = getOfficialPars();
+    var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
+    var parts = ["Par " + parSum];
+    var teeObj = getActiveTeeObj();
+    if (teeObj && teeObj.label) {
+      parts.push(teeObj.label + " Tee");
+    }
+    var entry = getCourseManifestEntry(roundState.courseKey);
+    if (userGpsPos && entry && typeof entry.lat === "number" && typeof entry.lon === "number") {
+      var mi = calcMiles(userGpsPos.lat, userGpsPos.lon, entry.lat, entry.lon);
+      parts.push("📍 " + (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi");
+    } else if (roundState.city) {
+      parts.push(roundState.city);
+    }
+    subEl.textContent = parts.join(" · ");
   }
-  var entry = getCourseManifestEntry(roundState.courseKey);
-  if (userGpsPos && entry && typeof entry.lat === "number" && typeof entry.lon === "number") {
-    var mi = calcMiles(userGpsPos.lat, userGpsPos.lon, entry.lat, entry.lon);
-    parts.push("📍 " + (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi");
-  } else if (roundState.city) {
-    parts.push(roundState.city);
-  }
-  subEl.textContent = parts.join(" · ");
 }
 
 function selectCourse(courseKey, fromGpsAuto) {
