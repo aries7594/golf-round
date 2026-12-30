@@ -225,18 +225,6 @@
   box-shadow: none;
 }
 
-.rs-btn-scorecard {
-  flex: 1;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid #2b8a3e;
-  background: #ebfbee;
-  color: #1b5e20;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 /* Course Picker Modal */
 .cp-modal-card,
 .rs-modal-card {

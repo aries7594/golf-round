@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229z";
+var APP_BUILD_VERSION = "20261230a";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -886,7 +886,28 @@ function openRoundSetupModal(focusPlayerIdx) {
   }
 }
 
-function closeRoundSetupModal() {
+function hasUnsavedSetupChanges() {
+  if (!roundState || !Array.isArray(roundState.players)) return false;
+  for (var i = 0; i < 4; i++) {
+    var savedP = roundState.players[i] || null;
+    var savedName = (savedP && typeof savedP.name === "string") ? savedP.name.trim() : "";
+    var savedTeam = (savedP && (savedP.team === "red" || savedP.team === "blue")) ? savedP.team : "";
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    var curName = inp ? inp.value.trim() : "";
+    var curTeam = (rsTeamDrafts[i] === "red" || rsTeamDrafts[i] === "blue") ? rsTeamDrafts[i] : "";
+    if (curName !== savedName || curTeam !== savedTeam) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function closeRoundSetupModal(forceClose) {
+  if (!forceClose && hasUnsavedSetupChanges()) {
+    if (!confirm("변경한 이름 또는 팀이 저장되지 않았습니다.\n저장하지 않고 나갈까요?")) {
+      return;
+    }
+  }
   var modal = document.getElementById("roundSetupModal");
   if (modal) modal.style.display = "none";
 }
@@ -914,7 +935,7 @@ function applyPlayerNamesFromModal() {
   roundState.players = newPlayers;
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
-  closeRoundSetupModal();
+  closeRoundSetupModal(true);
   showToast("✅ 플레이어 이름과 팀이 적용되었습니다.", 1600);
 }
 
@@ -983,7 +1004,7 @@ function archiveAndResetRound() {
   currentHole = 1;
   saveActiveRoundToStorage();
   renderHole(1, true);
-  closeRoundSetupModal();
+  closeRoundSetupModal(true);
   showToast("🔄 새 라운드를 시작했습니다!", 2000);
 }
 
@@ -1051,7 +1072,7 @@ function restoreHistoryRound(idx) {
   currentHole = 1;
   saveActiveRoundToStorage();
   selectCourse(roundState.courseKey, false);
-  closeRoundSetupModal();
+  closeRoundSetupModal(true);
   showToast("📂 지난 라운드를 불러왔습니다.", 2000);
 }
 
