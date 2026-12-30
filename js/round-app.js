@@ -1,0 +1,1267 @@
+/* ============================================================================
+ * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
+ * ============================================================================ */
+
+var ROUND_STORAGE_KEY = "golf_round_active_v1";
+var ROUND_HISTORY_KEY = "golf_round_history_v1";
+var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
+
+// Shared globals expected by js/gps-map.js
+var SELECTED_COURSE_KEY = "";
+var ACTIVE_COURSE = {
+  key: "",
+  name: "",
+  city: "",
+  defaultTeeKey: "white",
+  teeList: [],
+  holes: []
+};
+var COURSE_DATA = [];
+var COURSE_TEE_LIST = [];
+var currentHole = 1;
+
+var userGpsPos = null; // { lat, lon }
+var roundState = null; // { courseKey, courseName, city, dateStr, teeKey, currentHole, players: [{name, scores[18]}], notes[18] }
+var toastTimer = null;
+
+function showToast(msg, durationMs) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = String(msg || "");
+  el.className = "show";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    el.className = "";
+  }, durationMs || 2600);
+}
+
+function escapeHtmlText(str) {
+  return String(str === null || str === undefined ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getTodayDateStr() {
+  var d = new Date();
+  var yyyy = d.getFullYear();
+  var mm = ("0" + (d.getMonth() + 1)).slice(-2);
+  var dd = ("0" + d.getDate()).slice(-2);
+  return yyyy + "-" + mm + "-" + dd;
+}
+
+function calcMiles(lat1, lon1, lat2, lon2) {
+  var R = 3958.7613;
+  var dLat = (lat2 - lat1) * Math.PI / 180;
+  var dLon = (lon2 - lon1) * Math.PI / 180;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function createDefaultRoundState(courseKey) {
+  var entry = getCourseManifestEntry(courseKey) || (window.COURSE_MANIFEST && window.COURSE_MANIFEST[0]) || null;
+  var key = entry ? entry.key : DEFAULT_FALLBACK_COURSE_KEY;
+  return {
+    courseKey: key,
+    courseName: entry ? entry.name : "Baylands Golf Links",
+    city: entry ? (entry.city || "") : "",
+    dateStr: getTodayDateStr(),
+    teeKey: "white",
+    currentHole: 1,
+    players: [
+      { name: "플레이어 1", scores: new Array(18).fill("") },
+      { name: "플레이어 2", scores: new Array(18).fill("") },
+      { name: "플레이어 3", scores: new Array(18).fill("") },
+      { name: "플레이어 4", scores: new Array(18).fill("") }
+    ],
+    notes: new Array(18).fill("")
+  };
+}
+
+function loadActiveRoundFromStorage() {
+  try {
+    var raw = localStorage.getItem(ROUND_STORAGE_KEY);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.players) || parsed.players.length === 0) return null;
+    if (!Array.isArray(parsed.notes) || parsed.notes.length !== 18) {
+      parsed.notes = new Array(18).fill("");
+    }
+    parsed.players.forEach(function (p) {
+      if (!Array.isArray(p.scores) || p.scores.length !== 18) {
+        p.scores = new Array(18).fill("");
+      }
+    });
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveActiveRoundToStorage() {
+  if (!roundState) return;
+  try {
+    roundState.currentHole = currentHole;
+    localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
+  } catch (e) {}
+}
+
+function getOfficialPars() {
+  if (Array.isArray(COURSE_DATA) && COURSE_DATA.length === 18) {
+    return COURSE_DATA.map(function (h) { return Number(h.par) || 4; });
+  }
+  var entry = getCourseManifestEntry(SELECTED_COURSE_KEY);
+  if (entry && Array.isArray(entry.pars) && entry.pars.length === 18) {
+    return entry.pars.map(function (p) { return Number(p) || 4; });
+  }
+  return [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
+}
+
+function getActiveTeeObj() {
+  if (!Array.isArray(COURSE_TEE_LIST) || COURSE_TEE_LIST.length === 0) return null;
+  var key = (roundState && roundState.teeKey) || (ACTIVE_COURSE && ACTIVE_COURSE.defaultTeeKey) || "white";
+  for (var i = 0; i < COURSE_TEE_LIST.length; i++) {
+    if (COURSE_TEE_LIST[i].key === key) return COURSE_TEE_LIST[i];
+  }
+  return COURSE_TEE_LIST[0];
+}
+
+function applyLoadedCourseToApp(courseObj) {
+  if (!courseObj || !Array.isArray(courseObj.holes)) return;
+  SELECTED_COURSE_KEY = courseObj.key;
+  ACTIVE_COURSE = courseObj;
+  COURSE_DATA = courseObj.holes;
+  COURSE_TEE_LIST = Array.isArray(courseObj.teeList) ? courseObj.teeList : [];
+
+  if (roundState) {
+    roundState.courseKey = courseObj.key;
+    roundState.courseName = courseObj.name || roundState.courseName;
+    roundState.city = courseObj.city || "";
+    var teeExists = COURSE_TEE_LIST.some(function (t) { return t.key === roundState.teeKey; });
+    if (!teeExists) {
+      roundState.teeKey = courseObj.defaultTeeKey || (COURSE_TEE_LIST[0] ? COURSE_TEE_LIST[0].key : "white");
+    }
+    saveActiveRoundToStorage();
+  }
+
+  if (typeof hmState !== "undefined" && hmState) {
+    hmState.teeKey = (roundState && roundState.teeKey) || courseObj.defaultTeeKey || "white";
+  }
+
+  updateTopCourseHeader();
+  renderHole(currentHole, false);
+}
+
+function onHoleMapTeeChanged(newTeeKey) {
+  if (roundState && newTeeKey) {
+    roundState.teeKey = newTeeKey;
+    saveActiveRoundToStorage();
+    updateTopCourseHeader();
+    renderHoleHeaderMeta(currentHole);
+  }
+}
+
+function cycleMainTee() {
+  if (!Array.isArray(COURSE_TEE_LIST) || COURSE_TEE_LIST.length === 0) return;
+  var curKey = (roundState && roundState.teeKey) || "white";
+  var idx = 0;
+  for (var i = 0; i < COURSE_TEE_LIST.length; i++) {
+    if (COURSE_TEE_LIST[i].key === curKey) {
+      idx = i;
+      break;
+    }
+  }
+  var nextTee = COURSE_TEE_LIST[(idx + 1) % COURSE_TEE_LIST.length];
+  if (roundState) {
+    roundState.teeKey = nextTee.key;
+    saveActiveRoundToStorage();
+  }
+  if (typeof hmState !== "undefined" && hmState) {
+    hmState.teeKey = nextTee.key;
+  }
+  updateTopCourseHeader();
+  renderHoleHeaderMeta(currentHole);
+  showToast("🏌️ 티 변경: " + nextTee.label, 1400);
+}
+
+function updateTopCourseHeader() {
+  var nameEl = document.getElementById("topCourseName");
+  var subEl = document.getElementById("topCourseSub");
+  if (!nameEl || !subEl || !roundState) return;
+
+  nameEl.textContent = roundState.courseName || "골프장 선택";
+
+  var pars = getOfficialPars();
+  var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
+  var parts = ["Par " + parSum];
+  var teeObj = getActiveTeeObj();
+  if (teeObj && teeObj.label) {
+    parts.push(teeObj.label + " Tee");
+  }
+  var entry = getCourseManifestEntry(roundState.courseKey);
+  if (userGpsPos && entry && typeof entry.lat === "number" && typeof entry.lon === "number") {
+    var mi = calcMiles(userGpsPos.lat, userGpsPos.lon, entry.lat, entry.lon);
+    parts.push("📍 " + (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi");
+  } else if (roundState.city) {
+    parts.push(roundState.city);
+  }
+  subEl.textContent = parts.join(" · ");
+}
+
+function selectCourse(courseKey, fromGpsAuto) {
+  var entry = getCourseManifestEntry(courseKey);
+  if (!entry) return;
+
+  SELECTED_COURSE_KEY = entry.key;
+  if (roundState) {
+    roundState.courseKey = entry.key;
+    roundState.courseName = entry.name;
+    roundState.city = entry.city || "";
+    saveActiveRoundToStorage();
+  }
+
+  // Provide lightweight placeholder geometry until full course script loads
+  ACTIVE_COURSE = {
+    key: entry.key,
+    name: entry.name,
+    city: entry.city || "",
+    defaultTeeKey: "white",
+    teeList: [],
+    holes: (entry.pars || []).map(function (p, i) { return { hole: i + 1, par: p }; })
+  };
+  COURSE_DATA = ACTIVE_COURSE.holes;
+  COURSE_TEE_LIST = [];
+
+  if (typeof resetHoleMapForCourseSwitch === "function") {
+    resetHoleMapForCourseSwitch("white");
+  }
+
+  updateTopCourseHeader();
+  renderHole(currentHole, false);
+
+  ensureCourseLoaded(entry.key, function (loadedObj) {
+    if (loadedObj && SELECTED_COURSE_KEY === entry.key) {
+      applyLoadedCourseToApp(loadedObj);
+      if (fromGpsAuto) {
+        showToast("📍 가장 가까운 골프장 자동 선택:\n" + entry.name, 2600);
+      }
+    }
+  });
+}
+
+function findNearestCourseFromManifest(lat, lon) {
+  var list = window.COURSE_MANIFEST || [];
+  var best = null;
+  var bestDist = Infinity;
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (!c || typeof c.lat !== "number" || typeof c.lon !== "number") continue;
+    var d = calcMiles(lat, lon, c.lat, c.lon);
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
+  }
+  return best ? { entry: best, miles: bestDist } : null;
+}
+
+function detectNearestCourseByGps(userTriggered) {
+  var statusEl = document.getElementById("cpStatusBar");
+  var btnEl = document.getElementById("cpGpsBtn");
+  if (statusEl && userTriggered) statusEl.textContent = "📡 GPS 위치 확인 중...";
+  if (btnEl && userTriggered) btnEl.textContent = "📡 위치 확인 중...";
+
+  if (!navigator.geolocation) {
+    if (userTriggered) {
+      showToast("⚠️ 이 브라우저에서는 GPS를 지원하지 않습니다.");
+      if (btnEl) btnEl.textContent = "📍 GPS로 가장 가까운 골프장 찾기";
+    }
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      userGpsPos = {
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude
+      };
+      var nearest = findNearestCourseFromManifest(userGpsPos.lat, userGpsPos.lon);
+      if (btnEl) btnEl.textContent = "📍 GPS로 가장 가까운 골프장 찾기";
+
+      if (nearest && nearest.entry) {
+        if (userTriggered) {
+          selectCourse(nearest.entry.key, false);
+          closeCoursePickerModal();
+          var distTxt = nearest.miles < 10 ? nearest.miles.toFixed(1) : Math.round(nearest.miles);
+          showToast("📍 가장 가까운 골프장 선택됨:\n" + nearest.entry.name + " (" + distTxt + " mi)", 2800);
+        } else {
+          // On initial boot without active saved round, auto-select nearest
+          selectCourse(nearest.entry.key, true);
+        }
+      }
+      updateTopCourseHeader();
+      renderCoursePickerList();
+    },
+    function () {
+      if (btnEl) btnEl.textContent = "📍 GPS로 가장 가까운 골프장 찾기";
+      if (userTriggered) {
+        if (statusEl) statusEl.textContent = "⚠️ GPS 권한이 거부되었거나 위치를 가져올 수 없습니다. 아래에서 직접 검색해 주세요.";
+        showToast("📍 GPS 위치를 가져올 수 없어 검색으로 선택해 주세요.", 2800);
+      } else {
+        // Fallback silently on boot if GPS denied
+        if (!SELECTED_COURSE_KEY) {
+          selectCourse(DEFAULT_FALLBACK_COURSE_KEY, false);
+        }
+        updateTopCourseHeader();
+      }
+    },
+    { enableHighAccuracy: false, timeout: 7000, maximumAge: 180000 }
+  );
+}
+
+/* ============================================================================
+ * Course Picker Modal
+ * ============================================================================ */
+function openCoursePickerModal() {
+  var modal = document.getElementById("coursePickerModal");
+  if (!modal) return;
+  var input = document.getElementById("cpSearchInput");
+  if (input) input.value = "";
+  renderCoursePickerList();
+  modal.style.display = "flex";
+}
+
+function closeCoursePickerModal() {
+  var modal = document.getElementById("coursePickerModal");
+  if (modal) modal.style.display = "none";
+}
+
+function renderCoursePickerList() {
+  var listEl = document.getElementById("cpList");
+  var statusEl = document.getElementById("cpStatusBar");
+  if (!listEl) return;
+
+  var q = ((document.getElementById("cpSearchInput") && document.getElementById("cpSearchInput").value) || "").trim().toLowerCase();
+  var rawList = (window.COURSE_MANIFEST || []).slice();
+
+  var items = rawList.map(function (c) {
+    var dist = null;
+    if (userGpsPos && typeof c.lat === "number" && typeof c.lon === "number") {
+      dist = calcMiles(userGpsPos.lat, userGpsPos.lon, c.lat, c.lon);
+    }
+    return { entry: c, dist: dist };
+  });
+
+  if (q) {
+    items = items.filter(function (it) {
+      var name = (it.entry.name || "").toLowerCase();
+      var city = (it.entry.city || "").toLowerCase();
+      return name.indexOf(q) !== -1 || city.indexOf(q) !== -1;
+    });
+  }
+
+  if (userGpsPos) {
+    items.sort(function (a, b) {
+      if (a.dist === null && b.dist === null) return 0;
+      if (a.dist === null) return 1;
+      if (b.dist === null) return -1;
+      return a.dist - b.dist;
+    });
+  }
+
+  if (statusEl) {
+    if (userGpsPos) {
+      statusEl.textContent = "📍 GPS 기준 가까운 순 정렬 · " + items.length + "개 코스";
+    } else {
+      statusEl.textContent = "가나다(A-Z) 순 · " + items.length + "개 코스 (위 버튼으로 GPS 정렬 가능)";
+    }
+  }
+
+  var maxRender = q ? 80 : 60;
+  var slice = items.slice(0, maxRender);
+  if (slice.length === 0) {
+    listEl.innerHTML = '<div class="rs-hist-empty">검색 결과가 없습니다.</div>';
+    return;
+  }
+
+  var html = "";
+  slice.forEach(function (it) {
+    var c = it.entry;
+    var isActive = (c.key === SELECTED_COURSE_KEY);
+    var distHtml = "";
+    if (it.dist !== null) {
+      distHtml = '<span class="cp-item-dist">' + (it.dist < 10 ? it.dist.toFixed(1) : Math.round(it.dist)) + ' mi</span>';
+    } else if (isActive) {
+      distHtml = '<span class="cp-item-dist">선택됨</span>';
+    }
+    html += '<button type="button" class="cp-item' + (isActive ? ' active' : '') + '" onclick="onPickCourseFromModal(\'' + escapeHtmlText(c.key) + '\')">' +
+      '<div class="cp-item-main">' +
+      '<div class="cp-item-name">' + escapeHtmlText(c.name) + '</div>' +
+      '<div class="cp-item-sub">' + escapeHtmlText(c.city || "California") + ' · Par ' + (c.parTotal || 72) + '</div>' +
+      '</div>' +
+      distHtml +
+      '</button>';
+  });
+
+  if (items.length > maxRender) {
+    html += '<div class="rs-hist-empty">검색어를 입력하면 나머지 ' + (items.length - maxRender) + '개 코스도 바로 찾을 수 있습니다.</div>';
+  }
+  listEl.innerHTML = html;
+}
+
+function onPickCourseFromModal(courseKey) {
+  selectCourse(courseKey, false);
+  closeCoursePickerModal();
+  var entry = getCourseManifestEntry(courseKey);
+  if (entry) {
+    showToast("⛳ 골프장 변경: " + entry.name, 2000);
+  }
+}
+
+/* ============================================================================
+ * Scorecard Rendering & Input
+ * ============================================================================ */
+function normalizeScoreVal(v) {
+  if (v === "" || v === null || v === undefined) return "";
+  var s = String(v).trim();
+  if (s === "" || isNaN(Number(s))) return "";
+  return Number(s);
+}
+
+function calcPlayerSummary(player) {
+  var pars = getOfficialPars();
+  var diffSum = 0;
+  var strokeSum = 0;
+  var filled = 0;
+  for (var h = 0; h < 18; h++) {
+    var val = normalizeScoreVal(player.scores[h]);
+    if (val !== "") {
+      diffSum += val;
+      strokeSum += (pars[h] + val);
+      filled++;
+    }
+  }
+  return { diffSum: diffSum, strokeSum: strokeSum, filled: filled };
+}
+
+function formatTotalScoreText(player) {
+  var s = calcPlayerSummary(player);
+  if (s.filled === 0) return "-";
+  var diffTxt = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
+  return diffTxt + " (" + s.strokeSum + "타)";
+}
+
+function renderHoleBar() {
+  var bar = document.getElementById("holeBar");
+  if (!bar || !roundState) return;
+  var html = "";
+  for (var h = 1; h <= 18; h++) {
+    var filledCount = 0;
+    for (var p = 0; p < roundState.players.length; p++) {
+      if (normalizeScoreVal(roundState.players[p].scores[h - 1]) !== "") filledCount++;
+    }
+    var cls = "hole-pill";
+    if (h === currentHole) cls += " active";
+    else if (filledCount === roundState.players.length && roundState.players.length > 0) cls += " filled";
+    else if (filledCount > 0) cls += " partial";
+
+    html += '<button type="button" class="' + cls + '" onclick="goToHole(' + h + ')">' + h + '</button>';
+  }
+  bar.innerHTML = html;
+
+  var activePill = bar.querySelector(".hole-pill.active");
+  if (activePill && activePill.scrollIntoView) {
+    try {
+      activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    } catch (e) {}
+  }
+}
+
+function renderHoleHeaderMeta(holeNum) {
+  var pars = getOfficialPars();
+  var par = pars[holeNum - 1] || 4;
+  var parBadge = document.getElementById("parBadge");
+  if (parBadge) parBadge.textContent = "Par " + par;
+
+  var ydsBadge = document.getElementById("holeYdsBadge");
+  if (ydsBadge) {
+    var teeObj = getActiveTeeObj();
+    if (teeObj && Array.isArray(teeObj.yds) && teeObj.yds[holeNum - 1]) {
+      ydsBadge.textContent = teeObj.label + " " + teeObj.yds[holeNum - 1] + "y ▾";
+      ydsBadge.style.display = "inline-flex";
+    } else {
+      ydsBadge.style.display = "none";
+    }
+  }
+}
+
+function renderHole(holeNum, scrollMiniSc) {
+  if (!roundState) return;
+  var h = Math.max(1, Math.min(18, Number(holeNum) || 1));
+  var holeChanged = (h !== currentHole) || !!scrollMiniSc;
+  currentHole = h;
+
+  var titleEl = document.getElementById("holeTitle");
+  if (titleEl) {
+    titleEl.innerHTML = '<span class="hole-label">HOLE</span><span class="hole-num">' + h + '</span>';
+  }
+  renderHoleHeaderMeta(h);
+  renderHoleBar();
+
+  var noteLbl = document.getElementById("noteLabel");
+  if (noteLbl) noteLbl.textContent = "📝 " + h + "H 메모";
+  var noteInput = document.getElementById("holeNote");
+  if (noteInput) noteInput.value = roundState.notes[h - 1] || "";
+
+  var container = document.getElementById("playersList");
+  if (container) {
+    container.innerHTML = "";
+    var presets = [-2, -1, 0, 1, 2, 3, 4, 5];
+
+    roundState.players.forEach(function (p, pIdx) {
+      var card = document.createElement("div");
+      card.className = "player-card";
+
+      var val = normalizeScoreVal(p.scores[h - 1]);
+      var html = '<div class="player-info">' +
+        '<div class="player-name-wrap">' +
+        '<button type="button" class="player-name-btn" onclick="openRoundSetupModal(' + pIdx + ')">' +
+        '<span class="player-name">' + escapeHtmlText(p.name) + '</span>' +
+        '<span class="player-edit-icon">✎</span>' +
+        '</button>' +
+        '</div>' +
+        '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div>' +
+        '</div>';
+
+      html += '<div class="btn-group">';
+      presets.forEach(function (ps) {
+        var isSel = (val !== "" && val === ps);
+        var colorClass = ps < 0 ? 'birdie' : (ps === 0 ? 'par' : '');
+        var label = ps > 0 ? ("+" + ps) : String(ps);
+        html += '<button type="button" class="score-btn ' + colorClass + (isSel ? ' selected' : '') + '" onclick="setScore(' + pIdx + ', ' + ps + ')">' + label + '</button>';
+      });
+      html += '</div>';
+
+      card.innerHTML = html;
+      container.appendChild(card);
+    });
+  }
+
+  var prevBtn = document.getElementById("prevBtn");
+  if (prevBtn) prevBtn.disabled = (h <= 1);
+  var nextBtn = document.getElementById("nextBtn");
+  if (nextBtn) {
+    nextBtn.textContent = (h >= 18) ? "완료 · 카드 ▶" : "다음 홀 ▶";
+  }
+
+  renderMiniScorecard(holeChanged);
+  saveActiveRoundToStorage();
+}
+
+function setScore(pIdx, scoreVal) {
+  if (!roundState || !roundState.players[pIdx]) return;
+  var curVal = normalizeScoreVal(roundState.players[pIdx].scores[currentHole - 1]);
+  // Tap same button again to clear
+  roundState.players[pIdx].scores[currentHole - 1] = (curVal === scoreVal) ? "" : scoreVal;
+  saveActiveRoundToStorage();
+  renderHole(currentHole, false);
+}
+
+function onNoteChange(val) {
+  if (!roundState) return;
+  roundState.notes[currentHole - 1] = val;
+  saveActiveRoundToStorage();
+}
+
+function goToHole(holeNum) {
+  renderHole(holeNum, true);
+}
+
+function prevHole() {
+  if (currentHole > 1) renderHole(currentHole - 1, true);
+}
+
+function nextHole() {
+  if (currentHole < 18) {
+    renderHole(currentHole + 1, true);
+  } else {
+    openScorecardModal();
+  }
+}
+
+function renderMiniScorecard(scrollToActive) {
+  var scrollEl = document.getElementById("miniScScroll");
+  if (!scrollEl || !roundState || !roundState.players) return;
+
+  var players = roundState.players;
+  var pars = getOfficialPars();
+
+  var html = '<table class="mini-sc-table"><thead><tr>' +
+    '<th class="msc-col-name" onclick="openScorecardModal()">이름</th>';
+  for (var h = 1; h <= 18; h++) {
+    var curThCls = (h === currentHole) ? " msc-cur-hole" : "";
+    html += '<th class="msc-col-hole' + curThCls + '" id="mscHoleTh_' + h + '" onclick="goToHole(' + h + ')">' + h + '</th>';
+  }
+  html += '<th class="msc-col-sum" onclick="openScorecardModal()">총점</th></tr></thead><tbody>';
+
+  players.forEach(function (p) {
+    var s = calcPlayerSummary(p);
+    html += '<tr><td class="msc-col-name" onclick="openScorecardModal()">' + escapeHtmlText(p.name) + '</td>';
+    for (var h2 = 1; h2 <= 18; h2++) {
+      var val = normalizeScoreVal(p.scores[h2 - 1]);
+      var curTdCls = (h2 === currentHole) ? " msc-cur-hole" : "";
+      if (val !== "") {
+        var valCls = val < 0 ? " sc-val-birdie" : (val === 0 ? " sc-val-par" : "");
+        var txt = val > 0 ? ("+" + val) : String(val);
+        html += '<td class="msc-col-hole' + curTdCls + valCls + '" onclick="goToHole(' + h2 + ')">' + txt + '</td>';
+      } else {
+        html += '<td class="msc-col-hole' + curTdCls + '" style="color:#adb5bd;" onclick="goToHole(' + h2 + ')">.</td>';
+      }
+    }
+    var diffText = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
+    var sumCellText = s.filled > 0 ? (diffText + "(" + s.strokeSum + ")") : "-";
+    html += '<td class="msc-col-sum" onclick="openScorecardModal()">' + sumCellText + '</td></tr>';
+  });
+
+  html += '</tbody></table>';
+  var prevScroll = scrollEl.scrollLeft;
+  scrollEl.innerHTML = html;
+
+  if (scrollToActive) {
+    requestAnimationFrame(function () {
+      var activeTh = document.getElementById("mscHoleTh_" + currentHole);
+      if (activeTh && scrollEl) {
+        var leftFixedW = 64;
+        var rightFixedW = 68;
+        var visibleW = scrollEl.clientWidth - leftFixedW - rightFixedW;
+        var visibleCenter = leftFixedW + (visibleW / 2);
+        var thCenter = activeTh.offsetLeft + (activeTh.offsetWidth / 2);
+        scrollEl.scrollLeft = Math.max(0, thCenter - visibleCenter);
+      }
+    });
+  } else {
+    scrollEl.scrollLeft = prevScroll;
+  }
+}
+
+/* ============================================================================
+ * Player Names & Round Setup / History Modal
+ * ============================================================================ */
+function openRoundSetupModal(focusPlayerIdx) {
+  if (!roundState) return;
+  for (var i = 0; i < 4; i++) {
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    if (inp) {
+      inp.value = (roundState.players[i] && roundState.players[i].name) ? roundState.players[i].name : "";
+    }
+  }
+  renderRoundHistoryList();
+  var modal = document.getElementById("roundSetupModal");
+  if (modal) modal.style.display = "flex";
+
+  if (typeof focusPlayerIdx === "number" && focusPlayerIdx >= 0 && focusPlayerIdx < 4) {
+    setTimeout(function () {
+      var target = document.getElementById("rsPlayerInput_" + focusPlayerIdx);
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }, 60);
+  }
+}
+
+function closeRoundSetupModal() {
+  var modal = document.getElementById("roundSetupModal");
+  if (modal) modal.style.display = "none";
+}
+
+function applyPlayerNamesFromModal() {
+  if (!roundState) return;
+  var newPlayers = [];
+  for (var i = 0; i < 4; i++) {
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    var name = inp ? inp.value.trim() : "";
+    if (!name) continue;
+    var existingScores = (roundState.players[i] && Array.isArray(roundState.players[i].scores))
+      ? roundState.players[i].scores.slice()
+      : new Array(18).fill("");
+    newPlayers.push({ name: name, scores: existingScores });
+  }
+  if (newPlayers.length === 0) {
+    showToast("⚠️ 최소 1명 이상의 플레이어 이름을 입력해 주세요.");
+    return;
+  }
+  roundState.players = newPlayers;
+  saveActiveRoundToStorage();
+  renderHole(currentHole, false);
+  closeRoundSetupModal();
+  showToast("✅ 플레이어 이름이 적용되었습니다.", 1600);
+}
+
+function loadRoundHistory() {
+  try {
+    var raw = localStorage.getItem(ROUND_HISTORY_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRoundHistory(list) {
+  try {
+    localStorage.setItem(ROUND_HISTORY_KEY, JSON.stringify(list.slice(0, 200)));
+  } catch (e) {}
+}
+
+function saveCurrentRoundToHistory() {
+  if (!roundState) return;
+  if (!hasAnyScoreInRound(roundState)) {
+    showToast("⚠️ 입력된 점수가 없어 기록에 저장할 수 없습니다.");
+    return;
+  }
+  var hist = loadRoundHistory();
+  var copy = JSON.parse(JSON.stringify(roundState));
+  copy.savedAt = Date.now();
+  copy.pars = getOfficialPars();
+  hist.unshift(copy);
+  saveRoundHistory(hist);
+  renderRoundHistoryList();
+  showToast("💾 현재 라운드가 기록에 저장되었습니다!", 2200);
+}
+
+function hasAnyScoreInRound(rs) {
+  if (!rs || !Array.isArray(rs.players)) return false;
+  for (var p = 0; p < rs.players.length; p++) {
+    for (var h = 0; h < 18; h++) {
+      if (normalizeScoreVal(rs.players[p].scores[h]) !== "") return true;
+    }
+  }
+  return false;
+}
+
+function archiveAndResetRound() {
+  if (!roundState) return;
+  if (!confirm("현재 점수를 초기화하고 새 라운드를 시작할까요?\n(입력된 점수가 있으면 지난 라운드 기록에 자동 보관됩니다.)")) {
+    return;
+  }
+  if (hasAnyScoreInRound(roundState)) {
+    var hist = loadRoundHistory();
+    var copy = JSON.parse(JSON.stringify(roundState));
+    copy.savedAt = Date.now();
+    copy.pars = getOfficialPars();
+    hist.unshift(copy);
+    saveRoundHistory(hist);
+  }
+  roundState.dateStr = getTodayDateStr();
+  roundState.players.forEach(function (p) {
+    p.scores = new Array(18).fill("");
+  });
+  roundState.notes = new Array(18).fill("");
+  currentHole = 1;
+  saveActiveRoundToStorage();
+  renderHole(1, true);
+  closeRoundSetupModal();
+  showToast("🔄 새 라운드를 시작했습니다!", 2000);
+}
+
+function formatHistoryPlayerScores(item) {
+  var pars = (Array.isArray(item.pars) && item.pars.length === 18) ? item.pars : null;
+  if (!pars) {
+    var entry = getCourseManifestEntry(item.courseKey);
+    pars = (entry && Array.isArray(entry.pars) && entry.pars.length === 18)
+      ? entry.pars
+      : [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
+  }
+  return (item.players || []).map(function (p) {
+    var diffSum = 0;
+    var strokeSum = 0;
+    var filled = 0;
+    var scores = Array.isArray(p.scores) ? p.scores : [];
+    for (var h = 0; h < 18; h++) {
+      var val = normalizeScoreVal(scores[h]);
+      if (val !== "") {
+        diffSum += val;
+        strokeSum += (Number(pars[h]) || 4) + val;
+        filled++;
+      }
+    }
+    if (filled === 0) return p.name;
+    var dTxt = diffSum > 0 ? ("+" + diffSum) : (diffSum === 0 ? "E" : String(diffSum));
+    return p.name + " " + strokeSum + "(" + dTxt + ")";
+  }).join(" · ");
+}
+
+function renderRoundHistoryList() {
+  var listEl = document.getElementById("rsHistoryList");
+  if (!listEl) return;
+  var hist = loadRoundHistory();
+  var cntEl = document.getElementById("rsHistCount");
+  if (cntEl) cntEl.textContent = hist.length > 0 ? ("(" + hist.length + "건)") : "";
+  if (hist.length === 0) {
+    listEl.innerHTML = '<div class="rs-hist-empty">저장된 지난 라운드가 없습니다.</div>';
+    return;
+  }
+  var html = "";
+  hist.forEach(function (item, idx) {
+    var summary = formatHistoryPlayerScores(item);
+    html += '<div class="rs-hist-item">' +
+      '<div class="rs-hist-info">' +
+      '<div class="rs-hist-course">' + escapeHtmlText(item.courseName || "Golf Round") + '</div>' +
+      '<div class="rs-hist-meta">' + escapeHtmlText(item.dateStr || "") + ' · ' + escapeHtmlText(summary) + '</div>' +
+      '</div>' +
+      '<div class="rs-hist-btns">' +
+      '<button type="button" class="rs-hist-btn" onclick="restoreHistoryRound(' + idx + ')">열기</button>' +
+      '<button type="button" class="rs-hist-btn del" onclick="deleteHistoryRound(' + idx + ')">삭제</button>' +
+      '</div>' +
+      '</div>';
+  });
+  listEl.innerHTML = html;
+}
+
+function restoreHistoryRound(idx) {
+  var hist = loadRoundHistory();
+  var item = hist[idx];
+  if (!item) return;
+  if (!confirm("선택한 지난 라운드를 불러올까요?")) return;
+  roundState = JSON.parse(JSON.stringify(item));
+  currentHole = 1;
+  saveActiveRoundToStorage();
+  selectCourse(roundState.courseKey, false);
+  closeRoundSetupModal();
+  showToast("📂 지난 라운드를 불러왔습니다.", 2000);
+}
+
+function deleteHistoryRound(idx) {
+  var hist = loadRoundHistory();
+  hist.splice(idx, 1);
+  saveRoundHistory(hist);
+  renderRoundHistoryList();
+}
+
+/* ============================================================================
+ * Full 1~18 Hole Scorecard Modal & High-Res PNG Image Export (KakaoTalk Share)
+ * ============================================================================ */
+function buildHalfTableHtml(startHole, endHole, sumLabel) {
+  var pars = getOfficialPars();
+  var players = (roundState && roundState.players) ? roundState.players : [];
+
+  var html = '<table class="sc-table"><thead><tr><th class="sc-col-name">홀</th>';
+  for (var h = startHole; h <= endHole; h++) {
+    html += '<th>' + h + '</th>';
+  }
+  html += '<th class="sc-col-sum">' + sumLabel + '</th></tr></thead><tbody>';
+
+  var parSum = 0;
+  html += '<tr class="sc-par-row"><td class="sc-col-name">Par</td>';
+  for (var h2 = startHole; h2 <= endHole; h2++) {
+    var pVal = Number(pars[h2 - 1]) || 4;
+    parSum += pVal;
+    html += '<td>' + pVal + '</td>';
+  }
+  html += '<td class="sc-col-sum">' + parSum + '</td></tr>';
+
+  players.forEach(function (p) {
+    var diffSum = 0;
+    var strokeSum = 0;
+    var filledCount = 0;
+    var totalHoles = endHole - startHole + 1;
+
+    html += '<tr><td class="sc-col-name">' + escapeHtmlText(p.name) + '</td>';
+    for (var h3 = startHole; h3 <= endHole; h3++) {
+      var val = normalizeScoreVal(p.scores[h3 - 1]);
+      if (val !== "") {
+        var hPar = Number(pars[h3 - 1]) || 4;
+        diffSum += val;
+        strokeSum += (hPar + val);
+        filledCount++;
+        var cls = val < 0 ? 'sc-val-birdie' : (val === 0 ? 'sc-val-par' : '');
+        var txt = val > 0 ? ('+' + val) : String(val);
+        html += '<td class="' + cls + '">' + txt + '</td>';
+      } else {
+        html += '<td style="color:#adb5bd;">.</td>';
+      }
+    }
+
+    var diffText = diffSum > 0 ? ('+' + diffSum) : (diffSum === 0 ? 'E' : String(diffSum));
+    var sumCellText = '-';
+    if (filledCount === totalHoles) {
+      sumCellText = diffText + ' (' + strokeSum + ')';
+    } else if (filledCount > 0) {
+      sumCellText = diffText + ' (' + strokeSum + ')';
+    }
+    html += '<td class="sc-col-sum">' + sumCellText + '</td></tr>';
+  });
+
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderScorecardModalBody() {
+  if (!roundState) return;
+  var titleEl = document.getElementById("scorecardModalTitle");
+  if (titleEl) titleEl.textContent = "📋 전체 스코어카드";
+
+  var metaEl = document.getElementById("scorecardCourseMeta");
+  if (metaEl) {
+    var pars = getOfficialPars();
+    var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
+    var teeObj = getActiveTeeObj();
+    var teeTxt = teeObj ? (teeObj.label + " Tee") : "";
+    metaEl.innerHTML = '<span>⛳ ' + escapeHtmlText(roundState.courseName) + ' (Par ' + parSum + ')</span>' +
+      '<span>' + escapeHtmlText(roundState.dateStr) + (teeTxt ? ' · ' + escapeHtmlText(teeTxt) : '') + '</span>';
+  }
+
+  var bodyHtml =
+    '<div class="sc-section-label">[전반 OUT (1H ~ 9H)]</div>' +
+    buildHalfTableHtml(1, 9, "OUT") +
+    '<div class="sc-section-label">[후반 IN (10H ~ 18H)]</div>' +
+    buildHalfTableHtml(10, 18, "IN");
+
+  document.getElementById("scorecardModalBody").innerHTML = bodyHtml;
+}
+
+function openScorecardModal() {
+  if (!roundState) return;
+  renderScorecardModalBody();
+  document.getElementById("scorecardModal").style.display = "flex";
+}
+
+function closeScorecardModal() {
+  document.getElementById("scorecardModal").style.display = "none";
+}
+
+// Render high-resolution (1200px wide, 2x crisp) PNG Scorecard for KakaoTalk sharing
+function generateScorecardCanvas() {
+  var pars = getOfficialPars();
+  var players = (roundState && roundState.players) ? roundState.players : [];
+  var teeObj = getActiveTeeObj();
+  var parOut = pars.slice(0, 9).reduce(function (a, b) { return a + b; }, 0);
+  var parIn = pars.slice(9, 18).reduce(function (a, b) { return a + b; }, 0);
+  var parTot = parOut + parIn;
+
+  var W = 1200;
+  var pad = 36;
+  var rowH = 54;
+  var headerH = 126;
+  var sectionTitleH = 40;
+  var tableHeadH = 48;
+  var tableParH = 46;
+  var halfTableH = sectionTitleH + tableHeadH + tableParH + (players.length * rowH) + 22;
+  var summaryH = 44 + (players.length * 56) + 26;
+  var footerH = 44;
+  var H = headerH + (halfTableH * 2) + summaryH + footerH + pad;
+
+  var canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  var ctx = canvas.getContext("2d");
+
+  // Background
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Banner
+  var grad = ctx.createLinearGradient(0, 0, W, headerH);
+  grad.addColorStop(0, "#14532d");
+  grad.addColorStop(1, "#1b4332");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 36px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("⛳ " + (roundState.courseName || "Golf Round"), pad, 48);
+
+  var subInfo = roundState.dateStr + "  ·  Par " + parTot;
+  if (teeObj && Array.isArray(teeObj.yds)) {
+    var totYds = teeObj.yds.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+    subInfo += "  ·  " + teeObj.label + " Tee (" + totYds.toLocaleString() + " yds)";
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+  ctx.fillText(subInfo, pad, 92);
+
+  function drawHalfTable(startY, title, startHole, endHole, sumLabel) {
+    var y = startY;
+    ctx.fillStyle = "#1b4332";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, pad, y + 20);
+    y += sectionTitleH;
+
+    var tableW = W - pad * 2;
+    var nameColW = 190;
+    var sumColW = 148;
+    var holeColW = (tableW - nameColW - sumColW) / 9;
+
+    // White card shadow/container
+    var bodyH = tableHeadH + tableParH + players.length * rowH;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(pad, y, tableW, bodyH);
+    ctx.strokeStyle = "#ced4da";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, y, tableW, bodyH);
+
+    // Header row
+    ctx.fillStyle = "#212529";
+    ctx.fillRect(pad, y, tableW, tableHeadH);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("HOLE", pad + nameColW / 2, y + tableHeadH / 2);
+    for (var i = 0; i < 9; i++) {
+      var hx = pad + nameColW + i * holeColW + holeColW / 2;
+      ctx.fillText(String(startHole + i), hx, y + tableHeadH / 2);
+    }
+    ctx.fillText(sumLabel, pad + nameColW + 9 * holeColW + sumColW / 2, y + tableHeadH / 2);
+    y += tableHeadH;
+
+    // Par row
+    ctx.fillStyle = "#e9ecef";
+    ctx.fillRect(pad, y, tableW, tableParH);
+    ctx.fillStyle = "#495057";
+    ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.fillText("PAR", pad + nameColW / 2, y + tableParH / 2);
+    var pSum = 0;
+    for (var i2 = 0; i2 < 9; i2++) {
+      var pVal = pars[startHole - 1 + i2] || 4;
+      pSum += pVal;
+      ctx.fillText(String(pVal), pad + nameColW + i2 * holeColW + holeColW / 2, y + tableParH / 2);
+    }
+    ctx.fillText(String(pSum), pad + nameColW + 9 * holeColW + sumColW / 2, y + tableParH / 2);
+    y += tableParH;
+
+    // Player rows
+    players.forEach(function (pl, pIdx) {
+      if (pIdx % 2 === 1) {
+        ctx.fillStyle = "#f8f9fa";
+        ctx.fillRect(pad, y, tableW, rowH);
+      }
+      ctx.strokeStyle = "#dee2e6";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.lineTo(pad + tableW, y);
+      ctx.stroke();
+
+      // Name
+      ctx.fillStyle = "#212529";
+      ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(pl.name.slice(0, 9), pad + 16, y + rowH / 2);
+
+      var diffSum = 0;
+      var strokeSum = 0;
+      var filled = 0;
+      ctx.textAlign = "center";
+
+      for (var i3 = 0; i3 < 9; i3++) {
+        var hIdx = startHole - 1 + i3;
+        var val = normalizeScoreVal(pl.scores[hIdx]);
+        var cx = pad + nameColW + i3 * holeColW + holeColW / 2;
+        var cy = y + rowH / 2;
+        if (val !== "") {
+          var stroke = (pars[hIdx] || 4) + val;
+          diffSum += val;
+          strokeSum += stroke;
+          filled++;
+          if (val <= -2) {
+            ctx.fillStyle = "#e03131";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 21px -apple-system, sans-serif";
+            ctx.fillText(String(stroke), cx, cy);
+          } else if (val === -1) {
+            ctx.strokeStyle = "#e03131";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#c92a2a";
+            ctx.font = "800 22px -apple-system, sans-serif";
+            ctx.fillText(String(stroke), cx, cy);
+          } else if (val === 0) {
+            ctx.fillStyle = "#2b8a3e";
+            ctx.font = "800 22px -apple-system, sans-serif";
+            ctx.fillText(String(stroke), cx, cy);
+          } else {
+            ctx.fillStyle = "#343a40";
+            ctx.font = "700 21px -apple-system, sans-serif";
+            ctx.fillText(String(stroke), cx, cy);
+          }
+        } else {
+          ctx.fillStyle = "#adb5bd";
+          ctx.font = "600 20px -apple-system, sans-serif";
+          ctx.fillText("-", cx, cy);
+        }
+      }
+
+      // Sum column
+      ctx.fillStyle = "#1b4332";
+      ctx.font = "800 22px -apple-system, sans-serif";
+      var sumX = pad + nameColW + 9 * holeColW + sumColW / 2;
+      if (filled > 0) {
+        var dTxt = diffSum > 0 ? ("+" + diffSum) : (diffSum === 0 ? "E" : String(diffSum));
+        ctx.fillText(strokeSum + " (" + dTxt + ")", sumX, y + rowH / 2);
+      } else {
+        ctx.fillStyle = "#adb5bd";
+        ctx.fillText("-", sumX, y + rowH / 2);
+      }
+      y += rowH;
+    });
+
+    // Vertical grid lines
+    ctx.strokeStyle = "#e9ecef";
+    ctx.lineWidth = 1;
+    for (var v = 0; v <= 9; v++) {
+      var vx = pad + nameColW + v * holeColW;
+      ctx.beginPath();
+      ctx.moveTo(vx, startY + sectionTitleH + tableHeadH);
+      ctx.lineTo(vx, startY + sectionTitleH + bodyH);
+      ctx.stroke();
+    }
+
+    return y + 22;
+  }
+
+  var curY = headerH + 20;
+  curY = drawHalfTable(curY, "전반 OUT (1H ~ 9H)  ·  타수 기준 (버디 ○ / 이글 ●)", 1, 9, "OUT");
+  curY = drawHalfTable(curY, "후반 IN (10H ~ 18H)", 10, 18, "IN");
+
+  // Final Total Summary Card
+  ctx.fillStyle = "#1b4332";
+  ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("최종 합계 (TOTAL)", pad, curY + 18);
+  curY += 40;
+
+  players.forEach(function (pl) {
+    var s = calcPlayerSummary(pl);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(pad, curY, W - pad * 2, 48);
+    ctx.strokeStyle = "#dee2e6";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pad, curY, W - pad * 2, 48);
+
+    ctx.fillStyle = "#212529";
+    ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(pl.name, pad + 20, curY + 24);
+
+    ctx.textAlign = "right";
+    if (s.filled > 0) {
+      var dTxt = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
+      ctx.fillStyle = s.diffSum < 0 ? "#c92a2a" : (s.diffSum === 0 ? "#2b8a3e" : "#1b4332");
+      ctx.font = "800 25px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.fillText(s.strokeSum + "타  (" + dTxt + " · " + s.filled + "H)", W - pad - 20, curY + 24);
+    } else {
+      ctx.fillStyle = "#868e96";
+      ctx.font = "700 21px -apple-system, sans-serif";
+      ctx.fillText("미입력", W - pad - 20, curY + 24);
+    }
+    curY += 56;
+  });
+
+  // Subtle Footer
+  ctx.fillStyle = "#868e96";
+  ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Golf Round Scorecard", W / 2, H - 24);
+
+  return canvas;
+}
+
+function getScorecardPngFilename() {
+  var cSlug = (roundState && roundState.courseKey ? roundState.courseKey : "golf_round").replace(/[^a-z0-9_-]/gi, "_");
+  var dStr = (roundState && roundState.dateStr) ? roundState.dateStr : getTodayDateStr();
+  return "scorecard_" + cSlug + "_" + dStr + ".png";
+}
+
+function downloadScorecardImage() {
+  try {
+    var canvas = generateScorecardCanvas();
+    var link = document.createElement("a");
+    link.download = getScorecardPngFilename();
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast("💾 스코어카드 이미지(PNG)가 저장되었습니다!", 2600);
+  } catch (e) {
+    showToast("⚠️ 이미지 저장 중 오류가 발생했습니다.", 2600);
+  }
+}
+
+function shareScorecardImage() {
+  try {
+    var canvas = generateScorecardCanvas();
+    if (!canvas.toBlob) {
+      downloadScorecardImage();
+      return;
+    }
+    canvas.toBlob(function (blob) {
+      if (!blob) {
+        downloadScorecardImage();
+        return;
+      }
+      var filename = getScorecardPngFilename();
+      var file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        navigator.share({
+          title: (roundState.courseName || "Golf Round") + " 스코어카드",
+          text: (roundState.courseName || "Golf Round") + " (" + roundState.dateStr + ")",
+          files: [file]
+        }).catch(function (err) {
+          if (err && err.name !== "AbortError") {
+            downloadScorecardImage();
+          }
+        });
+      } else {
+        downloadScorecardImage();
+        showToast("💾 이미지를 저장했습니다! 카톡에서 앨범 사진으로 공유해 주세요.", 3200);
+      }
+    }, "image/png");
+  } catch (e) {
+    downloadScorecardImage();
+  }
+}
+
+/* ============================================================================
+ * App Boot Initialization
+ * ============================================================================ */
+function initRoundApp() {
+  var saved = loadActiveRoundFromStorage();
+  if (saved) {
+    roundState = saved;
+    currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
+    selectCourse(saved.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
+    // Quietly fetch GPS in background so course picker can sort by distance
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          userGpsPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          updateTopCourseHeader();
+        },
+        function () {},
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+      );
+    }
+  } else {
+    roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
+    currentHole = 1;
+    // Immediately show default while GPS finds nearest course
+    selectCourse(roundState.courseKey, false);
+    detectNearestCourseByGps(false);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", initRoundApp);

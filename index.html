@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Golf Round · 스코어카드 &amp; GPS</title>
+  <meta name="theme-color" content="#7b1e3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Golf Round">
+  <link rel="manifest" href="manifest.json?v=20261229b">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <script>
+    try {
+      if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
+        window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(window.location.href);
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/app.css?v=20261229a">
+  <link rel="stylesheet" href="css/round.css?v=20261229a">
+</head>
+
+<body>
+  <div class="app-container round-app-container">
+    <!-- Top Header: Course selector (auto GPS nearest) + Scorecard/Share + Players/Settings -->
+    <div class="top-compact-bar round-top-bar" id="topCompactBar">
+      <button type="button" class="round-course-btn" id="topCourseBtn" onclick="openCoursePickerModal()">
+        <span class="rcb-icon">⛳</span>
+        <span class="rcb-text-wrap">
+          <span class="rcb-name" id="topCourseName">가까운 골프장 찾는 중...</span>
+          <span class="rcb-sub" id="topCourseSub">📍 GPS 위치 확인 중</span>
+        </span>
+        <span class="rcb-caret">▾</span>
+      </button>
+      <div class="round-top-actions">
+        <button type="button" class="round-top-action-btn" onclick="openScorecardModal()" title="전체 스코어카드 및 이미지 공유">
+          <span>📋</span><span class="rta-lbl">카드</span>
+        </button>
+        <button type="button" class="round-top-action-btn" onclick="openRoundSetupModal()" title="플레이어 이름 및 라운드 설정">
+          <span>👥</span><span class="rta-lbl">설정</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scorecard Area (directly visible on open) -->
+    <div id="contentArea" style="display:flex; flex: 1 1 auto; flex-direction:column; min-height:0;">
+      <!-- Course Map & Green Slope Heatmap Launch Bar -->
+      <div class="holemap-promo-row">
+        <button type="button" class="holemap-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
+          <svg class="golf-hole-svg" width="22" height="42" viewBox="0 0 36 68" fill="none"
+            xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M15 65 C8 63 6 54 7 44 C8 35 4 30 6 24 C8 19 13 17 11 11 C9 5 14 2 20 2 C26 2 29 8 30 16 C31 24 33 28 30 36 C27 43 26 51 25 59 C24 64 20 66 15 65 Z"
+              fill="#1b5e20" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" />
+            <path
+              d="M14 58 C12 50 11 41 11 35 C11 29 17 25 19 19 C20 15 20 11 22 11 C24 11 26 17 25 23 C24 29 21 34 21 42 C21 49 22 55 20 59 C18 62 15 61 14 58 Z"
+              fill="#74f22c" />
+            <ellipse cx="18.5" cy="10" rx="4.5" ry="5.2" fill="#a3e635" stroke="#1b5e20" stroke-width="0.8" />
+            <ellipse cx="18.5" cy="16.8" rx="2.3" ry="1.3" fill="#fde047" />
+            <ellipse cx="24" cy="36" rx="1.4" ry="3.2" fill="#fde047" />
+            <line x1="18.5" y1="10.5" x2="18.5" y2="2.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M18.5 2.5 L26.5 5.6 L18.5 8.7 Z" fill="#ff1e1e" stroke="#ffffff" stroke-width="0.6"
+              stroke-linejoin="round" />
+          </svg>
+          <span class="holemap-btn-text-col">
+            <span class="holemap-btn-main">코스맵 · 그린</span>
+          </span>
+          <svg class="golf-hole-svg" width="25" height="36" viewBox="0 0 34 46" fill="none"
+            xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="hmPeanutClipTop">
+                <path
+                  d="M13.5 2.5 C17.5 2.2 21 6.5 24 12 C27 17.5 30.2 22.5 30 27.5 C29.8 32.5 26 38 21.5 42 C18.5 44.5 14.5 44.5 11.5 42 C8.5 39 7.8 33 6.8 26.5 C5.8 20.5 3.5 15.5 4 10.5 C4.5 5.8 9 2.8 13.5 2.5 Z" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#hmPeanutClipTop)">
+              <rect x="0" y="0" width="34" height="46" fill="#1d4ed8" />
+              <path d="M0 0 L34 0 L34 43 Q19 41 6 36 L0 36 Z" fill="#2563eb" />
+              <path d="M0 0 L34 0 L34 39 Q20 36 5 31 L0 31 Z" fill="#0ea5e9" />
+              <path d="M0 0 L34 0 L34 34 Q20 31 5 26.5 L0 26.5 Z" fill="#14b8a6" />
+              <path d="M0 0 L34 0 L34 29.5 Q19 27.5 4 23.5 L0 23.5 Z" fill="#22c55e" />
+              <path d="M0 0 L34 0 L34 26 Q18 24.5 4 20 L0 20 Z" fill="#65d628" />
+              <path d="M0 0 L34 0 L34 23 Q17 21 5 14.5 L0 14.5 Z" fill="#a3e635" />
+              <path d="M4 0 L34 0 L34 20.5 Q18 18 7 8.5 L4 0 Z" fill="#eab308" />
+              <path d="M7 0 L34 0 L34 18.5 Q20 15.5 10 5 L7 0 Z" fill="#f59e0b" />
+              <path d="M10 0 L34 0 L34 16 Q22 13 13 3 L10 0 Z" fill="#f97316" />
+              <path d="M13 0 L34 0 L34 13.5 Q24 10 16 1.5 L13 0 Z" fill="#dc2626" />
+            </g>
+            <path
+              d="M13.5 2.5 C17.5 2.2 21 6.5 24 12 C27 17.5 30.2 22.5 30 27.5 C29.8 32.5 26 38 21.5 42 C18.5 44.5 14.5 44.5 11.5 42 C8.5 39 7.8 33 6.8 26.5 C5.8 20.5 3.5 15.5 4 10.5 C4.5 5.8 9 2.8 13.5 2.5 Z"
+              stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" fill="none" />
+          </svg>
+        </button>
+        <div class="holemap-guide-box" onclick="openHoleMapModal('map')">
+          <span>👈 <b>GPS 거리·보정</b>, <b>그린경사</b>, <b>비거리 측정</b></span>
+        </div>
+      </div>
+
+      <!-- 1 ~ 18 Hole Navigation Bar -->
+      <div class="hole-bar" id="holeBar"></div>
+
+      <!-- Current Hole Header -->
+      <div class="hole-header-card">
+        <div class="hole-title" id="holeTitle">
+          <span class="hole-label">HOLE</span><span class="hole-num">1</span>
+        </div>
+        <div class="hole-meta">
+          <span class="hole-yds-badge" id="holeYdsBadge" onclick="cycleMainTee()">-</span>
+          <div class="par-badge" id="parBadge">Par 4</div>
+        </div>
+      </div>
+
+      <!-- 1~4 Players Score Input Cards -->
+      <div id="playersList"></div>
+
+      <!-- Optional Hole Note -->
+      <div class="note-box round-note-box">
+        <label id="noteLabel" for="holeNote">📝 1H 메모</label>
+        <input type="text" id="holeNote" class="note-input" placeholder="홀 메모 (선택 입력, 자동 저장)"
+          oninput="onNoteChange(this.value)">
+      </div>
+
+      <!-- Prev / Share / Next Footer -->
+      <div class="footer-actions round-footer-actions">
+        <button type="button" class="nav-btn" id="prevBtn" onclick="prevHole()">◀ 이전 홀</button>
+        <button type="button" class="share-quick-btn" onclick="openScorecardModal()">📤 전체 · 이미지</button>
+        <button type="button" class="nav-btn next-ready" id="nextBtn" onclick="nextHole()">다음 홀 ▶</button>
+      </div>
+
+      <!-- Bottom Live Mini-Scorecard (sticky names/totals, centered around current hole) -->
+      <div class="mini-sc-wrap" id="miniScorecardWrap">
+        <div class="mini-sc-scroll" id="miniScScroll"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Picker Modal (GPS Nearest + Search 411 California Courses) -->
+  <div id="coursePickerModal" class="mode-modal-backdrop" onclick="if(event.target===this) closeCoursePickerModal()">
+    <div class="cp-modal-card">
+      <div class="cp-head">
+        <div class="cp-title">⛳ 골프장 선택 (411개 코스)</div>
+        <button type="button" class="sc-close-btn" onclick="closeCoursePickerModal()">✕ 닫기</button>
+      </div>
+      <div class="cp-toolbar">
+        <button type="button" class="cp-gps-btn" id="cpGpsBtn" onclick="detectNearestCourseByGps(true)">
+          📍 GPS로 가장 가까운 골프장 찾기
+        </button>
+        <input type="search" id="cpSearchInput" class="cp-search-input" placeholder="골프장 이름 또는 도시 검색 (예: Baylands, San Jose)..."
+          oninput="renderCoursePickerList()">
+      </div>
+      <div class="cp-status-bar" id="cpStatusBar"></div>
+      <div class="cp-list" id="cpList"></div>
+    </div>
+  </div>
+
+  <!-- Round Setup Modal (Player Names, Tee, New Round, Saved Rounds History) -->
+  <div id="roundSetupModal" class="mode-modal-backdrop" onclick="if(event.target===this) closeRoundSetupModal()">
+    <div class="rs-modal-card">
+      <div class="cp-head">
+        <div class="cp-title">👥 플레이어 &amp; 라운드 설정</div>
+        <button type="button" class="sc-close-btn" onclick="closeRoundSetupModal()">✕ 닫기</button>
+      </div>
+      <div class="rs-body">
+        <div class="rs-section-title">플레이어 이름 직접 입력 (1~4명)</div>
+        <div class="rs-players-grid" id="rsPlayersGrid">
+          <div class="rs-player-row">
+            <span class="rs-player-num">1</span>
+            <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="플레이어 1 이름">
+          </div>
+          <div class="rs-player-row">
+            <span class="rs-player-num">2</span>
+            <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="플레이어 2 이름 (비우면 제외)">
+          </div>
+          <div class="rs-player-row">
+            <span class="rs-player-num">3</span>
+            <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="플레이어 3 이름 (비우면 제외)">
+          </div>
+          <div class="rs-player-row">
+            <span class="rs-player-num">4</span>
+            <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="플레이어 4 이름 (비우면 제외)">
+          </div>
+        </div>
+        <button type="button" class="rs-save-names-btn" onclick="applyPlayerNamesFromModal()">✓ 이름 적용하기</button>
+
+        <div class="rs-section-title" style="margin-top:14px;">라운드 관리</div>
+        <div class="rs-action-row">
+          <button type="button" class="rs-btn-save-hist" onclick="saveCurrentRoundToHistory()">💾 현재 라운드 기록 저장</button>
+          <button type="button" class="rs-btn-secondary" onclick="archiveAndResetRound()">🔄 새 라운드 시작</button>
+        </div>
+
+        <div class="rs-section-title" style="margin-top:14px;">지난 라운드 기록 <span id="rsHistCount" style="font-weight:700; color:#868e96;"></span></div>
+        <div id="rsHistoryList" class="rs-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full 1~18 Hole Scorecard Modal (OUT / IN + PNG Image Save & KakaoTalk Share) -->
+  <div id="scorecardModal" class="mode-modal-backdrop" onclick="if(event.target===this) closeScorecardModal()">
+    <div class="sc-modal-card">
+      <div class="sc-modal-head">
+        <div class="sc-modal-title" id="scorecardModalTitle">📋 전체 스코어카드</div>
+        <button type="button" class="sc-close-btn" onclick="closeScorecardModal()">✕ 닫기</button>
+      </div>
+      <div class="sc-course-meta" id="scorecardCourseMeta"></div>
+      <div id="scorecardModalBody"></div>
+      <div class="sc-export-bar">
+        <button type="button" class="sc-export-btn sc-export-share" id="scShareBtn" onclick="shareScorecardImage()">
+          📤 카톡 · 이미지 공유
+        </button>
+        <button type="button" class="sc-export-btn sc-export-save" id="scDownloadBtn" onclick="downloadScorecardImage()">
+          💾 이미지 저장 (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hole Layout (GPS) & Green Slope (Heatmap) Modal (Full-featured from golf_scorecard) -->
+  <div id="holeMapModal" class="mode-modal-backdrop" onclick="if(event.target===this) closeHoleMapModal()">
+    <div class="hm-modal-card">
+      <div class="hm-head">
+        <div class="hm-hole-nav">
+          <button type="button" class="hm-hole-step-btn" onclick="stepHoleMapHole(-1)">◀</button>
+          <span class="hm-title-text" id="hmModalTitle">HOLE 1 · Par 4</span>
+          <button type="button" class="hm-hole-step-btn" onclick="stepHoleMapHole(1)">▶</button>
+        </div>
+        <button type="button" class="hm-close-btn" onclick="closeHoleMapModal()">✕ 닫기</button>
+      </div>
+
+      <div class="hm-canvas-wrap">
+        <div class="hm-yardage-bar">
+          <div class="hm-yd-left-col">
+            <div class="hm-yd-group">
+              <div class="hm-yd-item">
+                <span class="hm-yd-lbl">그린앞</span>
+                <span class="hm-yd-val" id="hmYdFront">-</span>
+              </div>
+              <div class="hm-yd-item">
+                <span class="hm-yd-lbl center-lbl">그린중앙</span>
+                <span class="hm-yd-val center-yd" id="hmYdCenter">-</span>
+              </div>
+              <div class="hm-yd-item pl-item" id="hmPlaysLikeRow" onclick="showPlaysLikeDetailToast()">
+                <span class="hm-yd-lbl pl-lbl">지형·날씨 보정</span>
+                <span class="hm-yd-val pl-yd" id="hmPlaysLikeMain">-</span>
+                <span class="hm-pl-sub" id="hmPlaysLikeSub"></span>
+              </div>
+              <div class="hm-yd-item">
+                <span class="hm-yd-lbl">그린뒤</span>
+                <span class="hm-yd-val" id="hmYdBack">-</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="hm-gps-btn gps-off" id="hmGpsBtn" onclick="toggleHoleMapGps()">🔴 GPS 꺼짐
+            (켜기)</button>
+        </div>
+        <button type="button" class="hm-green-float-btn" id="hmGreenFloatBtn" onclick="toggleHoleMapGreenTab()">
+          <canvas id="hmMiniGreenCanvas" width="88" height="96"></canvas>
+          <span class="hm-green-float-lbl" id="hmGreenFloatLbl">그린<br>경사</span>
+        </button>
+        <button type="button" class="hm-wind-float-btn" id="hmWindFloatBtn" onclick="showPlaysLikeDetailToast()">
+          <div class="hm-wind-compass">
+            <svg class="hm-wind-arrow-svg" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15.5" fill="rgba(10,14,18,0.68)" stroke="rgba(255,255,255,0.24)"
+                stroke-width="1.2" stroke-dasharray="2.2,2.2" />
+              <g id="hmWindArrowGroup" transform="rotate(180 18 18)">
+                <line id="hmWindArrowShaft" x1="18" y1="29" x2="18" y2="8.5" stroke="#4dabf7" stroke-width="3"
+                  stroke-linecap="round" />
+                <polygon id="hmWindArrowHead" points="18,3.5 12,13.5 18,10.8 24,13.5" fill="#4dabf7" />
+                <circle cx="18" cy="29" r="2.2" fill="#e9ecef" />
+              </g>
+            </svg>
+          </div>
+          <span class="hm-wind-speed-lbl" id="hmWindSpeedLbl">-- mph</span>
+          <span class="hm-wind-rel-lbl" id="hmWindRelLbl">바람 수신</span>
+        </button>
+        <div class="hm-tee-row" id="hmTeeRow">
+          <button type="button" class="hm-tee-btn" id="hmTeeBtn" onclick="cycleHoleMapTee()"></button>
+          <span class="hm-total-yds" id="hmTotalYds"></span>
+        </div>
+        <div class="hm-shot-box" id="hmShotBox">
+          <span class="hm-shot-live-val" id="hmShotLiveVal" style="display:none;">🚀 0 yds</span>
+          <button type="button" class="hm-shot-btn" id="hmShotBtn" onclick="toggleShotMeasure()">🚀 비거리 측정</button>
+        </div>
+        <canvas id="holeMapCanvas"></canvas>
+      </div>
+
+      <div class="hm-sub-bar" id="hmSubBarGreen" style="display:none;">
+        <div class="hm-legend-row">
+          <span style="font-weight:800; color:#60a5fa;">낮음(Low)</span>
+          <div class="hm-color-scale"></div>
+          <span style="font-weight:800; color:#f87171;">높음(High)</span>
+        </div>
+        <div style="text-align:center; color:#dee2e6; font-weight:700; font-size:11px;" id="hmGreenInfoText">
+          그린 위를 터치하면 핀(◉) 위치 이동 및 경사 방향을 확인할 수 있습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPS Location Permission Guide Modal -->
+  <div id="gpsPermissionModal" class="mode-modal-backdrop gg-backdrop" style="z-index:10500;"
+    onclick="if(event.target===this) closeGpsPermissionModal()">
+    <div class="mode-modal-card gg-card" style="border-top:5px solid #e03131;">
+      <div class="gg-title" id="gpsPermTitle" style="color:#c92a2a;">📍 아이폰 GPS 권한 켜는 법</div>
+      <div class="gg-sub" id="gpsPermSub">위치 권한이 꺼져 있어 GPS 거리를 표시할 수 없습니다.</div>
+      <div id="gpsPermSafari">
+        <div class="gg-box gg-box-main">
+          <div class="gg-box-head">① 먼저 이것부터 <span class="gg-chip">10초</span></div>
+          사파리 주소창 왼쪽 <b>메뉴 아이콘(가가 등)</b> ➔ <b>Website Settings (웹 사이트 설정)</b> ➔ <b>Location (위치)</b> ➔
+          <b>Allow (허용)</b>
+        </div>
+        <div class="gg-box">
+          <div class="gg-box-head">② 그래도 안 되면 · 아이폰 설정 앱</div>
+          <div>1️⃣ <b>Settings ⚙️ (설정)</b> ➔ <b>Privacy &amp; Security (개인정보 보호 및 보안)</b></div>
+          <div>2️⃣ <b>Location Services (위치 서비스)</b> ➔ 맨 위 스위치 <b>켜기</b></div>
+          <div>3️⃣ <b>Safari Websites (Safari 웹 사이트)</b> ➔ <span class="gg-ok">✅ While Using the App (앱을 사용하는 동안)</span></div>
+          <div>4️⃣ 같은 화면의 <b>Precise Location (정확한 위치)</b> <b>켜기</b></div>
+        </div>
+        <div class="gg-note">💡 바꾼 뒤 아래 버튼을 눌러도 안 되면 <b>페이지를 새로고침</b>해 주세요. 입력한 점수는 그대로 남아 있습니다.</div>
+      </div>
+      <div id="gpsPermChrome" style="display:none;">
+        <div class="gg-box gg-box-main">
+          <div class="gg-box-head">① 아이폰 설정 앱</div>
+          <div>1️⃣ <b>Settings ⚙️ (설정)</b> ➔ 맨 아래 <b>Apps (앱)</b> ➔ <b>Chrome</b></div>
+          <div>2️⃣ <b>Location (위치)</b> ➔ <span class="gg-ok">✅ While Using the App (앱을 사용하는 동안)</span></div>
+          <div>3️⃣ <b>Precise Location (정확한 위치)</b> <b>켜기</b></div>
+          <div class="gg-small">※ 예전 iOS는 설정 맨 아래에 바로 Chrome이 있습니다.</div>
+        </div>
+        <div class="gg-box">
+          <div class="gg-box-head">② 크롬으로 돌아와서</div>
+          페이지를 <b>새로고침</b> ➔ 위치 허용 창이 뜨면 <b>Allow (허용)</b>
+        </div>
+        <div class="gg-note">💡 새로고침해도 입력한 점수는 그대로 남아 있습니다.</div>
+      </div>
+      <div id="gpsPermAndroid" style="display:none;">
+        <div class="gg-box gg-box-main">
+          <div class="gg-box-head">① 크롬(Chrome) 브라우저 <span class="gg-chip">10초</span></div>
+          주소창 왼쪽 <b>자물쇠(🔒) 또는 설정 아이콘</b> ➔ <b>권한(Permissions)</b> ➔ <b>위치(Location)</b> ➔ <span class="gg-ok">✅ 허용(Allow)</span>
+        </div>
+        <div class="gg-box">
+          <div class="gg-box-head">② 삼성 인터넷 브라우저</div>
+          주소창 왼쪽 <b>🔒 아이콘</b> (또는 하단 <b>메뉴 ≡ ➔ 설정 ➔ 사이트 및 다운로드 ➔ 사이트 권한 ➔ 위치</b>) ➔ <span class="gg-ok">✅ 허용</span>
+        </div>
+        <div class="gg-box">
+          <div class="gg-box-head">③ 그래도 안 되면 · 휴대폰 설정</div>
+          <div>1️⃣ 화면 위쪽을 쓸어내려 <b>상단바 [위치(GPS)]</b>가 켜져 있는지 확인</div>
+          <div>2️⃣ <b>설정 ⚙️</b> ➔ <b>위치(Location)</b> ➔ <b>앱 권한</b> ➔ 사용 중인 브라우저(Chrome/삼성 인터넷) ➔ <b>앱 사용 중에만 허용</b> &amp; <b>정확한 위치 사용 켜기</b></div>
+        </div>
+        <div class="gg-note">💡 바꾼 뒤 아래 버튼을 눌러도 안 되면 <b>페이지를 새로고침</b>해 주세요. 입력한 점수는 그대로 남아 있습니다.</div>
+      </div>
+      <div class="gg-btns">
+        <button type="button" class="gg-btn-main" onclick="retryGpsFromPermissionModal()">🔄 설정 완료! GPS 다시 켜기</button>
+        <button type="button" class="gg-btn-sub" onclick="closeGpsPermissionModal()">닫기 (수동 타겟 이동으로 거리 보기)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-app browser guide -->
+  <div id="inAppGuideModal" class="mode-modal-backdrop gg-backdrop" style="z-index:10500;"
+    onclick="if(event.target===this) closeInAppGuideModal()">
+    <div class="mode-modal-card gg-card" style="border-top:5px solid #1c7ed6;">
+      <div class="gg-title" style="color:#1864ab;">🧭 Safari로 열어주세요</div>
+      <div class="gg-sub">지금은 <b id="inAppName">다른</b> 앱 안의 화면이라 <b>GPS 거리 측정이 안 될 수 있습니다.</b><br>점수 입력은 여기서도 그대로 됩니다.</div>
+      <div class="gg-box gg-box-main">
+        <div class="gg-box-head">Safari로 여는 법</div>
+        <div>① 아래 <b>[링크 복사]</b> 누르기</div>
+        <div>② <b>Safari</b>를 열고 주소창에 <b>붙여넣기</b></div>
+        <div id="inAppUrlBox" style="display:none;">
+          <div class="gg-warn">이 앱에서는 자동 복사가 막혀 있어요. 아래 주소를 길게 눌러 복사하세요.</div>
+          <span class="gg-url" id="inAppUrlText"></span>
+        </div>
+      </div>
+      <div class="gg-note">💡 화면 위·아래 메뉴(⋯ 등)에 <b>'Safari로 열기'</b>가 있으면 그걸 눌러도 됩니다.</div>
+      <div class="gg-btns">
+        <button type="button" class="gg-btn-main gg-btn-blue" id="inAppCopyBtn" onclick="copyAppLinkForSafari()">📋 링크 복사</button>
+        <button type="button" class="gg-btn-sub" onclick="closeInAppGuideModal()">닫기 (여기서 계속 보기)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 'Precise Location Off' guide -->
+  <div id="gpsApproxModal" class="mode-modal-backdrop gg-backdrop" style="z-index:10500;"
+    onclick="if(event.target===this) closeGpsApproxModal()">
+    <div class="mode-modal-card gg-card" style="border-top:5px solid #f08c00;">
+      <div class="gg-title" style="color:#e8590c;">📍 '정확한 위치'가 꺼져 있어요</div>
+      <div class="gg-sub">지금 위치 오차가 약 <b id="gpsApproxAcc">-</b>라 거리가 크게 틀릴 수 있어서,<br>GPS 대신 <b>티박스 기준</b>으로 표시합니다.</div>
+      <div class="gg-box gg-box-main">
+        <div class="gg-box-head" id="gpsApproxHead">켜는 법</div>
+        <div id="gpsApproxSteps"></div>
+      </div>
+      <div class="gg-btns">
+        <button type="button" class="gg-btn-main" onclick="retryGpsFromApproxModal()">🔄 설정 완료! GPS 다시 켜기</button>
+        <button type="button" class="gg-btn-sub" onclick="closeGpsApproxModal()">닫기 (티박스 기준으로 보기)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terrain & weather adjustment breakdown popup -->
+  <div id="plDetailPop" class="pl-detail-pop">
+    <div class="pl-detail-head">
+      <span class="pl-detail-title" id="plDetailTitle"></span>
+      <button type="button" class="pl-detail-close" onclick="closePlaysLikeDetail()">✕ 닫기</button>
+    </div>
+    <div class="pl-detail-body" id="plDetailBody"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Course Manifest & On-Demand Loader -->
+  <script src="courses/manifest.js?v=20261229a"></script>
+  <script src="CourseData.js?v=20261229a"></script>
+  <!-- Standalone Round App & Full GPS/Green Engine -->
+  <script src="js/round-app.js?v=20261229a"></script>
+  <script src="js/gps-map.js?v=20261229a"></script>
+</body>
+
+</html>
