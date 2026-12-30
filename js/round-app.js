@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229p";
+var APP_BUILD_VERSION = "20261229q";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -65,7 +65,16 @@ function calcMiles(lat1, lon1, lat2, lon2) {
 
 function ensurePlayerArrays(rs) {
   if (!rs || !Array.isArray(rs.players)) return;
+  var legacyDefaultMap = {
+    "플레이어 1": "A",
+    "플레이어 2": "B",
+    "플레이어 3": "C",
+    "플레이어 4": "D"
+  };
   rs.players.forEach(function (p) {
+    if (p && typeof p.name === "string" && legacyDefaultMap[p.name]) {
+      p.name = legacyDefaultMap[p.name];
+    }
     if (!Array.isArray(p.scores) || p.scores.length !== 18) {
       p.scores = new Array(18).fill("");
     }
@@ -86,10 +95,10 @@ function createDefaultRoundState(courseKey) {
     teeKey: "white",
     currentHole: 1,
     players: [
-      { name: "플레이어 1", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "플레이어 2", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "플레이어 3", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "플레이어 4", scores: new Array(18).fill(""), bets: new Array(18).fill("") }
+      { name: "A", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "B", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "C", scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "D", scores: new Array(18).fill(""), bets: new Array(18).fill("") }
     ],
     notes: new Array(18).fill("")
   };
