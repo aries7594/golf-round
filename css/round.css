@@ -120,12 +120,12 @@
 .hole-yds-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 9px;
+  padding: 3px 7px;
   border-radius: 999px;
   background: #f1f3f5;
   border: 1px solid #ced4da;
   color: #343a40;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -1138,25 +1138,80 @@
   box-shadow: none;
 }
 
-/* Hole Header Draw Tube Button (orange 3D style matching the tube icon) */
+/* Hole Header Bet & Draw Tube Buttons (compact 3D row) */
+.hole-header-card {
+  padding: 3px 7px !important;
+  gap: 4px;
+}
+
+.hole-title {
+  gap: 3px !important;
+}
+
+.hole-label {
+  font-size: 10.5px !important;
+  letter-spacing: 0.4px !important;
+}
+
+.hole-header-card .par-badge {
+  padding: 3px 8px;
+  font-size: clamp(12px, 3.3vw, 14px);
+}
+
 .hole-left-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
+  flex-shrink: 0;
+}
+
+.hole-bet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 31px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #d97706;
+  border-bottom: 3px solid #b45309;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(217, 119, 6, 0.18);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  user-select: none;
+}
+
+.hole-bet-btn.has-bet {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  border-color: #b45309;
+  border-bottom-color: #78350f;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+
+.hole-bet-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
 }
 
 .draw-tube-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 9px 3px 6px;
+  gap: 3px;
+  height: 31px;
+  padding: 3px 7px 3px 5px;
   border-radius: 10px;
   border: 1.5px solid #f76707;
   border-bottom: 3px solid #c2410c;
   background: linear-gradient(180deg, #fff4e6 0%, #ffe8cc 100%);
   color: #b45309;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;

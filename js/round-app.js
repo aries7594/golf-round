@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230j";
+var APP_BUILD_VERSION = "20261230k";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -633,6 +633,14 @@ function renderHole(holeNum, scrollMiniSc) {
   renderHoleHeaderMeta(h);
   renderHoleBar(holeChanged);
 
+  var holeBetBtn = document.getElementById("holeBetBtn");
+  if (holeBetBtn) {
+    var hasHoleBet = roundState.players.some(function (p) {
+      return normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "") !== "";
+    });
+    holeBetBtn.classList.toggle("has-bet", hasHoleBet);
+  }
+
   var container = document.getElementById("playersList");
   if (container) {
     container.innerHTML = "";
@@ -643,20 +651,6 @@ function renderHole(holeNum, scrollMiniSc) {
       card.className = "player-card" + (p.team === "red" ? " team-red" : (p.team === "blue" ? " team-blue" : ""));
 
       var val = normalizeScoreVal(p.scores[h - 1]);
-      var holeBet = normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "");
-      var betSumObj = calcPlayerBetSummary(p);
-      var betBtnCls = "player-bet-btn";
-      var betBtnTxt = "💰 내기";
-      if (holeBet !== "") {
-        betBtnCls += holeBet > 0 ? " has-pos" : (holeBet < 0 ? " has-neg" : " has-zero");
-        betBtnTxt = "💰 " + formatSignedBet(holeBet);
-        if (betSumObj.filled > 1 || betSumObj.sum !== holeBet) {
-          betBtnTxt += " (" + formatSignedBet(betSumObj.sum) + ")";
-        }
-      } else if (betSumObj.filled > 0) {
-        betBtnCls += betSumObj.sum > 0 ? " has-pos" : (betSumObj.sum < 0 ? " has-neg" : " has-zero");
-        betBtnTxt = "💰 누적 " + formatSignedBet(betSumObj.sum);
-      }
 
       var html = '<div class="player-info">' +
         '<div class="player-name-wrap">' +
@@ -666,7 +660,6 @@ function renderHole(holeNum, scrollMiniSc) {
         '<span class="player-edit-icon">✎</span>' +
         '</button>' +
         '</div>' +
-        '<button type="button" class="' + betBtnCls + '" onclick="openBetKeypadModal(' + pIdx + ')">' + escapeHtmlText(betBtnTxt) + '</button>' +
         '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div>' +
         '</div>';
 
