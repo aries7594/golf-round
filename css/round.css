@@ -522,26 +522,29 @@
 }
 
 .round-split-row {
-  display: flex !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1.15fr !important;
   align-items: stretch !important;
   gap: 7px !important;
   margin-bottom: 6px !important;
 }
 
 .round-hm-compact-btn {
-  flex: 0 0 auto !important;
-  padding: 6px 10px !important;
-  min-height: 44px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  min-height: 46px !important;
 }
 
 .round-course-card-btn {
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 5px;
+  padding: 6px 9px;
   border-radius: 10px;
   border: 1.5px solid #2b8a3e;
   background: #ffffff;
