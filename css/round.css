@@ -1012,3 +1012,37 @@
   transform: translateY(1.5px);
   box-shadow: none;
 }
+
+/* Bottom Mini-Board Mode Toggle (Scoreboard vs Bet Score) */
+.mini-sc-mode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  background: #e9ecef;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.mini-sc-mode-btn {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #495057;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mini-sc-mode-btn.active {
+  background: #7b1e3a;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+#miniModeBetBtn.active {
+  background: #2c3a4f;
+  color: #ffffff;
+}

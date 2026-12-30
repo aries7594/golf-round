@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229q";
+var APP_BUILD_VERSION = "20261229r";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -702,38 +702,69 @@ function saveAndNextHole() {
   }
 }
 
+var miniBoardMode = "score"; // "score" | "bet"
+
+function switchMiniBoardMode(mode) {
+  miniBoardMode = (mode === "bet") ? "bet" : "score";
+  var scoreBtn = document.getElementById("miniModeScoreBtn");
+  var betBtn = document.getElementById("miniModeBetBtn");
+  if (scoreBtn) scoreBtn.className = "mini-sc-mode-btn" + (miniBoardMode === "score" ? " active" : "");
+  if (betBtn) betBtn.className = "mini-sc-mode-btn" + (miniBoardMode === "bet" ? " active" : "");
+  renderMiniScorecard(false);
+}
+
 function renderMiniScorecard(scrollToActive) {
   var scrollEl = document.getElementById("miniScScroll");
   if (!scrollEl || !roundState || !roundState.players) return;
 
   var players = roundState.players;
-  var pars = getOfficialPars();
+  var isBet = (miniBoardMode === "bet");
+  var openTab = isBet ? "bet" : "score";
+  var sumLabel = isBet ? "합계" : "총점";
 
   var html = '<table class="mini-sc-table"><thead><tr>' +
-    '<th class="msc-col-name" onclick="openScorecardModal()">이름</th>';
+    '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">이름</th>';
   for (var h = 1; h <= 18; h++) {
     var curThCls = (h === currentHole) ? " msc-cur-hole" : "";
     html += '<th class="msc-col-hole' + curThCls + '" id="mscHoleTh_' + h + '" onclick="goToHole(' + h + ')">' + h + '</th>';
   }
-  html += '<th class="msc-col-sum" onclick="openScorecardModal()">총점</th></tr></thead><tbody>';
+  html += '<th class="msc-col-sum" onclick="openScorecardModal(\'' + openTab + '\')">' + sumLabel + '</th></tr></thead><tbody>';
 
   players.forEach(function (p) {
-    var s = calcPlayerSummary(p);
-    html += '<tr><td class="msc-col-name" onclick="openScorecardModal()">' + escapeHtmlText(p.name) + '</td>';
-    for (var h2 = 1; h2 <= 18; h2++) {
-      var val = normalizeScoreVal(p.scores[h2 - 1]);
-      var curTdCls = (h2 === currentHole) ? " msc-cur-hole" : "";
-      if (val !== "") {
-        var valCls = val < 0 ? " sc-val-birdie" : (val === 0 ? " sc-val-par" : "");
-        var txt = val > 0 ? ("+" + val) : String(val);
-        html += '<td class="msc-col-hole' + curTdCls + valCls + '" onclick="goToHole(' + h2 + ')">' + txt + '</td>';
-      } else {
-        html += '<td class="msc-col-hole' + curTdCls + '" style="color:#adb5bd;" onclick="goToHole(' + h2 + ')">.</td>';
+    html += '<tr><td class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + escapeHtmlText(p.name) + '</td>';
+    if (isBet) {
+      var bets = Array.isArray(p.bets) ? p.bets : [];
+      var bs = calcPlayerBetSummary(p);
+      for (var hb = 1; hb <= 18; hb++) {
+        var bVal = normalizeBetVal(bets[hb - 1]);
+        var curTdClsB = (hb === currentHole) ? " msc-cur-hole" : "";
+        if (bVal !== "") {
+          var bCls = bVal > 0 ? " sc-bet-pos" : (bVal < 0 ? " sc-bet-neg" : "");
+          html += '<td class="msc-col-hole' + curTdClsB + bCls + '" onclick="goToHole(' + hb + ')">' + formatSignedBet(bVal) + '</td>';
+        } else {
+          html += '<td class="msc-col-hole' + curTdClsB + '" style="color:#adb5bd;" onclick="goToHole(' + hb + ')">.</td>';
+        }
       }
+      var bSumCls = bs.filled > 0 ? (bs.sum > 0 ? " sc-bet-pos" : (bs.sum < 0 ? " sc-bet-neg" : "")) : "";
+      var bSumTxt = bs.filled > 0 ? formatSignedBet(bs.sum) : "-";
+      html += '<td class="msc-col-sum' + bSumCls + '" onclick="openScorecardModal(\'bet\')">' + bSumTxt + '</td></tr>';
+    } else {
+      var s = calcPlayerSummary(p);
+      for (var h2 = 1; h2 <= 18; h2++) {
+        var val = normalizeScoreVal(p.scores[h2 - 1]);
+        var curTdCls = (h2 === currentHole) ? " msc-cur-hole" : "";
+        if (val !== "") {
+          var valCls = val < 0 ? " sc-val-birdie" : (val === 0 ? " sc-val-par" : "");
+          var txt = val > 0 ? ("+" + val) : String(val);
+          html += '<td class="msc-col-hole' + curTdCls + valCls + '" onclick="goToHole(' + h2 + ')">' + txt + '</td>';
+        } else {
+          html += '<td class="msc-col-hole' + curTdCls + '" style="color:#adb5bd;" onclick="goToHole(' + h2 + ')">.</td>';
+        }
+      }
+      var diffText = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
+      var sumCellText = s.filled > 0 ? (diffText + "(" + s.strokeSum + ")") : "-";
+      html += '<td class="msc-col-sum" onclick="openScorecardModal(\'score\')">' + sumCellText + '</td></tr>';
     }
-    var diffText = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
-    var sumCellText = s.filled > 0 ? (diffText + "(" + s.strokeSum + ")") : "-";
-    html += '<td class="msc-col-sum" onclick="openScorecardModal()">' + sumCellText + '</td></tr>';
   });
 
   html += '</tbody></table>';
