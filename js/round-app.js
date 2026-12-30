@@ -1262,6 +1262,95 @@ function initRoundApp() {
     selectCourse(roundState.courseKey, false);
     detectNearestCourseByGps(false);
   }
+  initPwaInstallSupport();
+}
+
+/* ============================================================================
+ * One-Tap PWA Install Banner (Android Chrome native prompt + iOS Safari guide)
+ * ============================================================================ */
+var deferredPwaPrompt = null;
+
+function isRunningStandalonePwa() {
+  try {
+    if (window.navigator && window.navigator.standalone === true) return true;
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+  } catch (e) {}
+  return false;
+}
+
+function isIosSafariBrowser() {
+  var ua = (navigator.userAgent || "").toLowerCase();
+  var isIos = /iphone|ipad|ipod/.test(ua);
+  var isSafari = /safari/.test(ua) && !/crios|fxios|edgios|kakaotalk/.test(ua);
+  return isIos && isSafari;
+}
+
+function showPwaInstallBar(labelText) {
+  if (isRunningStandalonePwa()) return;
+  try {
+    if (sessionStorage.getItem("golf_round_pwa_dismissed") === "1") return;
+  } catch (e) {}
+  var bar = document.getElementById("pwaInstallBar");
+  var txt = document.getElementById("pwaInstallBtnText");
+  if (txt && labelText) txt.textContent = labelText;
+  if (bar) bar.style.display = "flex";
+}
+
+function dismissPwaInstallBar() {
+  var bar = document.getElementById("pwaInstallBar");
+  if (bar) bar.style.display = "none";
+  try {
+    sessionStorage.setItem("golf_round_pwa_dismissed", "1");
+  } catch (e) {}
+}
+
+function handlePwaInstallClick() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    deferredPwaPrompt.userChoice.then(function (choice) {
+      if (choice && choice.outcome === "accepted") {
+        dismissPwaInstallBar();
+        showToast("✅ 바탕화면에 Golf Round 앱이 설치되었습니다!", 2800);
+      }
+      deferredPwaPrompt = null;
+    }).catch(function () {
+      deferredPwaPrompt = null;
+    });
+    return;
+  }
+  if (isIosSafariBrowser()) {
+    var m = document.getElementById("iosInstallModal");
+    if (m) m.style.display = "flex";
+    return;
+  }
+  showToast("브라우저 메뉴(⋮)에서 '앱 설치' 또는 '홈 화면에 추가'를 눌러주세요.", 3200);
+}
+
+function closeIosInstallModal() {
+  var m = document.getElementById("iosInstallModal");
+  if (m) m.style.display = "none";
+}
+
+function initPwaInstallSupport() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  if (isRunningStandalonePwa()) return;
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPwaPrompt = e;
+    showPwaInstallBar("바탕화면에 앱으로 설치 (원터치)");
+  });
+
+  window.addEventListener("appinstalled", function () {
+    deferredPwaPrompt = null;
+    dismissPwaInstallBar();
+  });
+
+  if (isIosSafariBrowser()) {
+    showPwaInstallBar("아이폰 홈 화면에 앱 추가하기");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", initRoundApp);

@@ -24,8 +24,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261229a">
-  <link rel="stylesheet" href="css/round.css?v=20261229a">
+  <link rel="stylesheet" href="css/app.css?v=20261229c">
+  <link rel="stylesheet" href="css/round.css?v=20261229c">
 </head>
 
 <body>
@@ -48,6 +48,15 @@
           <span>👥</span><span class="rta-lbl">설정</span>
         </button>
       </div>
+    </div>
+
+    <!-- One-tap PWA Install Banner (auto-hidden when already installed as standalone app) -->
+    <div id="pwaInstallBar" class="pwa-install-bar" style="display:none;">
+      <button type="button" class="pwa-install-main-btn" id="pwaInstallBtn" onclick="handlePwaInstallClick()">
+        <span>📲</span>
+        <span id="pwaInstallBtnText">바탕화면에 앱으로 설치 (원터치)</span>
+      </button>
+      <button type="button" class="pwa-install-close" onclick="dismissPwaInstallBar()" aria-label="닫기">✕</button>
     </div>
 
     <!-- Main Scorecard Area (directly visible on open) -->
@@ -402,6 +411,23 @@
     </div>
   </div>
 
+  <!-- iOS Safari 'Add to Home Screen' quick guide modal -->
+  <div id="iosInstallModal" class="mode-modal-backdrop" style="z-index:10600;"
+    onclick="if(event.target===this) closeIosInstallModal()">
+    <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
+      <div class="gg-title" style="color:#1b5e20;">📲 아이폰 홈 화면에 앱 추가</div>
+      <div class="gg-sub">5초만 투자하면 바탕화면 아이콘으로 바로 열 수 있어요.</div>
+      <div class="gg-box gg-box-main">
+        <div>1️⃣ 화면 맨 아래 가운데 <b>공유 버튼 (□↑)</b> 터치</div>
+        <div style="margin-top:6px;">2️⃣ 아래로 살짝 내려서 <b>홈 화면에 추가 (Add to Home Screen)</b> 터치</div>
+        <div style="margin-top:6px;">3️⃣ 오른쪽 위 <b>추가 (Add)</b> 터치 완료!</div>
+      </div>
+      <div class="gg-btns">
+        <button type="button" class="gg-btn-main" style="background:#1b5e20;" onclick="closeIosInstallModal()">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Terrain & weather adjustment breakdown popup -->
   <div id="plDetailPop" class="pl-detail-pop">
     <div class="pl-detail-head">
@@ -417,8 +443,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261229a"></script>
-  <script src="js/gps-map.js?v=20261229a"></script>
+  <script src="js/round-app.js?v=20261229c"></script>
+  <script src="js/gps-map.js?v=20261229c"></script>
 </body>
 
 </html>

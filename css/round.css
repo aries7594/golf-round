@@ -506,3 +506,44 @@
 .sc-export-btn:active {
   filter: brightness(0.93);
 }
+
+/* One-tap PWA Install Banner */
+.pwa-install-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 10px 0;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #14532d, #1b5e20);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(20, 83, 45, 0.25);
+}
+
+.pwa-install-main-btn {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.pwa-install-close {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
