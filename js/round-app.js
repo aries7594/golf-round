@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229y";
+var APP_BUILD_VERSION = "20261229z";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -88,8 +88,8 @@ function ensurePlayerArrays(rs) {
 }
 
 function getTeamDotHtml(team) {
-  if (team === "red") return '<span class="team-dot red" aria-label="빨강팀"></span>';
-  if (team === "blue") return '<span class="team-dot blue" aria-label="파랑팀"></span>';
+  if (team === "red") return '<span class="team-dot red" aria-label="A팀"></span>';
+  if (team === "blue") return '<span class="team-dot blue" aria-label="B팀"></span>';
   return "";
 }
 
@@ -1364,10 +1364,10 @@ function renderScorecardModalBody() {
     var teamTot = calcTeamBetTotals(roundState.players || []);
     if (teamTot.hasTeams) {
       if (teamTot.redCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 빨강팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + '</span></div>';
+        bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + '</span></div>';
       }
       if (teamTot.blueCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 파랑팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + '</span></div>';
+        bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 B팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + '</span></div>';
       }
     }
     bodyHtml += '</div>';
@@ -1828,7 +1828,7 @@ function generateBetCardCanvas() {
       ctx.fillStyle = "#c92a2a";
       ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("🔴 빨강팀 합계 (" + teamTot.redCount + "명)", pad + 20, curY + 24);
+      ctx.fillText("🔴 A팀 합계 (" + teamTot.redCount + "명)", pad + 20, curY + 24);
       ctx.textAlign = "right";
       ctx.fillText(formatSignedBet(teamTot.redSum), W - pad - 20, curY + 24);
       curY += 56;
@@ -1842,7 +1842,7 @@ function generateBetCardCanvas() {
       ctx.fillStyle = "#1864ab";
       ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("🔵 파랑팀 합계 (" + teamTot.blueCount + "명)", pad + 20, curY + 24);
+      ctx.fillText("🔵 B팀 합계 (" + teamTot.blueCount + "명)", pad + 20, curY + 24);
       ctx.textAlign = "right";
       ctx.fillText(formatSignedBet(teamTot.blueSum), W - pad - 20, curY + 24);
       curY += 56;
