@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261229s";
+var APP_BUILD_VERSION = "20261229t";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1998,6 +1998,132 @@ function initPwaInstallSupport() {
   if (isIosSafariBrowser()) {
     showPwaInstallBar("설치");
   }
+}
+
+/* ============================================================================
+ * Golf Draw Tube ("뽑기통") — Order Draw & 2:2 Team Draw with Shake Animation
+ * ============================================================================ */
+var dtState = {
+  mode: "order", // "order" | "team"
+  timer: null,
+  shaking: false
+};
+
+function shuffleDrawArray(arr) {
+  var copy = arr.slice();
+  for (var i = copy.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function openDrawTubeModal() {
+  if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  var modal = document.getElementById("drawTubeModal");
+  if (modal) modal.style.display = "flex";
+  var orderBtn = document.getElementById("dtTabOrderBtn");
+  var teamBtn = document.getElementById("dtTabTeamBtn");
+  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
+  if (teamBtn) teamBtn.className = "dt-tab-btn" + (dtState.mode === "team" ? " active" : "");
+  runDrawTubeShake();
+}
+
+function closeDrawTubeModal() {
+  if (dtState.timer) {
+    clearTimeout(dtState.timer);
+    dtState.timer = null;
+  }
+  dtState.shaking = false;
+  var tube = document.getElementById("dtTubeSvg");
+  if (tube) tube.classList.remove("shaking");
+  var modal = document.getElementById("drawTubeModal");
+  if (modal) modal.style.display = "none";
+}
+
+function switchDrawTubeMode(mode) {
+  dtState.mode = (mode === "team") ? "team" : "order";
+  var orderBtn = document.getElementById("dtTabOrderBtn");
+  var teamBtn = document.getElementById("dtTabTeamBtn");
+  if (orderBtn) orderBtn.className = "dt-tab-btn" + (dtState.mode === "order" ? " active" : "");
+  if (teamBtn) teamBtn.className = "dt-tab-btn" + (dtState.mode === "team" ? " active" : "");
+  runDrawTubeShake();
+}
+
+function renderDrawTubeResults(shuffledNames) {
+  var box = document.getElementById("dtResultBox");
+  if (!box) return;
+
+  if (dtState.mode === "team") {
+    if (shuffledNames.length < 2) {
+      box.innerHTML = '<div class="dt-empty-msg">팀 뽑기는 2명 이상일 때 가능합니다.</div>';
+      return;
+    }
+    var half = Math.ceil(shuffledNames.length / 2);
+    var blueTeam = shuffledNames.slice(0, half);
+    var redTeam = shuffledNames.slice(half);
+    var html = '<div class="dt-team-grid">' +
+      '<div class="dt-team-card blue">' +
+      '<div class="dt-team-title">🔵 블루팀</div>' +
+      blueTeam.map(function (n) { return '<div class="dt-team-member">' + escapeHtmlText(n) + '</div>'; }).join("") +
+      '</div>' +
+      '<div class="dt-team-card red">' +
+      '<div class="dt-team-title">🔴 레드팀</div>' +
+      redTeam.map(function (n) { return '<div class="dt-team-member">' + escapeHtmlText(n) + '</div>'; }).join("") +
+      '</div>' +
+      '</div>';
+    box.innerHTML = html;
+  } else {
+    var listHtml = '<div class="dt-order-list">';
+    shuffledNames.forEach(function (name, idx) {
+      listHtml += '<div class="dt-order-row">' +
+        '<span class="dt-rank-badge">' + (idx + 1) + '</span>' +
+        '<span class="dt-order-name">' + escapeHtmlText(name) + '</span>' +
+        '</div>';
+    });
+    listHtml += '</div>';
+    box.innerHTML = listHtml;
+  }
+}
+
+function runDrawTubeShake() {
+  if (!roundState || !Array.isArray(roundState.players)) return;
+  if (dtState.timer) {
+    clearTimeout(dtState.timer);
+    dtState.timer = null;
+  }
+  dtState.shaking = true;
+
+  var tube = document.getElementById("dtTubeSvg");
+  if (tube) {
+    tube.classList.remove("shaking");
+    void tube.offsetWidth; // Force reflow so repeated shakes replay animation
+    tube.classList.add("shaking");
+  }
+
+  try {
+    if (navigator && typeof navigator.vibrate === "function") {
+      navigator.vibrate([40, 40, 40, 40, 60]);
+    }
+  } catch (e) {}
+
+  var statusEl = document.getElementById("dtStatusText");
+  if (statusEl) statusEl.textContent = "뽑기통을 흔드는 중...";
+
+  var box = document.getElementById("dtResultBox");
+  if (box) box.innerHTML = '<div class="dt-empty-msg">잠시만요...</div>';
+
+  dtState.timer = setTimeout(function () {
+    dtState.timer = null;
+    dtState.shaking = false;
+    if (tube) tube.classList.remove("shaking");
+    var names = roundState.players.map(function (p) { return p.name; });
+    var shuffled = shuffleDrawArray(names);
+    renderDrawTubeResults(shuffled);
+    if (statusEl) statusEl.textContent = "결과 공개! (통을 터치해도 다시 뽑기)";
+  }, 950);
 }
 
 document.addEventListener("DOMContentLoaded", initRoundApp);
