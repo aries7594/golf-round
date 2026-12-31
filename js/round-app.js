@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ay";
+var APP_BUILD_VERSION = "20261231az";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1364,13 +1364,12 @@ function renderHole(holeNum, scrollMiniSc) {
         card.className = "player-card" + teamCls;
         var html = '<div class="player-info">' +
           '<div class="player-name-wrap">' +
-          '<button type="button" class="player-name-btn" onclick="openRoundSetupModal(' + pIdx + ')">' +
+          '<div class="player-name-btn">' +
           getTeamDotHtml(p.team) +
           '<span class="player-name">' + escapeHtmlText(p.name) + '</span>' +
           drawBadgeHtml +
           hdcpBadgeHtml +
-          '<span class="player-edit-icon">✎</span>' +
-          '</button>' +
+          '</div>' +
           '</div>' +
           '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div>' +
           '</div>';
