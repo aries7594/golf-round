@@ -28,14 +28,14 @@
 
 .round-hero-card {
   flex: 0 0 auto;
-  height: 136px !important;
-  margin-bottom: 8px !important;
-  border-radius: 12px !important;
+  height: 84px !important;
+  margin-bottom: 6px !important;
+  border-radius: 10px !important;
   overflow: hidden !important;
 }
 
 .round-hero-overlay {
-  padding: 10px 12px !important;
+  padding: 7px 10px !important;
   justify-content: space-between !important;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.18) 48%, rgba(0, 0, 0, 0.72) 100%) !important;
 }
@@ -101,7 +101,7 @@
 }
 
 .round-hero-title {
-  font-size: clamp(18px, 5vw, 22px) !important;
+  font-size: clamp(16px, 4.4vw, 20px) !important;
   font-weight: 900 !important;
   line-height: 1.2 !important;
   color: #ffffff !important;
@@ -114,29 +114,45 @@
 
 .landing-setup-card {
   flex: 0 0 auto;
-  margin-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  margin-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   background: #ffffff;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
-  padding: 12px;
+  padding: 9px 10px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
+.landing-action-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  margin-top: 9px;
+}
+
 .landing-start-btn {
+  flex: 1 1 auto;
   width: 100%;
-  margin-top: 12px;
-  padding: 13px 12px;
+  margin-top: 0;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1.5px solid #237032;
   border-bottom: 4px solid #144a1f;
   background: linear-gradient(180deg, #37b24d 0%, #2b8a3e 100%);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   letter-spacing: -0.2px;
   cursor: pointer;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   box-shadow: 0 3px 10px rgba(43, 138, 62, 0.3);
+}
+
+.landing-reset-btn {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 92px;
+  padding: 10px 11px !important;
+  white-space: nowrap;
 }
 
 .landing-start-btn:active {
@@ -487,16 +503,16 @@
 }
 
 .rs-section-title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #495057;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
 .rs-players-grid {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
 
 .rs-player-row {
@@ -522,10 +538,10 @@
 .rs-player-input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 7px 8px;
+  padding: 5px 8px;
   border-radius: 9px;
   border: 1px solid #ced4da;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -537,7 +553,7 @@
 .rs-hdcp-input {
   width: 46px;
   flex: 0 0 46px;
-  padding: 7px 4px;
+  padding: 5px 4px;
   border-radius: 9px;
   border: 1px solid #f59f00;
   background: #fffdf5;
@@ -569,7 +585,7 @@
 }
 
 .rs-team-btn {
-  padding: 6px 6px;
+  padding: 5px 6px;
   border-radius: 8px;
   border: 1.5px solid #ced4da;
   background: #f8f9fa;
@@ -672,20 +688,20 @@
 }
 
 .rs-hdcp-hint {
-  margin-top: 7px;
-  padding: 7px 9px;
+  margin-top: 5px;
+  padding: 5px 8px;
   border-radius: 8px;
   background: #f8f9fa;
   border: 1px solid #e9ecef;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.35;
   color: #495057;
 }
 
 .rs-game-section {
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid #e9ecef;
 }
 
@@ -696,7 +712,7 @@
 }
 
 .rs-game-btn {
-  padding: 9px 2px;
+  padding: 7px 2px;
   border-radius: 10px;
   border: 1.5px solid #ced4da;
   border-bottom: 3px solid #adb5bd;
@@ -722,18 +738,18 @@
 }
 
 .rs-skins-opts {
-  margin-top: 8px;
-  padding: 9px 10px;
+  margin-top: 6px;
+  padding: 7px 9px;
   border-radius: 10px;
   background: #fffbeb;
   border: 1px solid #fcd34d;
 }
 
 .rs-skins-intro {
-  margin-bottom: 7px;
-  padding-bottom: 6px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
   border-bottom: 1px dashed #fcd34d;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #92400e;
   text-align: center;
@@ -755,7 +771,7 @@
 
 .rs-skins-unit-input {
   width: 56px;
-  padding: 5px 6px;
+  padding: 4px 6px;
   border-radius: 7px;
   border: 1.5px solid #d97706;
   background: #ffffff;
@@ -767,14 +783,38 @@
 }
 
 .rs-carry-toggle {
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 999px;
   border: 1.5px solid #ced4da;
   background: #f1f3f5;
   color: #495057;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.rs-toggle-pair-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rs-toggle-pair-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  min-width: 0;
+}
+
+.rs-toggle-pair-item.is-team {
+  border-color: rgba(59, 130, 246, 0.3);
 }
 
 .rs-carry-toggle.active {
@@ -784,21 +824,22 @@
 }
 
 .rs-skins-hint {
-  margin-top: 6px;
-  font-size: 11px;
+  margin-top: 5px;
+  font-size: 10.5px;
+  line-height: 1.35;
   font-weight: 600;
   color: #92400e;
 }
 
 .rs-hdcp-holes-box {
-  margin-top: 6px;
-  padding: 7px 9px;
+  margin-top: 5px;
+  padding: 5px 8px;
   border-radius: 8px;
   background: #ffffff;
   border: 1px solid #fcd34d;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .rs-hdcp-holes-box.is-team {
@@ -878,8 +919,8 @@
 }
 
 .rs-skins-total-box {
-  margin-top: 8px;
-  padding: 8px 10px;
+  margin-top: 6px;
+  padding: 6px 8px;
   border-radius: 9px;
   background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
   border: 1.5px solid #f59e0b;
@@ -927,18 +968,18 @@
 }
 
 .rs-team-opts {
-  margin-top: 8px;
-  padding: 9px 10px;
+  margin-top: 6px;
+  padding: 7px 9px;
   border-radius: 10px;
   background: #eff6ff;
   border: 1px solid #93c5fd;
 }
 
 .rs-team-intro {
-  margin-bottom: 7px;
-  padding-bottom: 6px;
+  margin-bottom: 5px;
+  padding-bottom: 4px;
   border-bottom: 1px dashed #93c5fd;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #1e40af;
   text-align: center;
