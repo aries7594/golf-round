@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bb";
+var APP_BUILD_VERSION = "20261231bc";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -395,7 +395,7 @@ function getPlayerHoleHdcpStrokes(state, pIdx, holeIdx0) {
   if (relH <= 0) return 0;
   var hdcps = getOfficialHoleHdcps();
   var holeSi = hdcps[holeIdx0] || (holeIdx0 + 1);
-  return Math.floor(relH / 18) + (holeSi <= (relH % 18) ? 1 : 0);
+  return (holeSi <= Math.min(18, relH)) ? 1 : 0;
 }
 
 function recalcSkinsBets(state) {
@@ -459,14 +459,13 @@ function recalcSkinsBets(state) {
         break;
       }
       var strokeGive = useHdcp ? getPlayerHoleHdcpStrokes(state, i, h) : 0;
-      var eff = v - strokeGive;
       var gross = hPar + v;
       var net = Math.max(1, gross - strokeGive);
-      effScores.push(eff);
+      effScores.push(net);
       grossStrokes.push(gross);
       netStrokes.push(net);
       gives.push(strokeGive);
-      if (eff < minVal) minVal = eff;
+      if (net < minVal) minVal = net;
     }
 
     var bonusTail = buildBonusReasonTail(h);
@@ -2379,7 +2378,8 @@ function renderHdcpKeypadModal() {
     });
     if (maxH > 0 && maxH > minH) {
       var parts = group.map(function (gi) {
-        return escapeHtmlText(names[gi]) + " " + (vals[gi] - minH) + "개";
+        var diff = Math.min(18, vals[gi] - minH);
+        return escapeHtmlText(names[gi]) + " " + diff + "개";
       });
       diffBar.innerHTML = "자동 보정(최저 대비): " + parts.join(" / ");
       diffBar.style.display = "block";
