@@ -938,6 +938,13 @@
   gap: 5px;
 }
 
+.rs-draw-calc-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  min-width: 116px;
+}
+
 .rs-joker-btn {
   padding: 7px 4px;
   border-radius: 8px;

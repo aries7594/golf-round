@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ak";
+var APP_BUILD_VERSION = "20261231al";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -229,7 +229,7 @@ function createDefaultRoundState(courseKey) {
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
     holeDraws: createEmptyHoleDraws(),
-    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", teamCarryOver: true, teamUseHdcp: true }
+    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true }
   };
 }
 
@@ -257,9 +257,9 @@ var TEAM_TYPE_DESCS = {
 };
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", teamCarryOver: true, teamUseHdcp: true };
+  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", teamCarryOver: true, teamUseHdcp: true };
+    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins" || m === "team" || m === "manual") ? m : "none";
@@ -267,6 +267,7 @@ function ensureGameConfig(state) {
   state.gameConfig.teamType = (tt && TEAM_TYPE_DESCS[tt]) ? tt : "mul";
   var jp = state.gameConfig.jokerPreset;
   state.gameConfig.jokerPreset = (jp && JOKER_PRESETS[jp]) ? jp : "bogey";
+  state.gameConfig.drawCalc = (state.gameConfig.drawCalc === "mul") ? "mul" : "add";
   state.gameConfig.teamCarryOver = (state.gameConfig.teamCarryOver !== false);
   state.gameConfig.teamUseHdcp = (state.gameConfig.teamUseHdcp !== false);
   var u = Number(state.gameConfig.skinsUnit);
@@ -596,7 +597,7 @@ function recalcTeamBets(state) {
       results.push({ status: "highlow", ptsA: ptsA, ptsB: ptsB });
     } else {
       var scoreA, scoreB;
-      if (type === "mul") {
+      if (type === "mul" || (type === "draw" && cfg.drawCalc === "mul")) {
         scoreA = teamA.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
         scoreB = teamB.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
       } else if (type === "fourball") {
@@ -1481,6 +1482,7 @@ var rsTeamDrafts = ["", "", "", ""];
 var rsGameModeDraft = "none";
 var rsTeamTypeDraft = "mul";
 var rsTeamJokerDraft = "bogey";
+var rsDrawCalcDraft = "add";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
 var rsTeamCarryDraft = true;
@@ -1533,6 +1535,11 @@ function selectSetupTeamType(type) {
 
 function selectSetupJokerPreset(preset) {
   rsTeamJokerDraft = (preset && JOKER_PRESETS[preset]) ? preset : "bogey";
+  syncSetupGameUi();
+}
+
+function selectSetupDrawCalc(calc) {
+  rsDrawCalcDraft = (calc === "mul") ? "mul" : "add";
   syncSetupGameUi();
 }
 
@@ -1641,6 +1648,10 @@ function syncSetupGameUi() {
     var jBtn = document.getElementById("rsJokerBtn_" + jp);
     if (jBtn) jBtn.classList.toggle("active", rsTeamJokerDraft === jp);
   });
+  var dcAddBtn = document.getElementById("rsDrawCalc_add");
+  var dcMulBtn = document.getElementById("rsDrawCalc_mul");
+  if (dcAddBtn) dcAddBtn.classList.toggle("active", rsDrawCalcDraft !== "mul");
+  if (dcMulBtn) dcMulBtn.classList.toggle("active", rsDrawCalcDraft === "mul");
   if (carryBtn) {
     carryBtn.classList.toggle("active", rsSkinsCarryDraft);
     carryBtn.textContent = rsSkinsCarryDraft ? "이월 ON" : "이월 OFF";
@@ -1712,6 +1723,7 @@ function populateSetupFormFromState() {
   rsGameModeDraft = cfg.mode;
   rsTeamTypeDraft = cfg.teamType;
   rsTeamJokerDraft = cfg.jokerPreset;
+  rsDrawCalcDraft = cfg.drawCalc;
   rsSkinsCarryDraft = cfg.skinsCarryOver;
   rsSkinsHdcpDraft = cfg.skinsUseHdcp;
   rsTeamCarryDraft = cfg.teamCarryOver;
@@ -1807,6 +1819,7 @@ function hasUnsavedSetupChanges() {
   if (rsGameModeDraft === "team") {
     if (rsTeamTypeDraft !== cfg.teamType) return true;
     if (rsTeamJokerDraft !== cfg.jokerPreset) return true;
+    if (rsDrawCalcDraft !== cfg.drawCalc) return true;
     if (rsTeamCarryDraft !== cfg.teamCarryOver) return true;
     if (rsTeamHdcpDraft !== cfg.teamUseHdcp) return true;
   }
@@ -1916,6 +1929,7 @@ function applyPlayerNamesFromModal() {
     longCount: longCountVal,
     teamType: (TEAM_TYPE_DESCS[rsTeamTypeDraft] ? rsTeamTypeDraft : "mul"),
     jokerPreset: (JOKER_PRESETS[rsTeamJokerDraft] ? rsTeamJokerDraft : "bogey"),
+    drawCalc: (rsDrawCalcDraft === "mul") ? "mul" : "add",
     teamCarryOver: !!rsTeamCarryDraft,
     teamUseHdcp: !!rsTeamHdcpDraft
   };
@@ -2773,8 +2787,9 @@ function renderScorecardModalBody() {
         (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '불</b></span>' : '') +
         '</div>';
     } else if (scCfg.mode === "team") {
+      var scTeamLabel = (TEAM_TYPE_LABELS[scCfg.teamType] || scCfg.teamType) + (scCfg.teamType === "draw" ? ("(" + (scCfg.drawCalc === "mul" ? "곱하기" : "더하기") + ")") : "");
       bodyHtml += '<div class="sc-pot-summary">' +
-        '<span>👥 팀전: <b>' + (TEAM_TYPE_LABELS[scCfg.teamType] || scCfg.teamType) + '</b></span>' +
+        '<span>👥 팀전: <b>' + scTeamLabel + '</b></span>' +
         '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
         '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
         (scCfg.teamType === "draw" ? '<span>🃏 조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' : '') +
@@ -3122,7 +3137,8 @@ function generateBetCardCanvas() {
     var potCard = calcSkinsPotSummary(roundState);
     betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + "불 (1인 참가비 " + potCard.perPlayer + "불)";
   } else if (betCfgCard.mode === "team") {
-    betSubLine = roundState.dateStr + "  ·  팀전(" + (TEAM_TYPE_LABELS[betCfgCard.teamType] || betCfgCard.teamType) + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ")" + (betCfgCard.teamType === "draw" ? (" · 조커 " + (JOKER_PRESETS[betCfgCard.jokerPreset] || JOKER_PRESETS.bogey).label) : "");
+    var cardTeamLabel = (TEAM_TYPE_LABELS[betCfgCard.teamType] || betCfgCard.teamType) + (betCfgCard.teamType === "draw" ? ("(" + (betCfgCard.drawCalc === "mul" ? "곱하기" : "더하기") + ")") : "");
+    betSubLine = roundState.dateStr + "  ·  팀전(" + cardTeamLabel + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ")" + (betCfgCard.teamType === "draw" ? (" · 조커 " + (JOKER_PRESETS[betCfgCard.jokerPreset] || JOKER_PRESETS.bogey).label) : "");
   }
   ctx.fillText(betSubLine, pad, 92);
 
@@ -3759,7 +3775,7 @@ function applyRemoteRoomData(data) {
     holeDraws: Array.isArray(data.holeDraws) ? normalizeFixed18(data.holeDraws, function (v) { return Array.isArray(v) ? v : null; }) : createEmptyHoleDraws(),
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", teamCarryOver: true, teamUseHdcp: true }
+      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true }
   };
   ensureGameConfig(roundState);
 

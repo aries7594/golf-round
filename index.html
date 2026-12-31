@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231ak">
+  <meta name="app-version" content="20261231al">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231ak">
+  <link rel="manifest" href="manifest.json?v=20261231al">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231ak">
-  <link rel="stylesheet" href="css/round.css?v=20261231ak">
+  <link rel="stylesheet" href="css/app.css?v=20261231al">
+  <link rel="stylesheet" href="css/round.css?v=20261231al">
 </head>
 
 <body>
@@ -183,6 +183,13 @@
             </div>
             <div class="rs-team-rule-desc" id="rsTeamRuleDesc">팀 타수 곱으로 홀별 승부</div>
             <div class="rs-team-joker-box" id="rsTeamJokerRow" style="display:none;">
+              <div class="rs-skins-row" style="margin-bottom:7px;">
+                <span class="rs-team-joker-lbl">🎲 뽑기 승부 방식</span>
+                <div class="rs-draw-calc-toggle">
+                  <button type="button" class="rs-joker-btn active" id="rsDrawCalc_add" onclick="selectSetupDrawCalc('add')">더하기</button>
+                  <button type="button" class="rs-joker-btn" id="rsDrawCalc_mul" onclick="selectSetupDrawCalc('mul')">곱하기</button>
+                </div>
+              </div>
               <div class="rs-team-joker-lbl" style="margin-bottom:5px;">🃏 조커 점수 (검은색 뽑은 선수 매치 고정 적용)</div>
               <div class="rs-joker-btn-grid">
                 <button type="button" class="rs-joker-btn" id="rsJokerBtn_birdie" onclick="selectSetupJokerPreset('birdie')">버디</button>
@@ -833,8 +840,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231ak"></script>
-  <script src="js/gps-map.js?v=20261231ak"></script>
+  <script src="js/round-app.js?v=20261231al"></script>
+  <script src="js/gps-map.js?v=20261231al"></script>
 </body>
 
 </html>
