@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230y";
+var APP_BUILD_VERSION = "20261230z";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -3267,11 +3267,7 @@ function bootNormalRound(saved) {
     recalcGameBetsIfAuto();
     currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
     selectCourse(saved.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
-    if (hasAnyRoundInput(saved)) {
-      showScorecardScreen();
-    } else {
-      showLandingScreen();
-    }
+    showLandingScreen();
     // Quietly fetch GPS in background so course picker can sort by distance
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
