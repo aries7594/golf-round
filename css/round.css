@@ -726,6 +726,7 @@
   font-weight: 800;
   text-align: center;
   color: #212529;
+  cursor: pointer;
 }
 
 .rs-carry-toggle {
@@ -768,6 +769,7 @@
   font-weight: 800;
   text-align: center;
   color: #212529;
+  cursor: pointer;
 }
 
 .rs-skins-sep {
@@ -1496,6 +1498,15 @@
   color: #92400e;
   text-align: center;
   word-break: keep-all;
+}
+
+.sk-chip-full {
+  grid-column: 1 / -1;
+}
+
+.bk-key.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .bk-memo-wrap {

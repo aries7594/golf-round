@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231af">
+  <meta name="app-version" content="20261231ag">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231af">
+  <link rel="manifest" href="manifest.json?v=20261231ag">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231af">
-  <link rel="stylesheet" href="css/round.css?v=20261231af">
+  <link rel="stylesheet" href="css/app.css?v=20261231ag">
+  <link rel="stylesheet" href="css/round.css?v=20261231ag">
 </head>
 
 <body>
@@ -124,27 +124,27 @@
             <div class="rs-skins-row">
               <span class="rs-skins-lbl">홀당 상금</span>
               <div class="rs-skins-pair-wrap">
-                <input type="number" id="rsSkinsUnitInput" class="rs-skins-unit-input" min="0.5" max="10000" step="any" inputmode="decimal" placeholder="상금" value="10" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <input type="text" id="rsSkinsUnitInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="10" onclick="openSkinsKeypadModal(0)">
                 <span class="rs-skins-sep">불</span>
               </div>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">🎯 니어 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
-                <input type="number" id="rsNearBonusInput" class="rs-skins-unit-input" min="0" max="10000" step="any" inputmode="decimal" placeholder="상금" value="0" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <input type="text" id="rsNearBonusInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="0" onclick="openSkinsKeypadModal(1)">
                 <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
-                <input type="number" id="rsNearCountInput" class="rs-skins-count-input" min="0" max="18" step="1" inputmode="numeric" value="1" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <input type="text" id="rsNearCountInput" class="rs-skins-count-input" readonly inputmode="none" value="1" onclick="openSkinsKeypadModal(2)">
                 <span class="rs-skins-sep">개</span>
               </div>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">🚀 롱기 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
-                <input type="number" id="rsLongBonusInput" class="rs-skins-unit-input" min="0" max="10000" step="any" inputmode="decimal" placeholder="상금" value="0" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <input type="text" id="rsLongBonusInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="0" onclick="openSkinsKeypadModal(3)">
                 <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
-                <input type="number" id="rsLongCountInput" class="rs-skins-count-input" min="0" max="18" step="1" inputmode="numeric" value="1" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <input type="text" id="rsLongCountInput" class="rs-skins-count-input" readonly inputmode="none" value="1" onclick="openSkinsKeypadModal(4)">
                 <span class="rs-skins-sep">개</span>
               </div>
             </div>
@@ -469,6 +469,40 @@
     </div>
   </div>
 
+  <!-- 5-Field Dedicated Skins Prize & Count Keypad Modal -->
+  <div id="skinsKeypadModal" class="mode-modal-backdrop" style="z-index:10430;"
+    onclick="if(event.target===this) closeSkinsKeypadModal()">
+    <div class="bk-modal-card">
+      <div class="bk-head">
+        <div class="bk-title-wrap">
+          <span class="bk-title">🏆 스킨스 상금 입력</span>
+          <span class="bk-sum-badge balanced" id="skTotalBadge">총 180불</span>
+        </div>
+        <button type="button" class="sc-close-btn" onclick="closeSkinsKeypadModal()">✕</button>
+      </div>
+      <div class="bk-players-grid sk-fields-grid" id="skFieldsRow"></div>
+      <div class="hk-diff-bar" id="skFormulaBar"></div>
+      <div class="bk-grid" id="skKeypadGrid">
+        <button type="button" class="bk-key" onclick="pressSkinsKey('1')">1</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('2')">2</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('3')">3</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('4')">4</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('5')">5</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('6')">6</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('7')">7</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('8')">8</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('9')">9</button>
+        <button type="button" class="bk-key bk-key-sub bk-quick-clear" onclick="pressSkinsKey('CLR')">지우기</button>
+        <button type="button" class="bk-key" onclick="pressSkinsKey('0')">0</button>
+        <button type="button" class="bk-key" id="skDotKey" onclick="pressSkinsKey('.')">.</button>
+      </div>
+      <div class="bk-footer">
+        <button type="button" class="bk-btn-close" onclick="closeSkinsKeypadModal()">닫기</button>
+        <button type="button" class="bk-btn-next" id="skNextBtn" onclick="skinsKeypadNextOrDone()">다음 ▶</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Golf Draw Tube Modal (Order Draw & 2:2 Team Draw with Shake Animation) -->
   <div id="drawTubeModal" class="mode-modal-backdrop" style="z-index:10450;"
     onclick="if(event.target===this) closeDrawTubeModal()">
@@ -768,8 +802,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231af"></script>
-  <script src="js/gps-map.js?v=20261231af"></script>
+  <script src="js/round-app.js?v=20261231ag"></script>
+  <script src="js/gps-map.js?v=20261231ag"></script>
 </body>
 
 </html>

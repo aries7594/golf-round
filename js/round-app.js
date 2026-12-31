@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231af";
+var APP_BUILD_VERSION = "20261231ag";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1779,6 +1779,193 @@ function renderHdcpKeypadModal() {
 }
 
 /* ============================================================================
+ * 5-Field Dedicated Skins Prize & Count Keypad
+ * ============================================================================ */
+var SK_FIELDS = [
+  { id: "rsSkinsUnitInput", label: "홀당 상금", unit: "불", isCount: false, spanFull: true, fallback: "10" },
+  { id: "rsNearBonusInput", label: "🎯 니어 상금", unit: "불", isCount: false, spanFull: false, fallback: "0" },
+  { id: "rsNearCountInput", label: "🎯 니어 갯수", unit: "개", isCount: true, spanFull: false, fallback: "1" },
+  { id: "rsLongBonusInput", label: "🚀 롱기 상금", unit: "불", isCount: false, spanFull: false, fallback: "0" },
+  { id: "rsLongCountInput", label: "🚀 롱기 갯수", unit: "개", isCount: true, spanFull: false, fallback: "1" }
+];
+
+var skState = {
+  activeIdx: 0,
+  drafts: ["10", "0", "1", "0", "1"],
+  fresh: true
+};
+
+function openSkinsKeypadModal(startIdx) {
+  if (isLiveViewerMode) return;
+  skState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < SK_FIELDS.length) ? startIdx : 0;
+  skState.drafts = SK_FIELDS.map(function (f) {
+    var inp = document.getElementById(f.id);
+    var raw = inp ? String(inp.value || "").trim() : "";
+    if (raw === "") return f.fallback;
+    var n = Number(raw);
+    if (!isFinite(n) || n < 0) return f.fallback;
+    if (f.isCount) return String(Math.max(0, Math.min(18, Math.round(n))));
+    return String(Math.min(10000, Math.round(n * 100) / 100));
+  });
+  skState.fresh = true;
+  renderSkinsKeypadModal();
+  var modal = document.getElementById("skinsKeypadModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeSkinsKeypadModal() {
+  var modal = document.getElementById("skinsKeypadModal");
+  if (modal) modal.style.display = "none";
+}
+
+function selectSkinsKeypadField(idx) {
+  if (idx < 0 || idx >= SK_FIELDS.length) return;
+  skState.activeIdx = idx;
+  skState.fresh = true;
+  renderSkinsKeypadModal();
+}
+
+function syncSkinsDraftToInput(idx) {
+  var f = SK_FIELDS[idx];
+  if (!f) return;
+  var inp = document.getElementById(f.id);
+  if (!inp) return;
+  var d = skState.drafts[idx] || "";
+  if (d === "" || d === ".") {
+    inp.value = "0";
+  } else {
+    var n = Number(d);
+    if (!isFinite(n) || n < 0) n = 0;
+    if (f.isCount) {
+      inp.value = String(Math.max(0, Math.min(18, Math.round(n))));
+    } else {
+      inp.value = String(Math.min(10000, Math.round(n * 100) / 100));
+    }
+  }
+  updateSkinsTotalPreview();
+}
+
+function pressSkinsKey(key) {
+  var idx = skState.activeIdx;
+  var f = SK_FIELDS[idx];
+  if (!f) return;
+
+  if (key === "CLR") {
+    skState.drafts[idx] = "";
+    skState.fresh = false;
+  } else if (key === ".") {
+    if (f.isCount) return;
+    if (skState.fresh) {
+      skState.drafts[idx] = "0.";
+      skState.fresh = false;
+    } else {
+      var curDot = skState.drafts[idx] || "";
+      if (curDot.indexOf(".") === -1) {
+        skState.drafts[idx] = (curDot === "") ? "0." : (curDot + ".");
+      }
+    }
+  } else {
+    var cur = skState.fresh ? "" : (skState.drafts[idx] || "");
+    skState.fresh = false;
+    if (f.isCount) {
+      var nextCntStr = (cur === "0") ? String(key) : (cur + String(key));
+      var cnt = parseInt(nextCntStr, 10);
+      if (!isFinite(cnt) || cnt < 0) {
+        skState.drafts[idx] = "";
+      } else if (cnt > 18) {
+        skState.drafts[idx] = "18";
+        showToast("갯수는 최대 18개까지 입력 가능합니다.", 1500);
+      } else {
+        skState.drafts[idx] = String(cnt);
+      }
+    } else {
+      var nextStr = (cur === "0") ? String(key) : (cur + String(key));
+      var dotIdx = nextStr.indexOf(".");
+      if (dotIdx !== -1 && nextStr.length - dotIdx - 1 > 2) return;
+      var num = Number(nextStr);
+      if (!isFinite(num) || num < 0) return;
+      if (num > 10000) {
+        skState.drafts[idx] = "10000";
+        showToast("최대 10,000불까지 입력 가능합니다.", 1500);
+      } else {
+        skState.drafts[idx] = nextStr;
+      }
+    }
+  }
+
+  syncSkinsDraftToInput(idx);
+  renderSkinsKeypadModal();
+}
+
+function skinsKeypadNextOrDone() {
+  if (skState.activeIdx < SK_FIELDS.length - 1) {
+    skState.activeIdx++;
+    skState.fresh = true;
+    renderSkinsKeypadModal();
+  } else {
+    closeSkinsKeypadModal();
+  }
+}
+
+function renderSkinsKeypadModal() {
+  var rowEl = document.getElementById("skFieldsRow");
+  if (rowEl) {
+    var html = "";
+    SK_FIELDS.forEach(function (f, i) {
+      var d = skState.drafts[i];
+      var isEmpty = (d === "" || d === undefined || d === null);
+      var displayVal = isEmpty ? "입력" : (d + f.unit);
+      var valCls = isEmpty ? "bk-pc-val empty" : "bk-pc-val";
+      var chipCls = "bk-player-chip" + (f.spanFull ? " sk-chip-full" : "") + (i === skState.activeIdx ? " active" : "");
+      html += '<button type="button" class="' + chipCls + '" onclick="selectSkinsKeypadField(' + i + ')">' +
+        '<span class="bk-pc-name">' + f.label + '</span>' +
+        '<span class="' + valCls + '">' + escapeHtmlText(displayVal) + '</span>' +
+        '</button>';
+    });
+    rowEl.innerHTML = html;
+  }
+
+  var curField = SK_FIELDS[skState.activeIdx] || SK_FIELDS[0];
+  var dotKey = document.getElementById("skDotKey");
+  if (dotKey) {
+    dotKey.classList.toggle("is-disabled", !!curField.isCount);
+  }
+
+  var unitVal = Math.max(0, Number(skState.drafts[0]) || 0);
+  var nearAmt = Math.max(0, Number(skState.drafts[1]) || 0);
+  var nearCnt = Math.max(0, Math.min(18, Math.round(Number(skState.drafts[2]) || 0)));
+  var longAmt = Math.max(0, Number(skState.drafts[3]) || 0);
+  var longCnt = Math.max(0, Math.min(18, Math.round(Number(skState.drafts[4]) || 0)));
+  var activePlayers = 0;
+  for (var pi = 0; pi < 4; pi++) {
+    var pInp = document.getElementById("rsPlayerInput_" + pi);
+    if (pInp && pInp.value.trim() !== "") activePlayers++;
+  }
+  var N = activePlayers > 0 ? activePlayers : 4;
+  var holesPot = Math.round(18 * unitVal * 100) / 100;
+  var nearPot = Math.round(nearAmt * nearCnt * 100) / 100;
+  var longPot = Math.round(longAmt * longCnt * 100) / 100;
+  var totalPot = Math.round((holesPot + nearPot + longPot) * 100) / 100;
+  var perPlayer = Math.round((totalPot / N) * 100) / 100;
+
+  var badgeEl = document.getElementById("skTotalBadge");
+  if (badgeEl) badgeEl.textContent = "총 " + formatPotNum(totalPot) + "불";
+
+  var formulaEl = document.getElementById("skFormulaBar");
+  if (formulaEl) {
+    formulaEl.textContent =
+      "18홀(" + formatPotNum(holesPot) + "불) + 니어(" + formatPotNum(nearAmt) + "불×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "불×" + longCnt + ") · 1인 " + formatPotNum(perPlayer) + "불 (" + N + "명)";
+  }
+
+  var nextBtn = document.getElementById("skNextBtn");
+  if (nextBtn) {
+    var isLast = (skState.activeIdx >= SK_FIELDS.length - 1);
+    nextBtn.textContent = isLast ? "완료 ✓" : "다음 ▶";
+    nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
+  }
+}
+
+/* ============================================================================
  * 4-Player Continuous Bet / Side-Game Numeric Keypad
  * ============================================================================ */
 var bkState = {
@@ -3420,6 +3607,7 @@ function resetToFreshDayRound(showNotice) {
   try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) {}
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
   if (typeof closeHdcpKeypadModal === "function") closeHdcpKeypadModal();
+  if (typeof closeSkinsKeypadModal === "function") closeSkinsKeypadModal();
   if (typeof closeNewRoundConfirmModal === "function") closeNewRoundConfirmModal();
   if (typeof closeRoundSetupModal === "function") closeRoundSetupModal(true);
   if (typeof closeScorecardModal === "function") closeScorecardModal();
