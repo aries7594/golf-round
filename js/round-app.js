@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231d";
+var APP_BUILD_VERSION = "20261231e";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1279,23 +1279,6 @@ function selectSetupGameMode(mode) {
   syncSetupGameUi();
 }
 
-function setSetupSkinsUnit(val) {
-  var inp = document.getElementById("rsSkinsUnitInput");
-  if (inp) inp.value = String(val);
-  syncSetupSkinsUnitChips();
-  updateSkinsTotalPreview();
-}
-
-function syncSetupSkinsUnitChips() {
-  var inp = document.getElementById("rsSkinsUnitInput");
-  var v = inp ? Number(inp.value) : 1;
-  var chips = document.querySelectorAll(".rs-unit-chip");
-  for (var i = 0; i < chips.length; i++) {
-    var cv = Number(chips[i].textContent);
-    chips[i].classList.toggle("active", isFinite(v) && v === cv);
-  }
-}
-
 function toggleSetupSkinsCarry() {
   rsSkinsCarryDraft = !rsSkinsCarryDraft;
   syncSetupGameUi();
@@ -1379,7 +1362,6 @@ function syncSetupGameUi() {
     hdcpBtn.classList.toggle("active", rsSkinsHdcpDraft);
     hdcpBtn.textContent = rsSkinsHdcpDraft ? "핸디 ON" : "핸디 OFF";
   }
-  syncSetupSkinsUnitChips();
   updateSkinsTotalPreview();
 }
 
