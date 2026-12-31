@@ -1104,9 +1104,11 @@
 }
 
 .round-hm-compact-btn .holemap-btn-main {
-  font-size: clamp(13px, 3.6vw, 15.5px);
-  letter-spacing: 0.1px;
-  white-space: nowrap;
+  font-size: clamp(11.5px, 3.1vw, 13px);
+  line-height: 1.22;
+  letter-spacing: -0.4px;
+  white-space: normal;
+  text-align: center;
 }
 
 .hm-btn-arrow {
