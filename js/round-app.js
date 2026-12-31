@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231b";
+var APP_BUILD_VERSION = "20261231c";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1239,6 +1239,30 @@ var rsTeamDrafts = ["", "", "", ""];
 var rsGameModeDraft = "manual";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
+var landingScreenMode = "start"; // "start" | "edit"
+
+function clearRoundScoresOnly(rs) {
+  if (!rs) return;
+  if (livePushTimer) {
+    clearTimeout(livePushTimer);
+    livePushTimer = null;
+  }
+  rs.roundId = makeRoundId();
+  rs.dateStr = getTodayDateStr();
+  rs.currentHole = 1;
+  rs.liveRoomId = "";
+  rs.liveHostKey = "";
+  if (Array.isArray(rs.players)) {
+    rs.players.forEach(function (p) {
+      if (!p) return;
+      p.scores = new Array(18).fill("");
+      p.bets = new Array(18).fill("");
+    });
+  }
+  rs.notes = new Array(18).fill("");
+  rs.betManualHoles = new Array(18).fill(false);
+  rs.holeBonuses = createEmptyHoleBonuses();
+}
 
 function syncSetupTeamButtons() {
   for (var i = 0; i < 4; i++) {
@@ -1425,11 +1449,16 @@ function populateSetupFormFromState() {
   updateSkinsTotalPreview();
 }
 
-function showLandingScreen(focusPlayerIdx) {
+function showLandingScreen(mode, focusPlayerIdx) {
   if (isLiveViewerMode || !roundState) return;
+  landingScreenMode = (mode === "edit") ? "edit" : "start";
   populateSetupFormFromState();
+  var startBtn = document.getElementById("landingStartBtn");
+  if (startBtn) {
+    startBtn.textContent = (landingScreenMode === "edit") ? "⛳ 경기 계속진행 ▶" : "⛳ 경기 시작 ▶";
+  }
   var resetWrap = document.getElementById("landingResetWrap");
-  if (resetWrap) resetWrap.style.display = hasAnyRoundInput(roundState) ? "block" : "none";
+  if (resetWrap) resetWrap.style.display = (landingScreenMode === "edit") ? "block" : "none";
   var topBar = document.getElementById("topCompactBar");
   var content = document.getElementById("contentArea");
   var landing = document.getElementById("landingArea");
@@ -1461,7 +1490,7 @@ function showScorecardScreen() {
 }
 
 function openRoundSetupModal(focusPlayerIdx) {
-  showLandingScreen(focusPlayerIdx);
+  showLandingScreen("edit", focusPlayerIdx);
 }
 
 function hasUnsavedSetupChanges() {
@@ -1566,12 +1595,12 @@ function applyPlayerNamesFromModal() {
     longBonus: longVal,
     longCount: longCountVal
   };
-  var hadInput = hasAnyRoundInput(roundState);
+  var wasEditMode = (landingScreenMode === "edit");
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
   showScorecardScreen();
-  showToast(hadInput ? "✅ 경기 설정이 적용되었습니다." : "⛳ 경기를 시작합니다!", 1800);
+  showToast(wasEditMode ? "✅ 경기 설정이 적용되었습니다." : "⛳ 경기를 시작합니다!", 1800);
 }
 
 function startNewRound() {
@@ -1595,21 +1624,12 @@ function confirmAndExecuteNewRound() {
     return;
   }
   closeNewRoundConfirmModal();
-  roundState.roundId = makeRoundId();
-  roundState.dateStr = getTodayDateStr();
-  roundState.players.forEach(function (p) {
-    p.scores = new Array(18).fill("");
-    p.bets = new Array(18).fill("");
-  });
-  roundState.notes = new Array(18).fill("");
-  roundState.betManualHoles = new Array(18).fill(false);
-  roundState.holeBonuses = createEmptyHoleBonuses();
+  clearRoundScoresOnly(roundState);
   currentHole = 1;
   saveActiveRoundToStorage();
+  updateLiveShareButtonUi();
   renderHole(1, true);
-  populateSetupFormFromState();
-  var resetWrap = document.getElementById("landingResetWrap");
-  if (resetWrap) resetWrap.style.display = "none";
+  showLandingScreen("start");
   showToast("🔄 점수가 초기화되었습니다. 경기 시작을 눌러주세요!", 2000);
 }
 
@@ -3328,7 +3348,7 @@ function resetToFreshDayRound(showNotice) {
   saveActiveRoundToStorage();
   updateLiveShareButtonUi();
   selectCourse(roundState.courseKey, false);
-  showLandingScreen();
+  showLandingScreen("start");
   detectNearestCourseByGps(false);
   if (showNotice) {
     showToast("🌅 날짜가 바뀌어 새 라운드로 초기화했습니다.", 2600);
@@ -3348,10 +3368,12 @@ function bootNormalRound(saved) {
   if (saved && !isRoundFromAnotherDay(saved)) {
     roundState = saved;
     ensureGameConfig(roundState);
+    clearRoundScoresOnly(roundState);
     recalcGameBetsIfAuto();
-    currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
-    selectCourse(saved.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
-    showLandingScreen();
+    currentHole = 1;
+    saveActiveRoundToStorage();
+    selectCourse(roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
+    showLandingScreen("start");
     // Quietly fetch GPS in background so course picker can sort by distance
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
