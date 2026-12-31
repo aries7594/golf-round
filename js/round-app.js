@@ -2,9 +2,8 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230m";
+var APP_BUILD_VERSION = "20261230n";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
-var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 
 // Shared globals expected by js/gps-map.js
@@ -729,14 +728,11 @@ function saveAndNextHole() {
     renderHole(savedHole + 1, true);
     showToast("✅ " + savedHole + "H 저장 완료! → " + (savedHole + 1) + "H 이동" + missingWarn, prevMissing.length > 0 ? 3800 : 2500);
   } else {
-    if (hasAnyScoreInRound(roundState)) {
-      upsertRoundIntoHistory(roundState);
-    }
     var allMissing18 = getMissingHolesList(18);
     if (allMissing18.length > 0) {
-      showToast("✅ 18H 저장 완료! (기록 자동 보관)\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
+      showToast("✅ 18H 저장 완료!\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
     } else {
-      showToast("🎉 18홀 모든 점수 저장 완료! 기록에 자동 보관되었습니다.", 2800);
+      showToast("🎉 18홀 모든 점수 저장 완료!", 2800);
     }
     openScorecardModal();
   }
@@ -867,7 +863,6 @@ function openRoundSetupModal(focusPlayerIdx) {
       : "";
   }
   syncSetupTeamButtons();
-  renderRoundHistoryList();
   var modal = document.getElementById("roundSetupModal");
   if (modal) modal.style.display = "flex";
 
@@ -935,61 +930,10 @@ function applyPlayerNamesFromModal() {
   showToast("✅ 플레이어 이름과 팀이 적용되었습니다.", 1600);
 }
 
-function loadRoundHistory() {
-  try {
-    var raw = localStorage.getItem(ROUND_HISTORY_KEY);
-    var arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveRoundHistory(list) {
-  try {
-    localStorage.setItem(ROUND_HISTORY_KEY, JSON.stringify(list.slice(0, 200)));
-  } catch (e) {}
-}
-
-function upsertRoundIntoHistory(rs) {
-  if (!rs || !hasAnyScoreInRound(rs)) return;
-  if (!rs.roundId) rs.roundId = makeRoundId();
-  var hist = loadRoundHistory();
-  var copy = JSON.parse(JSON.stringify(rs));
-  copy.savedAt = Date.now();
-  copy.pars = getOfficialPars();
-  var existingIdx = -1;
-  for (var i = 0; i < hist.length; i++) {
-    if (hist[i] && hist[i].roundId && hist[i].roundId === copy.roundId) {
-      existingIdx = i;
-      break;
-    }
-  }
-  if (existingIdx !== -1) {
-    hist.splice(existingIdx, 1);
-  }
-  hist.unshift(copy);
-  saveRoundHistory(hist);
-}
-
-function hasAnyScoreInRound(rs) {
-  if (!rs || !Array.isArray(rs.players)) return false;
-  for (var p = 0; p < rs.players.length; p++) {
-    for (var h = 0; h < 18; h++) {
-      if (normalizeScoreVal(rs.players[p].scores[h]) !== "") return true;
-      if (Array.isArray(rs.players[p].bets) && normalizeBetVal(rs.players[p].bets[h]) !== "") return true;
-    }
-  }
-  return false;
-}
-
 function startNewRound() {
   if (!roundState) return;
-  if (!confirm("현재 점수를 초기화하고 새 라운드를 시작할까요?\n(입력된 점수가 있으면 지난 라운드 기록에 자동 보관됩니다.)")) {
+  if (!confirm("현재 점수와 내기 기록을 초기화하고 새 라운드를 시작할까요?")) {
     return;
-  }
-  if (hasAnyScoreInRound(roundState)) {
-    upsertRoundIntoHistory(roundState);
   }
   roundState.roundId = makeRoundId();
   roundState.dateStr = getTodayDateStr();
@@ -1003,81 +947,6 @@ function startNewRound() {
   renderHole(1, true);
   closeRoundSetupModal(true);
   showToast("🔄 새 라운드를 시작했습니다!", 2000);
-}
-
-function formatHistoryPlayerScores(item) {
-  var pars = (Array.isArray(item.pars) && item.pars.length === 18) ? item.pars : null;
-  if (!pars) {
-    var entry = getCourseManifestEntry(item.courseKey);
-    pars = (entry && Array.isArray(entry.pars) && entry.pars.length === 18)
-      ? entry.pars
-      : [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
-  }
-  return (item.players || []).map(function (p) {
-    var diffSum = 0;
-    var strokeSum = 0;
-    var filled = 0;
-    var scores = Array.isArray(p.scores) ? p.scores : [];
-    for (var h = 0; h < 18; h++) {
-      var val = normalizeScoreVal(scores[h]);
-      if (val !== "") {
-        diffSum += val;
-        strokeSum += (Number(pars[h]) || 4) + val;
-        filled++;
-      }
-    }
-    if (filled === 0) return p.name;
-    var dTxt = diffSum > 0 ? ("+" + diffSum) : (diffSum === 0 ? "E" : String(diffSum));
-    return p.name + " " + strokeSum + "(" + dTxt + ")";
-  }).join(" · ");
-}
-
-function renderRoundHistoryList() {
-  var listEl = document.getElementById("rsHistoryList");
-  if (!listEl) return;
-  var hist = loadRoundHistory();
-  var cntEl = document.getElementById("rsHistCount");
-  if (cntEl) cntEl.textContent = hist.length > 0 ? ("(" + hist.length + "건)") : "";
-  if (hist.length === 0) {
-    listEl.innerHTML = '<div class="rs-hist-empty">저장된 지난 라운드가 없습니다.</div>';
-    return;
-  }
-  var html = "";
-  hist.forEach(function (item, idx) {
-    var summary = formatHistoryPlayerScores(item);
-    html += '<div class="rs-hist-item">' +
-      '<div class="rs-hist-info">' +
-      '<div class="rs-hist-course">' + escapeHtmlText(item.courseName || "Golf Round") + '</div>' +
-      '<div class="rs-hist-meta">' + escapeHtmlText(item.dateStr || "") + ' · ' + escapeHtmlText(summary) + '</div>' +
-      '</div>' +
-      '<div class="rs-hist-btns">' +
-      '<button type="button" class="rs-hist-btn" onclick="restoreHistoryRound(' + idx + ')">열기</button>' +
-      '<button type="button" class="rs-hist-btn del" onclick="deleteHistoryRound(' + idx + ')">삭제</button>' +
-      '</div>' +
-      '</div>';
-  });
-  listEl.innerHTML = html;
-}
-
-function restoreHistoryRound(idx) {
-  var hist = loadRoundHistory();
-  var item = hist[idx];
-  if (!item) return;
-  if (!confirm("선택한 지난 라운드를 불러올까요?")) return;
-  roundState = JSON.parse(JSON.stringify(item));
-  ensurePlayerArrays(roundState);
-  currentHole = 1;
-  saveActiveRoundToStorage();
-  selectCourse(roundState.courseKey, false);
-  closeRoundSetupModal(true);
-  showToast("📂 지난 라운드를 불러왔습니다.", 2000);
-}
-
-function deleteHistoryRound(idx) {
-  var hist = loadRoundHistory();
-  hist.splice(idx, 1);
-  saveRoundHistory(hist);
-  renderRoundHistoryList();
 }
 
 /* ============================================================================
