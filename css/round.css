@@ -532,6 +532,7 @@
   font-weight: 800;
   text-align: center;
   box-sizing: border-box;
+  cursor: pointer;
 }
 
 .rs-hdcp-input::placeholder {
@@ -1490,6 +1491,23 @@
   border-color: #74c0fc;
   border-bottom-color: #228be6;
   color: #1864ab;
+}
+
+.bk-key-sub {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.hk-diff-bar {
+  padding: 6px 10px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #92400e;
+  text-align: center;
+  word-break: keep-all;
 }
 
 .bk-memo-wrap {
