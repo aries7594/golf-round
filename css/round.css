@@ -1448,6 +1448,25 @@
   color: #212529;
 }
 
+.sc-bet-tot-vals {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sc-bet-won {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.sc-bet-net {
+  font-size: 13.5px;
+  font-weight: 900;
+}
+
 /* 4-Player Continuous Bet Numeric Keypad Modal */
 .bk-modal-card {
   width: 94%;
