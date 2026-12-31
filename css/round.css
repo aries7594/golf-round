@@ -1728,3 +1728,324 @@
 #contentArea::-webkit-scrollbar {
   display: none;
 }
+
+/* ============================================================================
+ * Real-Time Firebase Room Sharing & View-Only Teammate Mode
+ * ============================================================================ */
+.live-share-top-btn {
+  background: linear-gradient(180deg, #339af0 0%, #1c7ed6 100%) !important;
+  border: 1px solid #1971c2 !important;
+  border-bottom: 3px solid #104e8b !important;
+}
+
+.live-share-top-btn.is-live {
+  background: linear-gradient(180deg, #2b8a3e 0%, #1b5e20 100%) !important;
+  border: 1px solid #40c057 !important;
+  border-bottom: 3px solid #0e3d13 !important;
+  box-shadow: 0 0 0 1px rgba(105, 219, 124, 0.35), 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+}
+
+.exit-viewer-top-btn {
+  background: linear-gradient(180deg, #f59f00 0%, #d9480f 100%) !important;
+  border: 1px solid #e8590c !important;
+  border-bottom: 3px solid #9c3605 !important;
+}
+
+@media (max-width: 390px) {
+  .round-top-bar {
+    gap: 5px;
+    padding: 5px 8px !important;
+  }
+  .round-top-action-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
+
+.live-viewer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+  border: 1px solid #93c5fd;
+  border-bottom: 2px solid #3b82f6;
+  color: #1e3a8a;
+  font-size: 12px;
+}
+
+.lvb-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@keyframes lvbPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.86); }
+}
+
+.lvb-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
+  animation: lvbPulse 1.8s ease-in-out infinite;
+}
+
+.lvb-title {
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lvb-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d4ed8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lvb-refresh-btn {
+  flex-shrink: 0;
+  border: 1px solid #93c5fd;
+  border-bottom: 2px solid #3b82f6;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 2px 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lvb-refresh-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.is-live-viewer .round-split-row {
+  grid-template-columns: 1fr !important;
+}
+
+.player-card.viewer-card {
+  padding: 8px 11px !important;
+}
+
+.vc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vc-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.vc-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #212529;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vc-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vc-hole-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  border: 1px solid #ced4da;
+  background: #f8f9fa;
+  color: #343a40;
+}
+
+.vc-hole-score.empty {
+  color: #adb5bd;
+  font-weight: 700;
+}
+
+.vc-hole-score.birdie {
+  background: #fff5f5;
+  border-color: #ffa8a8;
+  color: #c92a2a;
+}
+
+.vc-hole-score.par {
+  background: #ebfbee;
+  border-color: #8ce99a;
+  color: #2b8a3e;
+}
+
+.vc-hole-score.bogey {
+  background: #f1f3f5;
+  border-color: #ced4da;
+  color: #212529;
+}
+
+.vc-bet-pill {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  color: #495057;
+}
+
+.vc-bet-pill.pos {
+  background: #e7f5ff;
+  border-color: #74c0fc;
+  color: #1864ab;
+}
+
+.vc-bet-pill.neg {
+  background: #fff5f5;
+  border-color: #ffa8a8;
+  color: #c92a2a;
+}
+
+/* Live Share Modal (Host) */
+.ls-modal-card {
+  border-top: 5px solid #1c7ed6;
+}
+
+.ls-title {
+  color: #1864ab !important;
+}
+
+.ls-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #212529;
+}
+
+.ls-start-btn {
+  background: linear-gradient(180deg, #339af0 0%, #1c7ed6 100%) !important;
+  border: 1px solid #1971c2 !important;
+  border-bottom: 3px solid #104e8b !important;
+}
+
+.ls-live-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ls-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ebfbee;
+  border: 1px solid #8ce99a;
+  color: #1b5e20;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.ls-sync-txt {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #495057;
+}
+
+.ls-url-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #ced4da;
+  background: #f8f9fa;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.ls-action-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ls-btn-kakao {
+  flex: 1.6;
+  padding: 11px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #e6cb00;
+  border-bottom: 3px solid #b59f00;
+  background: #fee500;
+  color: #191919;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ls-btn-copy {
+  flex: 0.8;
+  padding: 11px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #1971c2;
+  border-bottom: 3px solid #104e8b;
+  background: linear-gradient(180deg, #339af0 0%, #1c7ed6 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.ls-btn-kakao:active,
+.ls-btn-copy:active,
+.ls-btn-stop:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.ls-footer-row {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e9ecef;
+}
+
+.ls-btn-stop {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid #ffa8a8;
+  border-bottom: 2px solid #e03131;
+  background: #fff5f5;
+  color: #c92a2a;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}

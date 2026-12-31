@@ -6,6 +6,9 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "background_color": "#14532d",
   "theme_color": "#7b1e3a",
   "icons": [

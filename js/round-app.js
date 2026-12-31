@@ -2,9 +2,21 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230q";
+var APP_BUILD_VERSION = "20261230r";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
+var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
+
+// Real-time room sharing state (Host sync / Teammate view-only)
+var isLiveViewerMode = false;
+var liveViewerRoomId = "";
+var liveEventSource = null;
+var livePollTimer = null;
+var liveReconnectTimer = null;
+var liveReconnectDelay = 3000;
+var livePushTimer = null;
+var liveViewerHasLoadedOnce = false;
+var liveViewerLocalTeeSet = false;
 
 // Shared globals expected by js/gps-map.js
 var SELECTED_COURSE_KEY = "";
@@ -162,11 +174,14 @@ function loadActiveRoundFromStorage() {
 }
 
 function saveActiveRoundToStorage() {
-  if (!roundState) return;
+  if (!roundState || isLiveViewerMode) return;
   try {
     roundState.currentHole = currentHole;
     localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
   } catch (e) {}
+  if (roundState.liveRoomId && roundState.liveHostKey) {
+    scheduleLiveRoomPush(false);
+  }
 }
 
 function getOfficialPars() {
@@ -217,6 +232,7 @@ function applyLoadedCourseToApp(courseObj) {
 
 function onHoleMapTeeChanged(newTeeKey) {
   if (roundState && newTeeKey) {
+    if (isLiveViewerMode) liveViewerLocalTeeSet = true;
     roundState.teeKey = newTeeKey;
     saveActiveRoundToStorage();
     updateTopCourseHeader();
@@ -236,6 +252,7 @@ function cycleMainTee() {
   }
   var nextTee = COURSE_TEE_LIST[(idx + 1) % COURSE_TEE_LIST.length];
   if (roundState) {
+    if (isLiveViewerMode) liveViewerLocalTeeSet = true;
     roundState.teeKey = nextTee.key;
     saveActiveRoundToStorage();
   }
@@ -388,6 +405,7 @@ function detectNearestCourseByGps(userTriggered) {
  * Course Picker Modal
  * ============================================================================ */
 function openCoursePickerModal() {
+  if (isLiveViewerMode) return;
   var modal = document.getElementById("coursePickerModal");
   if (!modal) return;
   var input = document.getElementById("cpSearchInput");
@@ -645,34 +663,56 @@ function renderHole(holeNum, scrollMiniSc) {
   if (container) {
     container.innerHTML = "";
     var presets = [-2, -1, 0, 1, 2, 3, 4, 5];
+    var pars = getOfficialPars();
 
     roundState.players.forEach(function (p, pIdx) {
       var card = document.createElement("div");
-      card.className = "player-card" + (p.team === "red" ? " team-red" : (p.team === "blue" ? " team-blue" : ""));
-
+      var teamCls = (p.team === "red" ? " team-red" : (p.team === "blue" ? " team-blue" : ""));
       var val = normalizeScoreVal(p.scores[h - 1]);
 
-      var html = '<div class="player-info">' +
-        '<div class="player-name-wrap">' +
-        '<button type="button" class="player-name-btn" onclick="openRoundSetupModal(' + pIdx + ')">' +
-        getTeamDotHtml(p.team) +
-        '<span class="player-name">' + escapeHtmlText(p.name) + '</span>' +
-        '<span class="player-edit-icon">✎</span>' +
-        '</button>' +
-        '</div>' +
-        '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div>' +
-        '</div>';
+      if (isLiveViewerMode) {
+        card.className = "player-card viewer-card" + teamCls;
+        var scoreChipHtml = '<span class="vc-hole-score empty">-</span>';
+        if (val !== "") {
+          var stroke = (pars[h - 1] || 4) + val;
+          var diffTxt = val > 0 ? ("+" + val) : (val === 0 ? "E" : String(val));
+          var scCls = val < 0 ? "birdie" : (val === 0 ? "par" : "bogey");
+          scoreChipHtml = '<span class="vc-hole-score ' + scCls + '">' + stroke + ' (' + diffTxt + ')</span>';
+        }
+        var bs = calcPlayerBetSummary(p);
+        var betPillHtml = "";
+        if (bs.filled > 0) {
+          var bpCls = bs.sum > 0 ? " pos" : (bs.sum < 0 ? " neg" : "");
+          betPillHtml = '<span class="vc-bet-pill' + bpCls + '">💰 ' + formatSignedBet(bs.sum) + '</span>';
+        }
+        card.innerHTML = '<div class="vc-row">' +
+          '<div class="vc-name-wrap">' + getTeamDotHtml(p.team) + '<span class="vc-name">' + escapeHtmlText(p.name) + '</span></div>' +
+          '<div class="vc-right">' + betPillHtml + scoreChipHtml + '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div></div>' +
+          '</div>';
+      } else {
+        card.className = "player-card" + teamCls;
+        var html = '<div class="player-info">' +
+          '<div class="player-name-wrap">' +
+          '<button type="button" class="player-name-btn" onclick="openRoundSetupModal(' + pIdx + ')">' +
+          getTeamDotHtml(p.team) +
+          '<span class="player-name">' + escapeHtmlText(p.name) + '</span>' +
+          '<span class="player-edit-icon">✎</span>' +
+          '</button>' +
+          '</div>' +
+          '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div>' +
+          '</div>';
 
-      html += '<div class="btn-group">';
-      presets.forEach(function (ps) {
-        var isSel = (val !== "" && val === ps);
-        var colorClass = ps < 0 ? 'birdie' : (ps === 0 ? 'par' : '');
-        var label = ps > 0 ? ("+" + ps) : String(ps);
-        html += '<button type="button" class="score-btn ' + colorClass + (isSel ? ' selected' : '') + '" onclick="setScore(' + pIdx + ', ' + ps + ')">' + label + '</button>';
-      });
-      html += '</div>';
+        html += '<div class="btn-group">';
+        presets.forEach(function (ps) {
+          var isSel = (val !== "" && val === ps);
+          var colorClass = ps < 0 ? 'birdie' : (ps === 0 ? 'par' : '');
+          var label = ps > 0 ? ("+" + ps) : String(ps);
+          html += '<button type="button" class="score-btn ' + colorClass + (isSel ? ' selected' : '') + '" onclick="setScore(' + pIdx + ', ' + ps + ')">' + label + '</button>';
+        });
+        html += '</div>';
+        card.innerHTML = html;
+      }
 
-      card.innerHTML = html;
       container.appendChild(card);
     });
   }
@@ -681,7 +721,11 @@ function renderHole(holeNum, scrollMiniSc) {
   if (prevBtn) prevBtn.disabled = (h <= 1);
   var saveNextBtn = document.getElementById("saveNextBtn");
   if (saveNextBtn) {
-    saveNextBtn.textContent = (h >= 18) ? "💾 저장 · 카드 보기" : "💾 저장 · 다음 홀 ▶";
+    if (isLiveViewerMode) {
+      saveNextBtn.textContent = (h >= 18) ? "📋 전체 카드 보기" : "다음 홀 ▶";
+    } else {
+      saveNextBtn.textContent = (h >= 18) ? "💾 저장 · 카드 보기" : "💾 저장 · 다음 홀 ▶";
+    }
   }
 
   renderMiniScorecard(holeChanged);
@@ -689,6 +733,7 @@ function renderHole(holeNum, scrollMiniSc) {
 }
 
 function setScore(pIdx, scoreVal) {
+  if (isLiveViewerMode) return;
   if (!roundState || !roundState.players[pIdx]) return;
   var curVal = normalizeScoreVal(roundState.players[pIdx].scores[currentHole - 1]);
   // Tap same button again to clear
@@ -699,6 +744,10 @@ function setScore(pIdx, scoreVal) {
 
 function goToHole(holeNum) {
   if (holeNum === currentHole) return;
+  if (isLiveViewerMode) {
+    renderHole(holeNum, true);
+    return;
+  }
   var missingList = [];
   if (holeNum > currentHole) {
     var checkUpTo = (holeNum === currentHole + 1 && !isHoleFilled(currentHole)) ? (currentHole - 1) : (holeNum - 1);
@@ -715,6 +764,14 @@ function prevHole() {
 }
 
 function saveAndNextHole() {
+  if (isLiveViewerMode) {
+    if (currentHole < 18) {
+      renderHole(currentHole + 1, true);
+    } else {
+      openScorecardModal(miniBoardMode === "bet" ? "bet" : "score");
+    }
+    return;
+  }
   saveActiveRoundToStorage();
   if (currentHole < 18) {
     var savedHole = currentHole;
@@ -859,7 +916,11 @@ function openHoleBetFromMemo(holeNum) {
   if (h !== currentHole) {
     renderHole(h, true);
   }
-  openBetKeypadModal(0);
+  if (isLiveViewerMode) {
+    openScorecardModal("bet");
+  } else {
+    openBetKeypadModal(0);
+  }
 }
 
 /* ============================================================================
@@ -884,6 +945,7 @@ function toggleSetupPlayerTeam(idx, team) {
 }
 
 function openRoundSetupModal(focusPlayerIdx) {
+  if (isLiveViewerMode) return;
   if (!roundState) return;
   ensurePlayerArrays(roundState);
   for (var i = 0; i < 4; i++) {
@@ -1040,6 +1102,7 @@ function onBetHoleMemoInput(val) {
 }
 
 function openBetKeypadModal(startIdx) {
+  if (isLiveViewerMode) return;
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   ensurePlayerArrays(roundState);
   ensureNotesArray(roundState);
@@ -1934,6 +1997,522 @@ function shareScorecardImage() {
 }
 
 /* ============================================================================
+ * Real-Time Firebase Room Sharing (Host Sync & Teammate View-Only Mode)
+ * ============================================================================ */
+function generateRandomCode(len, alphabet) {
+  var out = "";
+  try {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var arr = new Uint8Array(len);
+      window.crypto.getRandomValues(arr);
+      for (var i = 0; i < len; i++) {
+        out += alphabet.charAt(arr[i] % alphabet.length);
+      }
+      return out;
+    }
+  } catch (e) {}
+  for (var j = 0; j < len; j++) {
+    out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+  }
+  return out;
+}
+
+function getLiveShareUrl(roomId) {
+  var cleanPath = window.location.origin + window.location.pathname;
+  return cleanPath + "?room=" + encodeURIComponent(roomId);
+}
+
+function parseRoomIdFromUrl() {
+  try {
+    var params = new URLSearchParams(window.location.search || "");
+    var raw = String(params.get("room") || "").trim().toUpperCase();
+    return /^[A-Z0-9]{4,12}$/.test(raw) ? raw : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function formatClockTime(d, withSeconds) {
+  var dt = d || new Date();
+  var hh = ("0" + dt.getHours()).slice(-2);
+  var mm = ("0" + dt.getMinutes()).slice(-2);
+  if (!withSeconds) return hh + ":" + mm;
+  var ss = ("0" + dt.getSeconds()).slice(-2);
+  return hh + ":" + mm + ":" + ss;
+}
+
+function updateLiveShareButtonUi() {
+  var btn = document.getElementById("liveShareBtn");
+  var iconEl = document.getElementById("liveShareBtnIcon");
+  var txtEl = document.getElementById("liveShareBtnText");
+  var isLive = !!(roundState && roundState.liveRoomId && roundState.liveHostKey && !isLiveViewerMode);
+  if (btn) btn.classList.toggle("is-live", isLive);
+  if (iconEl) iconEl.textContent = isLive ? "🟢" : "🔗";
+  if (txtEl) txtEl.textContent = isLive ? "공유중" : "공유";
+}
+
+function buildLiveRoomPayload() {
+  ensurePlayerArrays(roundState);
+  ensureNotesArray(roundState);
+  var cleanPlayers = roundState.players.map(function (p) {
+    var scores = [];
+    var bets = [];
+    for (var i = 0; i < 18; i++) {
+      scores.push(normalizeScoreVal(p.scores[i]));
+      bets.push(normalizeBetVal(p.bets[i]));
+    }
+    return {
+      name: String(p.name || "").slice(0, 16) || "A",
+      team: (p.team === "red" || p.team === "blue") ? p.team : "",
+      scores: scores,
+      bets: bets
+    };
+  });
+  var cleanNotes = [];
+  for (var n = 0; n < 18; n++) {
+    cleanNotes.push(String(roundState.notes[n] || "").slice(0, 80));
+  }
+  return {
+    hostKey: roundState.liveHostKey,
+    dateStr: roundState.dateStr || getTodayDateStr(),
+    courseKey: roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY,
+    courseName: roundState.courseName || "Golf Round",
+    city: roundState.city || "",
+    teeKey: roundState.teeKey || "white",
+    hostHole: currentHole,
+    players: cleanPlayers,
+    notes: cleanNotes,
+    updatedAt: Date.now()
+  };
+}
+
+function pushLiveRoomNow(onDone) {
+  if (isLiveViewerMode || !roundState || !roundState.liveRoomId || !roundState.liveHostKey) {
+    if (typeof onDone === "function") onDone(false, "not_live");
+    return;
+  }
+  if (livePushTimer) {
+    clearTimeout(livePushTimer);
+    livePushTimer = null;
+  }
+  var url = FIREBASE_RTDB_URL + "/rooms/" + encodeURIComponent(roundState.liveRoomId) + ".json";
+  var payload = buildLiveRoomPayload();
+  var syncEl = document.getElementById("lsSyncStatus");
+  if (syncEl) syncEl.textContent = "동기화 중...";
+
+  fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      if (syncEl) syncEl.textContent = "방금 동기화됨 (" + formatClockTime(new Date(), true) + ")";
+      if (typeof onDone === "function") onDone(true, "");
+    })
+    .catch(function (err) {
+      if (syncEl) syncEl.textContent = "동기화 재시도 대기 중";
+      if (typeof onDone === "function") onDone(false, err && err.message ? err.message : "network");
+    });
+}
+
+function scheduleLiveRoomPush(immediate) {
+  if (isLiveViewerMode || !roundState || !roundState.liveRoomId || !roundState.liveHostKey) return;
+  if (livePushTimer) {
+    clearTimeout(livePushTimer);
+    livePushTimer = null;
+  }
+  if (immediate) {
+    pushLiveRoomNow();
+    return;
+  }
+  livePushTimer = setTimeout(function () {
+    livePushTimer = null;
+    pushLiveRoomNow();
+  }, 350);
+}
+
+function renderLiveShareModal() {
+  var startBox = document.getElementById("lsStartBox");
+  var activeBox = document.getElementById("lsActiveBox");
+  var urlInput = document.getElementById("lsShareUrlInput");
+  var isLive = !!(roundState && roundState.liveRoomId && roundState.liveHostKey);
+  if (startBox) startBox.style.display = isLive ? "none" : "block";
+  if (activeBox) activeBox.style.display = isLive ? "block" : "none";
+  if (urlInput && isLive) {
+    urlInput.value = getLiveShareUrl(roundState.liveRoomId);
+  }
+}
+
+function openLiveShareModal() {
+  if (isLiveViewerMode) return;
+  renderLiveShareModal();
+  var modal = document.getElementById("liveShareModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeLiveShareModal() {
+  var modal = document.getElementById("liveShareModal");
+  if (modal) modal.style.display = "none";
+}
+
+function startLiveRoomShare() {
+  if (isLiveViewerMode || !roundState) return;
+  var startBtn = document.getElementById("lsStartBtn");
+  if (startBtn) {
+    startBtn.disabled = true;
+    startBtn.textContent = "연결 중...";
+  }
+  var createdNew = false;
+  if (!roundState.liveRoomId || !roundState.liveHostKey) {
+    roundState.liveRoomId = generateRandomCode(6, "ABCDEFGHJKMNPQRSTUVWXYZ23456789");
+    roundState.liveHostKey = generateRandomCode(16, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+    createdNew = true;
+  }
+  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+
+  pushLiveRoomNow(function (ok, errMsg) {
+    if (startBtn) {
+      startBtn.disabled = false;
+      startBtn.textContent = "🚀 공유 시작 · 링크 보내기";
+    }
+    if (!ok) {
+      if (createdNew) {
+        roundState.liveRoomId = "";
+        roundState.liveHostKey = "";
+        try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+      }
+      updateLiveShareButtonUi();
+      showToast("⚠️ 공유 서버 연결에 실패했습니다 (" + (errMsg || "네트워크 확인") + ")", 3200);
+      return;
+    }
+    updateLiveShareButtonUi();
+    renderLiveShareModal();
+    showToast("🟢 실시간 공유가 시작되었습니다!", 2000);
+    shareLiveRoomLink();
+  });
+}
+
+function shareLiveRoomLink() {
+  if (!roundState || !roundState.liveRoomId) return;
+  var url = getLiveShareUrl(roundState.liveRoomId);
+  if (navigator.share) {
+    navigator.share({
+      title: (roundState.courseName || "Golf Round") + " 실시간 스코어",
+      text: "⛳ 실시간 스코어 · 내기 · Range Finder 보기",
+      url: url
+    }).catch(function (err) {
+      if (err && err.name !== "AbortError") {
+        copyLiveRoomLink();
+      }
+    });
+  } else {
+    copyLiveRoomLink();
+  }
+}
+
+function copyLiveRoomLink() {
+  if (!roundState || !roundState.liveRoomId) return;
+  var url = getLiveShareUrl(roundState.liveRoomId);
+  var done = function () {
+    showToast("📋 공유 링크를 복사했습니다! 카톡에 붙여넣어 보내세요.", 2800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(function () {
+      fallbackCopyText(url, done);
+    });
+  } else {
+    fallbackCopyText(url, done);
+  }
+}
+
+function fallbackCopyText(text, onDone) {
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (typeof onDone === "function") onDone();
+  } catch (e) {
+    showToast("링크를 길게 눌러 복사해 주세요.", 2400);
+  }
+}
+
+function stopLiveRoomShare() {
+  if (!roundState || !roundState.liveRoomId) return;
+  if (!confirm("실시간 공유를 종료할까요?\n(팀원 화면에 더 이상 새 점수가 업데이트되지 않습니다.)")) {
+    return;
+  }
+  if (livePushTimer) {
+    clearTimeout(livePushTimer);
+    livePushTimer = null;
+  }
+  roundState.liveRoomId = "";
+  roundState.liveHostKey = "";
+  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+  updateLiveShareButtonUi();
+  closeLiveShareModal();
+  showToast("⏹ 실시간 공유를 종료했습니다.", 2200);
+}
+
+function normalizeFixed18(arrOrObj, mapper) {
+  var out = [];
+  for (var i = 0; i < 18; i++) {
+    var raw = "";
+    if (Array.isArray(arrOrObj)) {
+      raw = (i < arrOrObj.length) ? arrOrObj[i] : "";
+    } else if (arrOrObj && typeof arrOrObj === "object" && Object.prototype.hasOwnProperty.call(arrOrObj, String(i))) {
+      raw = arrOrObj[String(i)];
+    }
+    out.push(mapper(raw));
+  }
+  return out;
+}
+
+function applyLiveViewerUiChrome(active) {
+  var appBox = document.querySelector(".app-container");
+  if (appBox) appBox.classList.toggle("is-live-viewer", !!active);
+  var liveShareBtn = document.getElementById("liveShareBtn");
+  var setupBtn = document.getElementById("setupPlayersBtn");
+  var courseBtn = document.getElementById("topCourseBtn");
+  var betBtn = document.getElementById("holeBetBtn");
+  var exitBtn = document.getElementById("exitViewerBtn");
+  var banner = document.getElementById("liveViewerBanner");
+  if (liveShareBtn) liveShareBtn.style.display = active ? "none" : "";
+  if (setupBtn) setupBtn.style.display = active ? "none" : "";
+  if (courseBtn) courseBtn.style.display = active ? "none" : "";
+  if (betBtn) betBtn.style.display = active ? "none" : "";
+  if (exitBtn) exitBtn.style.display = active ? "" : "none";
+  if (banner) banner.style.display = active ? "flex" : "none";
+}
+
+function setLiveViewerStatus(text, isWarning) {
+  var el = document.getElementById("liveViewerStatusText");
+  if (el) el.textContent = text;
+  var dot = document.getElementById("liveViewerDot");
+  if (dot) {
+    dot.style.background = isWarning ? "#f59f00" : "#16a34a";
+    dot.style.animation = isWarning ? "none" : "";
+  }
+}
+
+function applyRemoteRoomData(data) {
+  if (!isLiveViewerMode) return;
+  if (!data || typeof data !== "object") {
+    setLiveViewerStatus("종료되었거나 없는 링크입니다", true);
+    return;
+  }
+
+  var rawPlayers = Array.isArray(data.players)
+    ? data.players
+    : (data.players && typeof data.players === "object" ? Object.keys(data.players).sort().map(function (k) { return data.players[k]; }) : []);
+
+  var players = rawPlayers.filter(Boolean).slice(0, 4).map(function (p, idx) {
+    return {
+      name: String(p.name || ["A", "B", "C", "D"][idx] || "A"),
+      team: (p.team === "red" || p.team === "blue") ? p.team : "",
+      scores: normalizeFixed18(p.scores, normalizeScoreVal),
+      bets: normalizeFixed18(p.bets, normalizeBetVal)
+    };
+  });
+  if (players.length === 0) {
+    players = [{ name: "A", team: "", scores: new Array(18).fill(""), bets: new Array(18).fill("") }];
+  }
+
+  var notes = normalizeFixed18(data.notes, function (v) {
+    return (v === null || v === undefined) ? "" : String(v);
+  });
+
+  var targetCourseKey = String(data.courseKey || DEFAULT_FALLBACK_COURSE_KEY);
+  var prevTee = (roundState && roundState.teeKey) ? roundState.teeKey : "white";
+  var keepLocalTee = liveViewerLocalTeeSet && prevTee;
+
+  roundState = {
+    roundId: liveViewerRoomId,
+    courseKey: targetCourseKey,
+    courseName: String(data.courseName || "Golf Round"),
+    city: String(data.city || ""),
+    dateStr: String(data.dateStr || getTodayDateStr()),
+    teeKey: keepLocalTee ? prevTee : String(data.teeKey || "white"),
+    currentHole: currentHole,
+    players: players,
+    notes: notes
+  };
+
+  if (!liveViewerHasLoadedOnce) {
+    var hostH = Math.max(1, Math.min(18, Number(data.hostHole) || 1));
+    currentHole = hostH;
+    liveViewerHasLoadedOnce = true;
+  }
+
+  if (SELECTED_COURSE_KEY !== targetCourseKey) {
+    selectCourse(targetCourseKey, false);
+  } else {
+    updateTopCourseHeader();
+    renderHole(currentHole, false);
+    var scModal = document.getElementById("scorecardModal");
+    if (scModal && scModal.style.display === "flex") {
+      renderScorecardModalBody();
+    }
+  }
+
+  var isYesterday = (data.dateStr && String(data.dateStr) !== getTodayDateStr());
+  if (isYesterday) {
+    setLiveViewerStatus("이전 날짜(" + data.dateStr + ") 기록", true);
+  } else {
+    setLiveViewerStatus("방금 갱신 (" + formatClockTime(new Date(), false) + ")", false);
+  }
+}
+
+function fetchLiveRoomOnce() {
+  if (!isLiveViewerMode || !liveViewerRoomId) return;
+  var url = FIREBASE_RTDB_URL + "/rooms/" + encodeURIComponent(liveViewerRoomId) + ".json";
+  fetch(url, { cache: "no-store" })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.json();
+    })
+    .then(function (data) {
+      applyRemoteRoomData(data);
+    })
+    .catch(function () {
+      setLiveViewerStatus("연결 확인 중...", true);
+    });
+}
+
+function startFallbackPolling() {
+  if (livePollTimer) return;
+  livePollTimer = setInterval(function () {
+    if (isLiveViewerMode && document.visibilityState === "visible") {
+      fetchLiveRoomOnce();
+    }
+  }, 12000);
+}
+
+function stopFallbackPolling() {
+  if (livePollTimer) {
+    clearInterval(livePollTimer);
+    livePollTimer = null;
+  }
+}
+
+function connectLiveEventSource() {
+  if (!isLiveViewerMode || !liveViewerRoomId) return;
+  if (typeof EventSource === "undefined") {
+    startFallbackPolling();
+    return;
+  }
+  if (liveEventSource) {
+    try { liveEventSource.close(); } catch (e) {}
+    liveEventSource = null;
+  }
+  var url = FIREBASE_RTDB_URL + "/rooms/" + encodeURIComponent(liveViewerRoomId) + ".json";
+  try {
+    var es = new EventSource(url);
+    liveEventSource = es;
+
+    es.onopen = function () {
+      liveReconnectDelay = 3000;
+      stopFallbackPolling();
+    };
+
+    es.addEventListener("put", function (ev) {
+      if (!isLiveViewerMode) return;
+      try {
+        var msg = JSON.parse(ev.data);
+        if (msg && msg.path === "/") {
+          applyRemoteRoomData(msg.data);
+        } else {
+          fetchLiveRoomOnce();
+        }
+      } catch (e) {
+        fetchLiveRoomOnce();
+      }
+    });
+
+    es.addEventListener("patch", function () {
+      if (!isLiveViewerMode) return;
+      fetchLiveRoomOnce();
+    });
+
+    es.onerror = function () {
+      try { es.close(); } catch (e) {}
+      if (liveEventSource === es) liveEventSource = null;
+      if (!isLiveViewerMode) return;
+      startFallbackPolling();
+      if (liveReconnectTimer) clearTimeout(liveReconnectTimer);
+      var delay = liveReconnectDelay;
+      liveReconnectDelay = Math.min(10000, Math.round(liveReconnectDelay * 1.6));
+      liveReconnectTimer = setTimeout(function () {
+        liveReconnectTimer = null;
+        if (isLiveViewerMode && document.visibilityState === "visible") {
+          connectLiveEventSource();
+        }
+      }, delay);
+    };
+  } catch (e) {
+    startFallbackPolling();
+  }
+}
+
+function disconnectLiveViewer() {
+  stopFallbackPolling();
+  if (liveReconnectTimer) {
+    clearTimeout(liveReconnectTimer);
+    liveReconnectTimer = null;
+  }
+  if (liveEventSource) {
+    try { liveEventSource.close(); } catch (e) {}
+    liveEventSource = null;
+  }
+}
+
+function refreshLiveViewerNow() {
+  if (!isLiveViewerMode) return;
+  setLiveViewerStatus("새로고침 중...", false);
+  fetchLiveRoomOnce();
+  if (!liveEventSource || liveEventSource.readyState === 2) {
+    connectLiveEventSource();
+  }
+  showToast("🔄 최신 점수를 불러왔습니다.", 1400);
+}
+
+function enterLiveViewerMode(roomId) {
+  isLiveViewerMode = true;
+  liveViewerRoomId = roomId;
+  liveViewerHasLoadedOnce = false;
+  liveViewerLocalTeeSet = false;
+  applyLiveViewerUiChrome(true);
+  setLiveViewerStatus("연결 중...", false);
+  roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
+  currentHole = 1;
+  selectCourse(DEFAULT_FALLBACK_COURSE_KEY, false);
+  fetchLiveRoomOnce();
+  connectLiveEventSource();
+}
+
+function exitLiveViewerMode() {
+  disconnectLiveViewer();
+  isLiveViewerMode = false;
+  liveViewerRoomId = "";
+  liveViewerHasLoadedOnce = false;
+  liveViewerLocalTeeSet = false;
+  try {
+    window.history.replaceState({}, "", window.location.pathname);
+  } catch (e) {}
+  applyLiveViewerUiChrome(false);
+  var saved = loadActiveRoundFromStorage();
+  bootNormalRound(saved);
+  updateLiveShareButtonUi();
+  showToast("⛳ 내 라운드 모드로 전환했습니다.", 1800);
+}
+
+/* ============================================================================
  * App Boot Initialization
  * ============================================================================ */
 function isRoundFromAnotherDay(rs) {
@@ -1942,6 +2521,10 @@ function isRoundFromAnotherDay(rs) {
 }
 
 function resetToFreshDayRound(showNotice) {
+  if (livePushTimer) {
+    clearTimeout(livePushTimer);
+    livePushTimer = null;
+  }
   try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) {}
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
   if (typeof closeNewRoundConfirmModal === "function") closeNewRoundConfirmModal();
@@ -1949,6 +2532,7 @@ function resetToFreshDayRound(showNotice) {
   if (typeof closeScorecardModal === "function") closeScorecardModal();
   if (typeof closeDrawTubeModal === "function") closeDrawTubeModal();
   if (typeof closeCoursePickerModal === "function") closeCoursePickerModal();
+  if (typeof closeLiveShareModal === "function") closeLiveShareModal();
   miniBoardMode = "score";
   var scoreBtn = document.getElementById("miniModeScoreBtn");
   var betBtn = document.getElementById("miniModeBetBtn");
@@ -1958,6 +2542,7 @@ function resetToFreshDayRound(showNotice) {
   roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
   currentHole = 1;
   saveActiveRoundToStorage();
+  updateLiveShareButtonUi();
   selectCourse(roundState.courseKey, false);
   detectNearestCourseByGps(false);
   if (showNotice) {
@@ -1966,7 +2551,7 @@ function resetToFreshDayRound(showNotice) {
 }
 
 function checkAndResetIfNewDay() {
-  if (!roundState) return false;
+  if (isLiveViewerMode || !roundState) return false;
   if (isRoundFromAnotherDay(roundState)) {
     resetToFreshDayRound(true);
     return true;
@@ -1974,8 +2559,7 @@ function checkAndResetIfNewDay() {
   return false;
 }
 
-function initRoundApp() {
-  var saved = loadActiveRoundFromStorage();
+function bootNormalRound(saved) {
   if (saved && !isRoundFromAnotherDay(saved)) {
     roundState = saved;
     currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
@@ -1994,8 +2578,29 @@ function initRoundApp() {
   } else {
     resetToFreshDayRound(!!saved);
   }
+  updateLiveShareButtonUi();
+}
+
+function initRoundApp() {
+  var urlRoomId = parseRoomIdFromUrl();
+  var saved = loadActiveRoundFromStorage();
+  var isOwnHostRoom = !!(urlRoomId && saved && !isRoundFromAnotherDay(saved) && saved.liveRoomId === urlRoomId && saved.liveHostKey);
+
+  if (urlRoomId && !isOwnHostRoom) {
+    enterLiveViewerMode(urlRoomId);
+  } else {
+    applyLiveViewerUiChrome(false);
+    bootNormalRound(saved);
+  }
   window.addEventListener("pageshow", function () {
-    checkAndResetIfNewDay();
+    if (isLiveViewerMode) {
+      fetchLiveRoomOnce();
+      if (!liveEventSource || liveEventSource.readyState === 2) {
+        connectLiveEventSource();
+      }
+    } else {
+      checkAndResetIfNewDay();
+    }
   });
   initPwaInstallSupport();
 }
@@ -2128,11 +2733,20 @@ function initPwaInstallSupport() {
   setTimeout(checkForAppUpdate, 1500);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
-      checkAndResetIfNewDay();
+      if (isLiveViewerMode) {
+        fetchLiveRoomOnce();
+        if (!liveEventSource || liveEventSource.readyState === 2) {
+          connectLiveEventSource();
+        }
+      } else {
+        checkAndResetIfNewDay();
+      }
       checkForAppUpdate();
       if (swReg && typeof swReg.update === "function") {
         swReg.update().catch(function () {});
       }
+    } else if (!isLiveViewerMode && livePushTimer) {
+      pushLiveRoomNow();
     }
   });
 

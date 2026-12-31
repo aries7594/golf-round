@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261230q">
+  <meta name="app-version" content="20261230r">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261230q">
+  <link rel="manifest" href="manifest.json?v=20261230r">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261230q">
-  <link rel="stylesheet" href="css/round.css?v=20261230q">
+  <link rel="stylesheet" href="css/app.css?v=20261230r">
+  <link rel="stylesheet" href="css/round.css?v=20261230r">
 </head>
 
 <body>
@@ -42,14 +42,31 @@
           onclick="handlePwaInstallClick()" title="휴대폰에 앱으로 설치">
           <span>📲</span><span class="rta-lbl" id="pwaInstallBtnText">설치</span>
         </button>
-        <button type="button" class="round-top-action-btn" onclick="openRoundSetupModal()" title="플레이어 이름 및 팀 등록">
+        <button type="button" class="round-top-action-btn live-share-top-btn" id="liveShareBtn"
+          onclick="openLiveShareModal()" title="팀원에게 실시간 스코어 링크 공유">
+          <span id="liveShareBtnIcon">🔗</span><span class="rta-lbl" id="liveShareBtnText">공유</span>
+        </button>
+        <button type="button" class="round-top-action-btn" id="setupPlayersBtn" onclick="openRoundSetupModal()" title="플레이어 이름 및 팀 등록">
           <span>👥</span><span class="rta-lbl">이름/팀 등록</span>
+        </button>
+        <button type="button" class="round-top-action-btn exit-viewer-top-btn" id="exitViewerBtn" style="display:none;"
+          onclick="exitLiveViewerMode()" title="보기 모드 종료 후 내 라운드로 돌아가기">
+          <span>🚪</span><span class="rta-lbl">내 라운드</span>
         </button>
       </div>
     </div>
 
     <!-- Main Scorecard Area (directly visible on open) -->
     <div id="contentArea" style="display:flex; flex: 1 1 auto; flex-direction:column; min-height:0;">
+      <!-- Live Viewer Status Banner (visible only in ?room= view-only mode) -->
+      <div class="live-viewer-banner" id="liveViewerBanner" style="display:none;">
+        <div class="lvb-left">
+          <span class="lvb-dot" id="liveViewerDot"></span>
+          <span class="lvb-title">실시간 보기</span>
+          <span class="lvb-sub" id="liveViewerStatusText">연결 중...</span>
+        </div>
+        <button type="button" class="lvb-refresh-btn" onclick="refreshLiveViewerNow()" title="최신 점수 새로고침">🔄</button>
+      </div>
       <!-- Row: Left = Course Map & Green Slope / Right = Course Selector (GPS Auto) -->
       <div class="holemap-promo-row round-split-row">
         <button type="button" class="holemap-btn round-hm-compact-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
@@ -246,6 +263,39 @@
       <div class="gg-btns">
         <button type="button" class="gg-btn-sub" onclick="closeNewRoundConfirmModal()">취소</button>
         <button type="button" class="nr-btn-danger" onclick="confirmAndExecuteNewRound()">계속 진행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Room Share Modal (Host Only) -->
+  <div id="liveShareModal" class="mode-modal-backdrop" style="z-index:10580;"
+    onclick="if(event.target===this) closeLiveShareModal()">
+    <div class="gg-card ls-modal-card">
+      <div class="gg-title ls-title">🔗 팀원 실시간 공유</div>
+      <div id="lsStartBox">
+        <div class="gg-box gg-box-main ls-desc">
+          카톡으로 링크를 보내면 팀원들이 <b>점수 · 내기 · 메모</b>를 실시간으로 함께 볼 수 있습니다.<br>
+          <span style="color:#495057;">• 입력은 방장만 가능 (팀원은 보기 전용)<br>• 팀원도 <b>Range Finder(GPS)</b>는 자유롭게 사용 가능</span>
+        </div>
+        <div class="gg-btns">
+          <button type="button" class="gg-btn-sub" onclick="closeLiveShareModal()">닫기</button>
+          <button type="button" class="gg-btn-main ls-start-btn" id="lsStartBtn" onclick="startLiveRoomShare()">🚀 공유 시작 · 링크 보내기</button>
+        </div>
+      </div>
+      <div id="lsActiveBox" style="display:none;">
+        <div class="ls-live-status-row">
+          <span class="ls-live-pill"><span class="lvb-dot"></span>실시간 공유 중</span>
+          <span class="ls-sync-txt" id="lsSyncStatus">자동 동기화 켜짐</span>
+        </div>
+        <input type="text" id="lsShareUrlInput" class="ls-url-input" readonly onclick="this.select()">
+        <div class="ls-action-row">
+          <button type="button" class="ls-btn-kakao" onclick="shareLiveRoomLink()">📤 카톡 · 링크 공유</button>
+          <button type="button" class="ls-btn-copy" onclick="copyLiveRoomLink()">📋 복사</button>
+        </div>
+        <div class="ls-footer-row">
+          <button type="button" class="ls-btn-stop" onclick="stopLiveRoomShare()">⏹ 공유 종료</button>
+          <button type="button" class="gg-btn-sub" onclick="closeLiveShareModal()">닫기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -616,8 +666,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261230q"></script>
-  <script src="js/gps-map.js?v=20261230q"></script>
+  <script src="js/round-app.js?v=20261230r"></script>
+  <script src="js/gps-map.js?v=20261230r"></script>
 </body>
 
 </html>
