@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231ao">
+  <meta name="app-version" content="20261231ap">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231ao">
+  <link rel="manifest" href="manifest.json?v=20261231ap">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -23,10 +23,10 @@
       if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
         window.location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(window.location.href);
       }
-    } catch (e) {}
+    } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231ao">
-  <link rel="stylesheet" href="css/round.css?v=20261231ao">
+  <link rel="stylesheet" href="css/app.css?v=20261231ap">
+  <link rel="stylesheet" href="css/round.css?v=20261231ap">
 </head>
 
 <body>
@@ -46,7 +46,8 @@
           onclick="openLiveShareModal()" title="팀원에게 실시간 스코어 링크 공유">
           <span id="liveShareBtnIcon">🔗</span><span class="rta-lbl" id="liveShareBtnText">공유</span>
         </button>
-        <button type="button" class="round-top-action-btn" id="setupPlayersBtn" onclick="openRoundSetupModal()" title="코스 · 플레이어 · 게임 설정 수정">
+        <button type="button" class="round-top-action-btn" id="setupPlayersBtn" onclick="openRoundSetupModal()"
+          title="코스 · 플레이어 · 게임 설정 수정">
           <span>⚙️</span><span class="rta-lbl">경기수정</span>
         </button>
         <button type="button" class="round-top-action-btn exit-viewer-top-btn" id="exitViewerBtn" style="display:none;"
@@ -78,92 +79,120 @@
         <div class="rs-players-grid" id="rsPlayersGrid">
           <div class="rs-player-row">
             <span class="rs-player-num">1</span>
-            <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="입력" oninput="updateSkinsTotalPreview()">
-            <input type="text" id="rsPlayerHdcp_0" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디" title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(0)">
+            <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="입력"
+              oninput="updateSkinsTotalPreview()">
+            <input type="text" id="rsPlayerHdcp_0" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
+              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(0)">
             <div class="rs-team-toggle">
-              <button type="button" class="rs-team-btn red" id="rsTeamRed_0" onclick="toggleSetupPlayerTeam(0, 'red')">A팀</button>
-              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_0" onclick="toggleSetupPlayerTeam(0, 'blue')">B팀</button>
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_0"
+                onclick="toggleSetupPlayerTeam(0, 'red')">A팀</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_0"
+                onclick="toggleSetupPlayerTeam(0, 'blue')">B팀</button>
             </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">2</span>
-            <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="입력" oninput="updateSkinsTotalPreview()">
-            <input type="text" id="rsPlayerHdcp_1" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디" title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(1)">
+            <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="입력"
+              oninput="updateSkinsTotalPreview()">
+            <input type="text" id="rsPlayerHdcp_1" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
+              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(1)">
             <div class="rs-team-toggle">
-              <button type="button" class="rs-team-btn red" id="rsTeamRed_1" onclick="toggleSetupPlayerTeam(1, 'red')">A팀</button>
-              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_1" onclick="toggleSetupPlayerTeam(1, 'blue')">B팀</button>
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_1"
+                onclick="toggleSetupPlayerTeam(1, 'red')">A팀</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_1"
+                onclick="toggleSetupPlayerTeam(1, 'blue')">B팀</button>
             </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">3</span>
-            <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="입력" oninput="updateSkinsTotalPreview()">
-            <input type="text" id="rsPlayerHdcp_2" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디" title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(2)">
+            <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="입력"
+              oninput="updateSkinsTotalPreview()">
+            <input type="text" id="rsPlayerHdcp_2" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
+              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(2)">
             <div class="rs-team-toggle">
-              <button type="button" class="rs-team-btn red" id="rsTeamRed_2" onclick="toggleSetupPlayerTeam(2, 'red')">A팀</button>
-              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_2" onclick="toggleSetupPlayerTeam(2, 'blue')">B팀</button>
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_2"
+                onclick="toggleSetupPlayerTeam(2, 'red')">A팀</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_2"
+                onclick="toggleSetupPlayerTeam(2, 'blue')">B팀</button>
             </div>
           </div>
           <div class="rs-player-row">
             <span class="rs-player-num">4</span>
-            <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="입력" oninput="updateSkinsTotalPreview()">
-            <input type="text" id="rsPlayerHdcp_3" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디" title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(3)">
+            <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="입력"
+              oninput="updateSkinsTotalPreview()">
+            <input type="text" id="rsPlayerHdcp_3" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
+              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(3)">
             <div class="rs-team-toggle">
-              <button type="button" class="rs-team-btn red" id="rsTeamRed_3" onclick="toggleSetupPlayerTeam(3, 'red')">A팀</button>
-              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_3" onclick="toggleSetupPlayerTeam(3, 'blue')">B팀</button>
+              <button type="button" class="rs-team-btn red" id="rsTeamRed_3"
+                onclick="toggleSetupPlayerTeam(3, 'red')">A팀</button>
+              <button type="button" class="rs-team-btn blue" id="rsTeamBlue_3"
+                onclick="toggleSetupPlayerTeam(3, 'blue')">B팀</button>
             </div>
           </div>
         </div>
         <div class="rs-game-section">
           <div class="rs-section-title" style="margin-bottom:6px;">내기 게임 선택</div>
           <div class="rs-game-grid">
-            <button type="button" class="rs-game-btn active" id="rsGameBtn_none" onclick="selectSetupGameMode('none')">없음</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_skins" onclick="selectSetupGameMode('skins')">🏆 스킨스</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_team" onclick="selectSetupGameMode('team')">👥 팀전</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_manual" onclick="selectSetupGameMode('manual')">✏️ 직접입력</button>
+            <button type="button" class="rs-game-btn active" id="rsGameBtn_none"
+              onclick="selectSetupGameMode('none')">없음</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_skins" onclick="selectSetupGameMode('skins')">🏆
+              스킨스</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_team" onclick="selectSetupGameMode('team')">👥
+              팀전</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_manual" onclick="selectSetupGameMode('manual')">✏️
+              직접입력</button>
           </div>
           <div class="rs-skins-opts" id="rsSkinsOptsBox" style="display:none;">
-            <div class="rs-skins-intro">경기 중 스코어 입력하면 내기 금액이 자동 계산됩니다</div>
+            <div class="rs-skins-intro">경기 중 스코어 입력하면 내기 금액이 자동 계산됩니다(수정가능)</div>
             <div class="rs-skins-row">
               <span class="rs-skins-lbl">홀당 상금</span>
               <div class="rs-skins-pair-wrap">
-                <input type="text" id="rsSkinsUnitInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="10" onclick="openSkinsKeypadModal(0)">
+                <input type="text" id="rsSkinsUnitInput" class="rs-skins-unit-input" readonly inputmode="none"
+                  placeholder="상금" value="10" onclick="openSkinsKeypadModal(0)">
                 <span class="rs-skins-sep">불</span>
               </div>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">🎯 니어 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
-                <input type="text" id="rsNearBonusInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="0" onclick="openSkinsKeypadModal(1)">
+                <input type="text" id="rsNearBonusInput" class="rs-skins-unit-input" readonly inputmode="none"
+                  placeholder="상금" value="0" onclick="openSkinsKeypadModal(1)">
                 <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
-                <input type="text" id="rsNearCountInput" class="rs-skins-count-input" readonly inputmode="none" value="1" onclick="openSkinsKeypadModal(2)">
+                <input type="text" id="rsNearCountInput" class="rs-skins-count-input" readonly inputmode="none"
+                  value="1" onclick="openSkinsKeypadModal(2)">
                 <span class="rs-skins-sep">개</span>
               </div>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">🚀 롱기 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
-                <input type="text" id="rsLongBonusInput" class="rs-skins-unit-input" readonly inputmode="none" placeholder="상금" value="0" onclick="openSkinsKeypadModal(3)">
+                <input type="text" id="rsLongBonusInput" class="rs-skins-unit-input" readonly inputmode="none"
+                  placeholder="상금" value="0" onclick="openSkinsKeypadModal(3)">
                 <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
-                <input type="text" id="rsLongCountInput" class="rs-skins-count-input" readonly inputmode="none" value="1" onclick="openSkinsKeypadModal(4)">
+                <input type="text" id="rsLongCountInput" class="rs-skins-count-input" readonly inputmode="none"
+                  value="1" onclick="openSkinsKeypadModal(4)">
                 <span class="rs-skins-sep">개</span>
               </div>
             </div>
             <div class="rs-skins-total-box" id="rsSkinsTotalBox">
               <div class="rs-skins-total-top">
-                <span class="rs-skins-total-lbl">💰 총 상금 <strong class="rs-skins-total-val" id="rsSkinsTotalVal">180불</strong></span>
+                <span class="rs-skins-total-lbl">💰 총 상금 <strong class="rs-skins-total-val"
+                    id="rsSkinsTotalVal">180불</strong></span>
                 <span class="rs-skins-per-player" id="rsSkinsPerPlayerVal">1인 45불 (4명)</span>
               </div>
               <div class="rs-skins-total-formula" id="rsSkinsTotalFormula">18홀(180불) + 니어(0불×1) + 롱기(0불×1)</div>
             </div>
             <div class="rs-skins-row" style="margin-top:8px;">
               <span class="rs-skins-lbl">동타 시 다음 홀 이월</span>
-              <button type="button" class="rs-carry-toggle active" id="rsSkinsCarryBtn" onclick="toggleSetupSkinsCarry()">이월 ON</button>
+              <button type="button" class="rs-carry-toggle active" id="rsSkinsCarryBtn"
+                onclick="toggleSetupSkinsCarry()">이월 ON</button>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">선수별 핸디 적용</span>
-              <button type="button" class="rs-carry-toggle active" id="rsSkinsHdcpBtn" onclick="toggleSetupSkinsHdcp()">핸디 ON</button>
+              <button type="button" class="rs-carry-toggle active" id="rsSkinsHdcpBtn"
+                onclick="toggleSetupSkinsHdcp()">핸디 ON</button>
             </div>
             <div class="rs-skins-hint">
               • 전원 점수 입력 시 단독 최저타가 홀 상금 획득 (나머지 차감 없음)<br>
@@ -172,43 +201,79 @@
             </div>
           </div>
           <div class="rs-team-opts" id="rsTeamOptsBox" style="display:none;">
-            <div class="rs-team-intro">스코어 입력 시 홀별 팀 승부가 자동 계산됩니다 (승 +1점 / 패 0점)</div>
+            <div class="rs-team-intro">스코어 입력 시 홀별 팀 승부가 자동 계산됩니다 (승 +1점 / 패 0점)(수정가능)</div>
             <div class="rs-team-opts-title">경기 방식 선택</div>
             <div class="rs-team-type-grid">
-              <button type="button" class="rs-team-type-btn active" id="rsTeamType_mul" onclick="selectSetupTeamType('mul')">곱하기</button>
-              <button type="button" class="rs-team-type-btn" id="rsTeamType_add" onclick="selectSetupTeamType('add')">더하기</button>
-              <button type="button" class="rs-team-type-btn" id="rsTeamType_fourball" onclick="selectSetupTeamType('fourball')">포볼</button>
-              <button type="button" class="rs-team-type-btn" id="rsTeamType_highlow" onclick="selectSetupTeamType('highlow')">하이-로우</button>
-              <button type="button" class="rs-team-type-btn" id="rsTeamType_draw" onclick="selectSetupTeamType('draw')">뽑기</button>
+              <button type="button" class="rs-team-type-btn active" id="rsTeamType_mul"
+                onclick="selectSetupTeamType('mul')">곱하기</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_add"
+                onclick="selectSetupTeamType('add')">더하기</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_fourball"
+                onclick="selectSetupTeamType('fourball')">포볼</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_highlow"
+                onclick="selectSetupTeamType('highlow')">하이-로우</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_draw"
+                onclick="selectSetupTeamType('draw')">뽑기</button>
             </div>
             <div class="rs-team-rule-desc" id="rsTeamRuleDesc">팀 타수 곱으로 홀별 승부</div>
             <div class="rs-team-joker-box" id="rsTeamJokerRow" style="display:none;">
               <div class="rs-skins-row" style="margin-bottom:7px;">
-                <span class="rs-team-joker-lbl rs-draw-tube-lbl"><svg class="draw-tube-icon" width="11" height="19" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#c2410c" stroke-width="1.2"/><rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#c2410c" stroke-width="1.2"/><path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.2"/><rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.34)"/><polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round"/><rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111"/><rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111"/></svg><span>뽑기 승부 방식</span></span>
+                <span class="rs-team-joker-lbl rs-draw-tube-lbl"><svg class="draw-tube-icon" width="11" height="19"
+                    viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#c2410c" stroke-width="1.2" />
+                    <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#c2410c"
+                      stroke-width="1.2" />
+                    <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#c2410c"
+                      stroke-width="1.2" />
+                    <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.34)" />
+                    <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2"
+                      stroke-linejoin="round" />
+                    <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111" />
+                    <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111" />
+                  </svg><span>뽑기 승부 방식</span></span>
                 <div class="rs-draw-calc-toggle">
-                  <button type="button" class="rs-joker-btn active" id="rsDrawCalc_add" onclick="selectSetupDrawCalc('add')">더하기</button>
-                  <button type="button" class="rs-joker-btn" id="rsDrawCalc_mul" onclick="selectSetupDrawCalc('mul')">곱하기</button>
+                  <button type="button" class="rs-joker-btn active" id="rsDrawCalc_add"
+                    onclick="selectSetupDrawCalc('add')">더하기</button>
+                  <button type="button" class="rs-joker-btn" id="rsDrawCalc_mul"
+                    onclick="selectSetupDrawCalc('mul')">곱하기</button>
                 </div>
               </div>
-              <div class="rs-team-joker-lbl rs-draw-tube-lbl" style="margin-bottom:5px;"><svg width="32" height="11" viewBox="0 0 136 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M12 2.5 H127 C131.5 2.5, 134 6.5, 134 12 C134 17.5, 131.5 21.5, 127 21.5 H12 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.2"/><path d="M16 4.8 H126 C128.5 4.8, 130 6.2, 130.5 8 H16 Z" fill="#ffb347" opacity="0.72"/><line x1="25" y1="3.4" x2="25" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/><line x1="30" y1="3.4" x2="30" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/><ellipse cx="11.5" cy="12" rx="9" ry="9.5" fill="#ff922b" stroke="#c2410c" stroke-width="1.3"/><ellipse cx="11.5" cy="12" rx="5.8" ry="6.2" fill="#1c1e21"/></svg><span>조커 점수 (검은색 뽑은 선수 매치 고정 적용)</span></div>
+              <div class="rs-team-joker-lbl rs-draw-tube-lbl" style="margin-bottom:5px;"><svg width="32" height="11"
+                  viewBox="0 0 136 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+                  style="flex-shrink:0;vertical-align:middle;">
+                  <path d="M12 2.5 H127 C131.5 2.5, 134 6.5, 134 12 C134 17.5, 131.5 21.5, 127 21.5 H12 Z"
+                    fill="#ff7b00" stroke="#c2410c" stroke-width="1.2" />
+                  <path d="M16 4.8 H126 C128.5 4.8, 130 6.2, 130.5 8 H16 Z" fill="#ffb347" opacity="0.72" />
+                  <line x1="25" y1="3.4" x2="25" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55" />
+                  <line x1="30" y1="3.4" x2="30" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55" />
+                  <ellipse cx="11.5" cy="12" rx="9" ry="9.5" fill="#ff922b" stroke="#c2410c" stroke-width="1.3" />
+                  <ellipse cx="11.5" cy="12" rx="5.8" ry="6.2" fill="#1c1e21" />
+                </svg><span>조커 점수 (검은색 뽑은 선수 매치 고정 적용)</span></div>
               <div class="rs-joker-btn-grid">
-                <button type="button" class="rs-joker-btn" id="rsJokerBtn_birdie" onclick="selectSetupJokerPreset('birdie')">버디</button>
-                <button type="button" class="rs-joker-btn" id="rsJokerBtn_par" onclick="selectSetupJokerPreset('par')">파</button>
-                <button type="button" class="rs-joker-btn active" id="rsJokerBtn_bogey" onclick="selectSetupJokerPreset('bogey')">보기</button>
-                <button type="button" class="rs-joker-btn" id="rsJokerBtn_double" onclick="selectSetupJokerPreset('double')">더블</button>
+                <button type="button" class="rs-joker-btn" id="rsJokerBtn_birdie"
+                  onclick="selectSetupJokerPreset('birdie')">버디</button>
+                <button type="button" class="rs-joker-btn" id="rsJokerBtn_par"
+                  onclick="selectSetupJokerPreset('par')">파</button>
+                <button type="button" class="rs-joker-btn active" id="rsJokerBtn_bogey"
+                  onclick="selectSetupJokerPreset('bogey')">보기</button>
+                <button type="button" class="rs-joker-btn" id="rsJokerBtn_double"
+                  onclick="selectSetupJokerPreset('double')">더블</button>
               </div>
             </div>
             <div class="rs-skins-row" style="margin-top:8px;">
               <span class="rs-team-joker-lbl">동타 시 다음 홀 이월</span>
-              <button type="button" class="rs-carry-toggle active" id="rsTeamCarryBtn" onclick="toggleSetupTeamCarry()">이월 ON</button>
+              <button type="button" class="rs-carry-toggle active" id="rsTeamCarryBtn"
+                onclick="toggleSetupTeamCarry()">이월 ON</button>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-team-joker-lbl">선수별 핸디 적용</span>
-              <button type="button" class="rs-carry-toggle active" id="rsTeamHdcpBtn" onclick="toggleSetupTeamHdcp()">핸디 ON</button>
+              <button type="button" class="rs-carry-toggle active" id="rsTeamHdcpBtn" onclick="toggleSetupTeamHdcp()">핸디
+                ON</button>
             </div>
           </div>
         </div>
-        <button type="button" class="landing-start-btn" id="landingStartBtn" onclick="applyPlayerNamesFromModal()">⛳ 경기 시작 ▶</button>
+        <button type="button" class="landing-start-btn" id="landingStartBtn" onclick="applyPlayerNamesFromModal()">⛳ 경기
+          시작 ▶</button>
         <div id="landingResetWrap" style="display:none;">
           <div class="rs-divider"></div>
           <button type="button" class="rs-new-round-btn" onclick="startNewRound()">🔄 점수 초기화</button>
@@ -229,7 +294,8 @@
       </div>
       <!-- Row: Left = Range Finder / Right = 뽑기통 -->
       <div class="holemap-promo-row round-split-row">
-        <button type="button" class="holemap-btn round-hm-compact-btn" id="topHoleMapBtn" onclick="openHoleMapModal('map')">
+        <button type="button" class="holemap-btn round-hm-compact-btn" id="topHoleMapBtn"
+          onclick="openHoleMapModal('map')">
           <svg class="golf-hole-svg" width="18" height="34" viewBox="0 0 36 68" fill="none"
             xmlns="http://www.w3.org/2000/svg">
             <path
@@ -277,23 +343,27 @@
         </button>
 
         <button type="button" class="draw-tube-btn" id="drawTubeBtn" onclick="openDrawTubeModal()" title="골프 뽑기통">
-          <svg class="draw-tube-icon" width="16" height="28" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <svg class="draw-tube-icon" width="16" height="28" viewBox="0 0 40 70" fill="none"
+            xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <linearGradient id="dtOrangeSmall" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#ffaa00"/>
-                <stop offset="28%" stop-color="#ff8c00"/>
-                <stop offset="72%" stop-color="#f76707"/>
-                <stop offset="100%" stop-color="#d9480f"/>
+                <stop offset="0%" stop-color="#ffaa00" />
+                <stop offset="28%" stop-color="#ff8c00" />
+                <stop offset="72%" stop-color="#f76707" />
+                <stop offset="100%" stop-color="#d9480f" />
               </linearGradient>
             </defs>
-            <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="url(#dtOrangeSmall)" stroke="#c2410c" stroke-width="0.9"/>
-            <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="url(#dtOrangeSmall)" stroke="#c2410c" stroke-width="0.9"/>
-            <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="url(#dtOrangeSmall)" stroke="#c2410c" stroke-width="0.9"/>
-            <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.34)"/>
-            <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
-            <polygon points="17.8,33.5 22.2,33.5 20,38" fill="#111111"/>
-            <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111"/>
-            <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111"/>
+            <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="url(#dtOrangeSmall)" stroke="#c2410c" stroke-width="0.9" />
+            <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="url(#dtOrangeSmall)" stroke="#c2410c"
+              stroke-width="0.9" />
+            <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="url(#dtOrangeSmall)" stroke="#c2410c"
+              stroke-width="0.9" />
+            <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.34)" />
+            <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2"
+              stroke-linejoin="round" />
+            <polygon points="17.8,33.5 22.2,33.5 20,38" fill="#111111" />
+            <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111" />
+            <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111" />
           </svg>
           <span>뽑기통</span>
         </button>
@@ -330,8 +400,10 @@
       <!-- Bottom Live Mini-Scorecard (2-tab Score / Bet switcher) -->
       <div class="mini-sc-wrap mode-score" id="miniScorecardWrap">
         <div class="mini-sc-mode-bar">
-          <button type="button" class="mini-sc-mode-btn active" id="miniModeScoreBtn" onclick="switchMiniBoardMode('score')">⛳ 스코어 보기</button>
-          <button type="button" class="mini-sc-mode-btn" id="miniModeBetBtn" onclick="switchMiniBoardMode('bet')">💰 내기 보기</button>
+          <button type="button" class="mini-sc-mode-btn active" id="miniModeScoreBtn"
+            onclick="switchMiniBoardMode('score')">⛳ 스코어 보기</button>
+          <button type="button" class="mini-sc-mode-btn" id="miniModeBetBtn" onclick="switchMiniBoardMode('bet')">💰 내기
+            보기</button>
         </div>
         <div class="mini-sc-scroll" id="miniScScroll"></div>
         <div class="mini-bet-memo-bar" id="miniBetMemoBar" style="display:none;"></div>
@@ -350,8 +422,8 @@
         <button type="button" class="cp-gps-btn" id="cpGpsBtn" onclick="detectNearestCourseByGps(true)">
           📍 GPS로 가장 가까운 골프장 찾기
         </button>
-        <input type="search" id="cpSearchInput" class="cp-search-input" placeholder="골프장 이름 또는 도시 검색 (예: Baylands, San Jose)..."
-          oninput="renderCoursePickerList()">
+        <input type="search" id="cpSearchInput" class="cp-search-input"
+          placeholder="골프장 이름 또는 도시 검색 (예: Baylands, San Jose)..." oninput="renderCoursePickerList()">
       </div>
       <div class="cp-status-bar" id="cpStatusBar"></div>
       <div class="cp-list" id="cpList"></div>
@@ -385,7 +457,8 @@
         </div>
         <div class="gg-btns">
           <button type="button" class="gg-btn-sub" onclick="closeLiveShareModal()">닫기</button>
-          <button type="button" class="gg-btn-main ls-start-btn" id="lsStartBtn" onclick="startLiveRoomShare()">🚀 공유 시작 · 링크 보내기</button>
+          <button type="button" class="gg-btn-main ls-start-btn" id="lsStartBtn" onclick="startLiveRoomShare()">🚀 공유 시작
+            · 링크 보내기</button>
         </div>
       </div>
       <div id="lsActiveBox" style="display:none;">
@@ -414,7 +487,8 @@
         <button type="button" class="sc-close-btn" onclick="closeScorecardModal()">✕ 닫기</button>
       </div>
       <div class="sc-tab-bar">
-        <button type="button" class="sc-tab-btn active" id="scTabScoreBtn" onclick="switchScorecardTab('score')">⛳ 스코어카드</button>
+        <button type="button" class="sc-tab-btn active" id="scTabScoreBtn" onclick="switchScorecardTab('score')">⛳
+          스코어카드</button>
         <button type="button" class="sc-tab-btn" id="scTabBetBtn" onclick="switchScorecardTab('bet')">💰 내기 기록표</button>
       </div>
       <div class="sc-course-meta" id="scorecardCourseMeta"></div>
@@ -423,7 +497,8 @@
         <button type="button" class="sc-export-btn sc-export-share" id="scShareBtn" onclick="shareScorecardImage()">
           📤 카톡 · 이미지 공유
         </button>
-        <button type="button" class="sc-export-btn sc-export-save" id="scDownloadBtn" onclick="downloadScorecardImage()">
+        <button type="button" class="sc-export-btn sc-export-save" id="scDownloadBtn"
+          onclick="downloadScorecardImage()">
           💾 이미지 저장 (PNG)
         </button>
       </div>
@@ -463,8 +538,8 @@
       <div class="bk-bonus-bar" id="bkBonusBar" style="display:none;"></div>
       <div class="bk-memo-wrap">
         <label class="bk-memo-lbl" for="bkHoleMemoInput" id="bkHoleMemoLbl">📝 1H 메모</label>
-        <input type="text" id="bkHoleMemoInput" class="bk-memo-input" maxlength="80"
-          placeholder="입력" oninput="onBetHoleMemoInput(this.value)">
+        <input type="text" id="bkHoleMemoInput" class="bk-memo-input" maxlength="80" placeholder="입력"
+          oninput="onBetHoleMemoInput(this.value)">
       </div>
       <div class="bk-footer">
         <button type="button" class="bk-btn-close" onclick="closeBetKeypadModal()">닫기</button>
@@ -498,7 +573,8 @@
         <button type="button" class="bk-key" onclick="pressHdcpKey('9')">9</button>
         <button type="button" class="bk-key bk-key-sub bk-quick-clear" onclick="pressHdcpKey('CLR')">지우기</button>
         <button type="button" class="bk-key" onclick="pressHdcpKey('0')">0</button>
-        <button type="button" class="bk-key bk-key-sub bk-quick-clear-all" onclick="clearAllHdcpDrafts()">모두 지우기</button>
+        <button type="button" class="bk-key bk-key-sub bk-quick-clear-all" onclick="clearAllHdcpDrafts()">모두
+          지우기</button>
       </div>
       <div class="bk-footer">
         <button type="button" class="bk-btn-close" onclick="closeHdcpKeypadModal()">닫기</button>
@@ -547,19 +623,23 @@
     <div class="dt-modal-card">
       <div class="dt-head">
         <div class="dt-title-wrap">
-          <svg width="16" height="26" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#9a3412" stroke-width="1"/>
-            <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#9a3412" stroke-width="1"/>
-            <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#9a3412" stroke-width="1"/>
-            <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.36)"/>
-            <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round"/>
-            <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111"/>
-            <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111"/>
+          <svg width="16" height="26" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#9a3412" stroke-width="1" />
+            <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#9a3412" stroke-width="1" />
+            <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#9a3412"
+              stroke-width="1" />
+            <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.36)" />
+            <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2"
+              stroke-linejoin="round" />
+            <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111" />
+            <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111" />
           </svg>
           <span class="dt-title">골프 뽑기통</span>
         </div>
         <div class="dt-head-actions">
-          <button type="button" class="dt-sound-btn" id="dtSoundBtn" onclick="toggleDrawTubeSound()" title="소리 켜기/끄기">🔊</button>
+          <button type="button" class="dt-sound-btn" id="dtSoundBtn" onclick="toggleDrawTubeSound()"
+            title="소리 켜기/끄기">🔊</button>
           <button type="button" class="sc-close-btn" onclick="closeDrawTubeModal()">✕ 닫기</button>
         </div>
       </div>
@@ -569,36 +649,41 @@
             xmlns="http://www.w3.org/2000/svg" onclick="runDrawTubeShake()" role="button" aria-label="뽑기통 흔들기">
             <defs>
               <linearGradient id="dtOrangeLarge" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#ffb703"/>
-                <stop offset="22%" stop-color="#ff922b"/>
-                <stop offset="68%" stop-color="#f76707"/>
-                <stop offset="100%" stop-color="#c2410c"/>
+                <stop offset="0%" stop-color="#ffb703" />
+                <stop offset="22%" stop-color="#ff922b" />
+                <stop offset="68%" stop-color="#f76707" />
+                <stop offset="100%" stop-color="#c2410c" />
               </linearGradient>
               <linearGradient id="dtCapGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffc048"/>
-                <stop offset="100%" stop-color="#f76707"/>
+                <stop offset="0%" stop-color="#ffc048" />
+                <stop offset="100%" stop-color="#f76707" />
               </linearGradient>
             </defs>
             <!-- Soft bottom shadow -->
-            <ellipse cx="34" cy="112" rx="20" ry="4" fill="rgba(0,0,0,0.14)"/>
+            <ellipse cx="34" cy="112" rx="20" ry="4" fill="rgba(0,0,0,0.14)" />
             <!-- Dome cap -->
-            <path d="M18 19 C18 7.5, 50 7.5, 50 19 Z" fill="url(#dtCapGrad)" stroke="#b45309" stroke-width="1.4"/>
-            <path d="M23 14 C25 10.5, 31 9.5, 34 9.5" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18 19 C18 7.5, 50 7.5, 50 19 Z" fill="url(#dtCapGrad)" stroke="#b45309" stroke-width="1.4" />
+            <path d="M23 14 C25 10.5, 31 9.5, 34 9.5" stroke="rgba(255,255,255,0.55)" stroke-width="2"
+              stroke-linecap="round" />
             <!-- Flanged lid rim -->
-            <rect x="11" y="17.5" width="46" height="10" rx="3.2" fill="url(#dtOrangeLarge)" stroke="#b45309" stroke-width="1.4"/>
-            <line x1="14" y1="22.5" x2="45" y2="22.5" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" stroke-linecap="round"/>
-            <polygon points="48,20 54,22.5 48,25" fill="#d9480f" opacity="0.7"/>
+            <rect x="11" y="17.5" width="46" height="10" rx="3.2" fill="url(#dtOrangeLarge)" stroke="#b45309"
+              stroke-width="1.4" />
+            <line x1="14" y1="22.5" x2="45" y2="22.5" stroke="rgba(255,255,255,0.28)" stroke-width="1.4"
+              stroke-linecap="round" />
+            <polygon points="48,20 54,22.5 48,25" fill="#d9480f" opacity="0.7" />
             <!-- Cylinder body -->
-            <path d="M15 27.5 H53 L50.5 106 C50.5 110.5, 17.5 110.5, 17.5 106 Z" fill="url(#dtOrangeLarge)" stroke="#b45309" stroke-width="1.4"/>
+            <path d="M15 27.5 H53 L50.5 106 C50.5 110.5, 17.5 110.5, 17.5 106 Z" fill="url(#dtOrangeLarge)"
+              stroke="#b45309" stroke-width="1.4" />
             <!-- Glossy highlight -->
-            <rect x="20" y="29.5" width="5.5" height="74" rx="2.7" fill="rgba(255,255,255,0.32)"/>
+            <rect x="20" y="29.5" width="5.5" height="74" rx="2.7" fill="rgba(255,255,255,0.32)" />
             <!-- Geometric dark triangle emblem -->
-            <polygon points="27,51 41,51 34,66.5" fill="none" stroke="#111111" stroke-width="2.6" stroke-linejoin="round"/>
-            <polygon points="30.5,54 37.5,54 34,62" fill="#111111"/>
-            <line x1="28.8" y1="51" x2="34" y2="61.5" stroke="#111111" stroke-width="1.2"/>
+            <polygon points="27,51 41,51 34,66.5" fill="none" stroke="#111111" stroke-width="2.6"
+              stroke-linejoin="round" />
+            <polygon points="30.5,54 37.5,54 34,62" fill="#111111" />
+            <line x1="28.8" y1="51" x2="34" y2="61.5" stroke="#111111" stroke-width="1.2" />
             <!-- Bottom double black stripes -->
-            <rect x="16.9" y="90.5" width="34.2" height="4.2" fill="#111111"/>
-            <rect x="17.2" y="97.5" width="33.6" height="4.2" fill="#111111"/>
+            <rect x="16.9" y="90.5" width="34.2" height="4.2" fill="#111111" />
+            <rect x="17.2" y="97.5" width="33.6" height="4.2" fill="#111111" />
           </svg>
           <div class="dt-status-text" id="dtStatusText">뽑기통을 흔드는 중...</div>
         </div>
@@ -709,7 +794,8 @@
           <div class="gg-box-head">② 그래도 안 되면 · 아이폰 설정 앱</div>
           <div>1️⃣ <b>Settings ⚙️ (설정)</b> ➔ <b>Privacy &amp; Security (개인정보 보호 및 보안)</b></div>
           <div>2️⃣ <b>Location Services (위치 서비스)</b> ➔ 맨 위 스위치 <b>켜기</b></div>
-          <div>3️⃣ <b>Safari Websites (Safari 웹 사이트)</b> ➔ <span class="gg-ok">✅ While Using the App (앱을 사용하는 동안)</span></div>
+          <div>3️⃣ <b>Safari Websites (Safari 웹 사이트)</b> ➔ <span class="gg-ok">✅ While Using the App (앱을 사용하는 동안)</span>
+          </div>
           <div>4️⃣ 같은 화면의 <b>Precise Location (정확한 위치)</b> <b>켜기</b></div>
         </div>
         <div class="gg-note">💡 바꾼 뒤 아래 버튼을 눌러도 안 되면 <b>페이지를 새로고침</b>해 주세요. 입력한 점수는 그대로 남아 있습니다.</div>
@@ -731,7 +817,8 @@
       <div id="gpsPermAndroid" style="display:none;">
         <div class="gg-box gg-box-main">
           <div class="gg-box-head">① 크롬(Chrome) 브라우저 <span class="gg-chip">10초</span></div>
-          주소창 왼쪽 <b>자물쇠(🔒) 또는 설정 아이콘</b> ➔ <b>권한(Permissions)</b> ➔ <b>위치(Location)</b> ➔ <span class="gg-ok">✅ 허용(Allow)</span>
+          주소창 왼쪽 <b>자물쇠(🔒) 또는 설정 아이콘</b> ➔ <b>권한(Permissions)</b> ➔ <b>위치(Location)</b> ➔ <span class="gg-ok">✅
+            허용(Allow)</span>
         </div>
         <div class="gg-box">
           <div class="gg-box-head">② 삼성 인터넷 브라우저</div>
@@ -740,7 +827,8 @@
         <div class="gg-box">
           <div class="gg-box-head">③ 그래도 안 되면 · 휴대폰 설정</div>
           <div>1️⃣ 화면 위쪽을 쓸어내려 <b>상단바 [위치(GPS)]</b>가 켜져 있는지 확인</div>
-          <div>2️⃣ <b>설정 ⚙️</b> ➔ <b>위치(Location)</b> ➔ <b>앱 권한</b> ➔ 사용 중인 브라우저(Chrome/삼성 인터넷) ➔ <b>앱 사용 중에만 허용</b> &amp; <b>정확한 위치 사용 켜기</b></div>
+          <div>2️⃣ <b>설정 ⚙️</b> ➔ <b>위치(Location)</b> ➔ <b>앱 권한</b> ➔ 사용 중인 브라우저(Chrome/삼성 인터넷) ➔ <b>앱 사용 중에만 허용</b>
+            &amp; <b>정확한 위치 사용 켜기</b></div>
         </div>
         <div class="gg-note">💡 바꾼 뒤 아래 버튼을 눌러도 안 되면 <b>페이지를 새로고침</b>해 주세요. 입력한 점수는 그대로 남아 있습니다.</div>
       </div>
@@ -756,7 +844,8 @@
     onclick="if(event.target===this) closeInAppGuideModal()">
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1c7ed6;">
       <div class="gg-title" style="color:#1864ab;">🧭 Safari로 열어주세요</div>
-      <div class="gg-sub">지금은 <b id="inAppName">다른</b> 앱 안의 화면이라 <b>GPS 거리 측정이 안 될 수 있습니다.</b><br>점수 입력은 여기서도 그대로 됩니다.</div>
+      <div class="gg-sub">지금은 <b id="inAppName">다른</b> 앱 안의 화면이라 <b>GPS 거리 측정이 안 될 수 있습니다.</b><br>점수 입력은 여기서도 그대로 됩니다.
+      </div>
       <div class="gg-box gg-box-main">
         <div class="gg-box-head">Safari로 여는 법</div>
         <div>① 아래 <b>[링크 복사]</b> 누르기</div>
@@ -768,7 +857,8 @@
       </div>
       <div class="gg-note">💡 화면 위·아래 메뉴(⋯ 등)에 <b>'Safari로 열기'</b>가 있으면 그걸 눌러도 됩니다.</div>
       <div class="gg-btns">
-        <button type="button" class="gg-btn-main gg-btn-blue" id="inAppCopyBtn" onclick="copyAppLinkForSafari()">📋 링크 복사</button>
+        <button type="button" class="gg-btn-main gg-btn-blue" id="inAppCopyBtn" onclick="copyAppLinkForSafari()">📋 링크
+          복사</button>
         <button type="button" class="gg-btn-sub" onclick="closeInAppGuideModal()">닫기 (여기서 계속 보기)</button>
       </div>
     </div>
@@ -779,7 +869,8 @@
     onclick="if(event.target===this) closeGpsApproxModal()">
     <div class="mode-modal-card gg-card" style="border-top:5px solid #f08c00;">
       <div class="gg-title" style="color:#e8590c;">📍 '정확한 위치'가 꺼져 있어요</div>
-      <div class="gg-sub">지금 위치 오차가 약 <b id="gpsApproxAcc">-</b>라 거리가 크게 틀릴 수 있어서,<br>GPS 대신 <b>티박스 기준</b>으로 표시합니다.</div>
+      <div class="gg-sub">지금 위치 오차가 약 <b id="gpsApproxAcc">-</b>라 거리가 크게 틀릴 수 있어서,<br>GPS 대신 <b>티박스 기준</b>으로 표시합니다.
+      </div>
       <div class="gg-box gg-box-main">
         <div class="gg-box-head" id="gpsApproxHead">켜는 법</div>
         <div id="gpsApproxSteps"></div>
@@ -804,7 +895,8 @@
         <div class="pwa-loc-tip">설치 후 <b>앱 목록</b>에 위 아이콘이 추가됩니다.</div>
         <button type="button" class="gg-btn-main" id="pwaAndroidInstallActionBtn" style="background:#1b5e20;"
           onclick="triggerDeferredPwaInstall()">📲 지금 바로 설치하기</button>
-        <div id="pwaAndroidFallbackNote" class="gg-box gg-box-main" style="display:none; font-size:12.5px; line-height:1.45;">
+        <div id="pwaAndroidFallbackNote" class="gg-box gg-box-main"
+          style="display:none; font-size:12.5px; line-height:1.45;">
           브라우저 오른쪽 위 <b>⋮ 메뉴</b> ➔ <b>Install and create shortcut</b> (또는 <b>홈 화면에 추가</b>)를 눌러 설치해 주세요.
         </div>
       </div>
@@ -840,8 +932,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231ao"></script>
-  <script src="js/gps-map.js?v=20261231ao"></script>
+  <script src="js/round-app.js?v=20261231ap"></script>
+  <script src="js/gps-map.js?v=20261231ap"></script>
 </body>
 
 </html>
