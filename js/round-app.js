@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230p";
+var APP_BUILD_VERSION = "20261230q";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 
@@ -811,6 +811,7 @@ function renderMiniScorecard(scrollToActive) {
   html += '</tbody></table>';
   var prevScroll = scrollEl.scrollLeft;
   scrollEl.innerHTML = html;
+  renderMiniBetMemoBar();
 
   if (scrollToActive) {
     requestAnimationFrame(function () {
@@ -827,6 +828,38 @@ function renderMiniScorecard(scrollToActive) {
   } else {
     scrollEl.scrollLeft = prevScroll;
   }
+}
+
+function renderMiniBetMemoBar() {
+  var memoBar = document.getElementById("miniBetMemoBar");
+  if (!memoBar) return;
+  if (miniBoardMode !== "bet" || !roundState) {
+    memoBar.style.display = "none";
+    memoBar.innerHTML = "";
+    return;
+  }
+  var memos = getFilledHoleMemos();
+  if (memos.length === 0) {
+    memoBar.style.display = "none";
+    memoBar.innerHTML = "";
+    return;
+  }
+  var html = '<span class="mbm-lead" onclick="openScorecardModal(\'bet\')">📝 메모</span>';
+  memos.forEach(function (m) {
+    var curCls = (m.hole === currentHole) ? " is-cur" : "";
+    html += '<button type="button" class="mbm-chip' + curCls + '" onclick="openHoleBetFromMemo(' + m.hole + ')">' +
+      '<b>' + m.hole + 'H</b>' + escapeHtmlText(m.text) + '</button>';
+  });
+  memoBar.innerHTML = html;
+  memoBar.style.display = "flex";
+}
+
+function openHoleBetFromMemo(holeNum) {
+  var h = Math.max(1, Math.min(18, Number(holeNum) || currentHole));
+  if (h !== currentHole) {
+    renderHole(h, true);
+  }
+  openBetKeypadModal(0);
 }
 
 /* ============================================================================
@@ -1003,6 +1036,7 @@ function onBetHoleMemoInput(val) {
     }) || (String(roundState.notes[currentHole - 1] || "").trim() !== "");
     holeBetBtn.classList.toggle("has-bet", hasHoleBet);
   }
+  renderMiniBetMemoBar();
 }
 
 function openBetKeypadModal(startIdx) {
