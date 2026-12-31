@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231s";
+var APP_BUILD_VERSION = "20261231t";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1919,15 +1919,16 @@ function renderBetKeypadModal() {
     var html = "";
     roundState.players.forEach(function (p, i) {
       var d = bkState.drafts[i] || "";
-      var displayVal = "-";
-      var valCls = "bk-pc-val";
+      var displayVal = "입력";
+      var valCls = "bk-pc-val empty";
       if (d === "-") {
         displayVal = "-";
-        valCls += " neg";
+        valCls = "bk-pc-val neg";
       } else if (d !== "") {
         var n = normalizeBetVal(d);
         if (n !== "") {
           displayVal = (d.charAt(d.length - 1) === ".") ? (n > 0 ? ("+" + d) : d) : formatSignedBet(n);
+          valCls = "bk-pc-val";
           if (n > 0) valCls += " pos";
           else if (n < 0) valCls += " neg";
         }
