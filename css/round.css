@@ -1088,8 +1088,9 @@
 
 .round-split-row {
   display: grid !important;
-  grid-template-columns: 1fr !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
   align-items: stretch !important;
+  gap: 7px !important;
   margin-bottom: 6px !important;
 }
 
@@ -1097,7 +1098,7 @@
   position: relative;
   width: 100% !important;
   min-width: 0 !important;
-  padding: 6px 56px !important;
+  padding: 6px 52px 6px 8px !important;
   gap: 5px !important;
   min-height: 46px !important;
 }
@@ -1760,20 +1761,23 @@
 .draw-tube-btn {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  height: 31px;
-  padding: 3px 7px 3px 5px;
-  border-radius: 10px;
-  border: 1.5px solid #f76707;
-  border-bottom: 3px solid #c2410c;
+  justify-content: center;
+  gap: 5px;
+  min-width: 86px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 6px 11px 6px 9px;
+  border-radius: 11px;
+  border: 1.5px solid #e8590c;
+  border-bottom: 4px solid #c2410c;
   background: linear-gradient(180deg, #fff4e6 0%, #ffe8cc 100%);
   color: #b45309;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(247, 103, 7, 0.18);
+  box-shadow: 0 3px 8px rgba(232, 89, 12, 0.22);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
   user-select: none;
 }
