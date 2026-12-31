@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230x";
+var APP_BUILD_VERSION = "20261230y";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -200,19 +200,19 @@ function createDefaultRoundState(courseKey) {
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
-    gameConfig: { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 }
+    gameConfig: { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 }
   };
 }
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
+  if (!state) return { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
+    state.gameConfig = { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins") ? "skins" : "manual";
   var u = Number(state.gameConfig.skinsUnit);
-  state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 1;
+  state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
   state.gameConfig.skinsUseHdcp = (state.gameConfig.skinsUseHdcp !== false);
   var nb = Number(state.gameConfig.nearBonus);
@@ -225,27 +225,51 @@ function ensureGameConfig(state) {
 function calcHoleBonusDeltas(state, holeIdx0) {
   var N = (state && Array.isArray(state.players)) ? state.players.length : 0;
   var deltas = new Array(N).fill(0);
-  if (N < 2) return { hasAny: false, deltas: deltas };
+  if (N < 1) return { hasAny: false, deltas: deltas };
   var cfg = ensureGameConfig(state);
   var hb = ensureHoleBonuses(state)[holeIdx0] || { near: -1, long: -1 };
   var hasAny = false;
   if (cfg.nearBonus > 0 && hb.near >= 0 && hb.near < N) {
     hasAny = true;
-    for (var i = 0; i < N; i++) {
-      deltas[i] += (i === hb.near) ? (cfg.nearBonus * (N - 1)) : (-cfg.nearBonus);
-    }
+    deltas[hb.near] += cfg.nearBonus;
   }
   if (cfg.longBonus > 0 && hb.long >= 0 && hb.long < N) {
     hasAny = true;
-    for (var j = 0; j < N; j++) {
-      deltas[j] += (j === hb.long) ? (cfg.longBonus * (N - 1)) : (-cfg.longBonus);
-    }
+    deltas[hb.long] += cfg.longBonus;
   }
   for (var k = 0; k < N; k++) {
     deltas[k] = Math.round(deltas[k] * 100) / 100;
     if (Object.is(deltas[k], -0)) deltas[k] = 0;
   }
   return { hasAny: hasAny, deltas: deltas };
+}
+
+function calcSkinsPotSummary(state) {
+  var cfg = ensureGameConfig(state);
+  var players = (state && Array.isArray(state.players)) ? state.players : [];
+  var N = players.length;
+  var bonuses = ensureHoleBonuses(state);
+  var nearCount = 0;
+  var longCount = 0;
+  for (var h = 0; h < 18; h++) {
+    if (cfg.nearBonus > 0 && bonuses[h] && bonuses[h].near >= 0 && bonuses[h].near < N) nearCount++;
+    if (cfg.longBonus > 0 && bonuses[h] && bonuses[h].long >= 0 && bonuses[h].long < N) longCount++;
+  }
+  var totalAwarded = 0;
+  players.forEach(function (p) {
+    var bs = calcPlayerBetSummary(p);
+    if (bs.filled > 0) totalAwarded += bs.sum;
+  });
+  totalAwarded = Math.round(totalAwarded * 100) / 100;
+  var totalPot = Math.round((18 * cfg.skinsUnit + nearCount * cfg.nearBonus + longCount * cfg.longBonus) * 100) / 100;
+  var perPlayer = N > 0 ? Math.round((totalPot / N) * 100) / 100 : 0;
+  return {
+    totalPot: totalPot,
+    perPlayer: perPlayer,
+    totalAwarded: totalAwarded,
+    nearCount: nearCount,
+    longCount: longCount
+  };
 }
 
 function getOfficialHoleHdcps() {
@@ -356,10 +380,9 @@ function recalcSkinsBets(state) {
     if (winners.length === 1) {
       var winnerIdx = winners[0];
       var skinsWon = 1 + carry;
-      var loss = Math.round(-unit * skinsWon * 100) / 100;
-      var win = Math.round(unit * skinsWon * (N - 1) * 100) / 100;
+      var win = Math.round(unit * skinsWon * 100) / 100;
       for (var i4 = 0; i4 < N; i4++) {
-        var baseVal = (i4 === winnerIdx) ? win : loss;
+        var baseVal = (i4 === winnerIdx) ? win : 0;
         var totalVal = Math.round((baseVal + bonus.deltas[i4]) * 100) / 100;
         if (Object.is(totalVal, -0)) totalVal = 0;
         state.players[i4].bets[h] = totalVal;
@@ -1584,19 +1607,19 @@ function toggleHoleBonusWinner(kind, pIdx) {
       return v === "" ? "" : String(v);
     });
   } else {
-    for (var i = 0; i < N; i++) {
-      var cur = normalizeBetVal(roundState.players[i].bets[h0]);
-      var num = (cur === "") ? 0 : cur;
-      if (prevWinner >= 0 && prevWinner < N) {
-        num -= (i === prevWinner) ? (amt * (N - 1)) : (-amt);
-      }
-      if (nextWinner >= 0 && nextWinner < N) {
-        num += (i === nextWinner) ? (amt * (N - 1)) : (-amt);
-      }
-      num = Math.round(num * 100) / 100;
-      if (Object.is(num, -0)) num = 0;
-      roundState.players[i].bets[h0] = num;
-      bkState.drafts[i] = String(num);
+    if (prevWinner >= 0 && prevWinner < N) {
+      var prevCur = normalizeBetVal(roundState.players[prevWinner].bets[h0]);
+      var prevNum = Math.round((((prevCur === "") ? 0 : prevCur) - amt) * 100) / 100;
+      if (Object.is(prevNum, -0)) prevNum = 0;
+      roundState.players[prevWinner].bets[h0] = prevNum;
+      bkState.drafts[prevWinner] = String(prevNum);
+    }
+    if (nextWinner >= 0 && nextWinner < N) {
+      var nextCur = normalizeBetVal(roundState.players[nextWinner].bets[h0]);
+      var nextNum = Math.round((((nextCur === "") ? 0 : nextCur) + amt) * 100) / 100;
+      if (Object.is(nextNum, -0)) nextNum = 0;
+      roundState.players[nextWinner].bets[h0] = nextNum;
+      bkState.drafts[nextWinner] = String(nextNum);
     }
   }
 
@@ -1605,8 +1628,7 @@ function toggleHoleBonusWinner(kind, pIdx) {
   renderBetKeypadModal();
   var label = (kind === "long") ? "🚀 롱기" : "🎯 니어";
   if (nextWinner >= 0 && roundState.players[nextWinner]) {
-    var pot = Math.round(amt * (N - 1) * 100) / 100;
-    showToast(label + " 우승: " + roundState.players[nextWinner].name + " (" + formatSignedBet(pot) + ")", 1800);
+    showToast(label + " 우승: " + roundState.players[nextWinner].name + " (" + formatSignedBet(amt) + ")", 1800);
   } else {
     showToast(label + " 우승 선택을 취소했습니다.", 1400);
   }
@@ -1790,7 +1812,7 @@ function renderBetKeypadModal() {
         bonusBadges.push("🚀롱기 " + escapeHtmlText(roundState.players[hbInfo.long].name));
       }
       var bonusTail = bonusBadges.length > 0 ? (" · " + bonusBadges.join(" · ")) : "";
-      var cfgLine = '인당 <b>' + cfg.skinsUnit + '</b> · ' + (cfg.skinsCarryOver ? '이월 ON' : '이월 OFF') + ' · ' + (cfg.skinsUseHdcp ? '핸디 ON' : '핸디 OFF');
+      var cfgLine = '홀당 <b>' + cfg.skinsUnit + '</b> · ' + (cfg.skinsCarryOver ? '이월 ON' : '이월 OFF') + ' · ' + (cfg.skinsUseHdcp ? '핸디 ON' : '핸디 OFF');
       if (isHoleManual) {
         bannerEl.innerHTML = '<div class="bk-ab-top"><span class="bk-ab-cfg">' + cfgLine + '</span>' +
           '<button type="button" class="bk-ab-reset-btn" onclick="resetHoleBetToAuto()">🔄 자동 복원</button></div>' +
@@ -1824,16 +1846,14 @@ function renderBetKeypadModal() {
       var hbRow = ensureHoleBonuses(roundState)[bkState.hole - 1] || { near: -1, long: -1 };
       var bHtml = "";
       if (cfg.nearBonus > 0) {
-        var nearPot = Math.round(cfg.nearBonus * (N - 1) * 100) / 100;
-        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + nearPot + ')</span><div class="bk-bonus-pills">';
+        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + cfg.nearBonus + ')</span><div class="bk-bonus-pills">';
         roundState.players.forEach(function (pl, pi) {
           bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.near === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
         });
         bHtml += '</div></div>';
       }
       if (cfg.longBonus > 0) {
-        var longPot = Math.round(cfg.longBonus * (N - 1) * 100) / 100;
-        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + longPot + ')</span><div class="bk-bonus-pills">';
+        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + cfg.longBonus + ')</span><div class="bk-bonus-pills">';
         roundState.players.forEach(function (pl, pi) {
           bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.long === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
         });
@@ -1860,8 +1880,13 @@ function renderBetKeypadModal() {
 
   var sumEl = document.getElementById("bkHoleSumBadge");
   if (sumEl) {
-    sumEl.textContent = "합계: " + formatSignedBet(holeSum);
-    sumEl.className = "bk-sum-badge " + (holeSum === 0 ? "balanced" : "unbalanced");
+    if (isAutoSkins) {
+      sumEl.textContent = "홀 상금: " + formatSignedBet(holeSum);
+      sumEl.className = "bk-sum-badge balanced";
+    } else {
+      sumEl.textContent = "합계: " + formatSignedBet(holeSum);
+      sumEl.className = "bk-sum-badge " + (holeSum === 0 ? "balanced" : "unbalanced");
+    }
   }
 
   var rowEl = document.getElementById("bkPlayersRow");
@@ -2028,8 +2053,17 @@ function renderScorecardModalBody() {
       buildBetHalfTableHtml(1, 9, "OUT") +
       '<div class="sc-section-label">[후반 IN (10H ~ 18H) 내기 기록]</div>' +
       buildBetHalfTableHtml(10, 18, "IN") +
-      '<div class="sc-section-label">[최종 누적 합계]</div>' +
-      '<div class="sc-bet-tot-list">';
+      '<div class="sc-section-label">[최종 누적 합계]</div>';
+    var scCfg = ensureGameConfig(roundState);
+    if (scCfg.mode === "skins") {
+      var potInfo = calcSkinsPotSummary(roundState);
+      bodyHtml += '<div class="sc-pot-summary">' +
+        '<span>🏆 총 상금풀: <b>' + potInfo.totalPot + '</b></span>' +
+        '<span>1인 참가비: <b>' + potInfo.perPlayer + '</b></span>' +
+        (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '</b></span>' : '') +
+        '</div>';
+    }
+    bodyHtml += '<div class="sc-bet-tot-list">';
     (roundState.players || []).forEach(function (p) {
       var bs = calcPlayerBetSummary(p);
       var valTxt = bs.filled > 0 ? formatSignedBet(bs.sum) : "-";
@@ -2365,7 +2399,12 @@ function generateBetCardCanvas() {
 
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-  ctx.fillText(roundState.dateStr + "  ·  홀별 내기 기록 및 최종 누적 합계", pad, 92);
+  var betSubLine = roundState.dateStr + "  ·  홀별 내기 기록 및 최종 누적 합계";
+  if (ensureGameConfig(roundState).mode === "skins") {
+    var potCard = calcSkinsPotSummary(roundState);
+    betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + " (1인 참가비 " + potCard.perPlayer + ")";
+  }
+  ctx.fillText(betSubLine, pad, 92);
 
   function drawBetHalf(startY, title, startHole, sumLabel) {
     var y = startY;

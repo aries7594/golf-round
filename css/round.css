@@ -1301,6 +1301,22 @@
   font-weight: 800;
 }
 
+.sc-pot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .sc-bet-tot-list {
   display: flex;
   flex-direction: column;
