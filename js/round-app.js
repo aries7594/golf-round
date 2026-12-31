@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ah";
+var APP_BUILD_VERSION = "20261231ai";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -200,17 +200,29 @@ function createDefaultRoundState(courseKey) {
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
-    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
+    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 }
   };
 }
 
+var TEAM_TYPE_DESCS = {
+  mul: "팀 타수 곱으로 홀별 승부",
+  add: "팀 타수 합으로 홀별 승부",
+  fourball: "팀 내 더 잘 친 사람 1명의 스코어로 홀별 승부",
+  highlow: "매 홀 팀 내 최고타(잘 친 사람)끼리 1점 + 최저타(못 친 사람)끼리 1점으로 총 2점 승부",
+  draw: "뽑기통으로 매 홀(또는 매 구간) 2:2 팀 랜덤 결성해 승부"
+};
+
 function ensureGameConfig(state) {
-  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
+  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
+    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 };
   }
   var m = state.gameConfig.mode;
-  state.gameConfig.mode = (m === "skins" || m === "manual") ? m : "none";
+  state.gameConfig.mode = (m === "skins" || m === "team" || m === "manual") ? m : "none";
+  var tt = state.gameConfig.teamType;
+  state.gameConfig.teamType = (tt && TEAM_TYPE_DESCS[tt]) ? tt : "mul";
+  var js = Number(state.gameConfig.jokerScore);
+  state.gameConfig.jokerScore = (isFinite(js) && js > 0) ? Math.min(10000, Math.round(js * 100) / 100) : 0;
   var u = Number(state.gameConfig.skinsUnit);
   state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
@@ -1236,6 +1248,7 @@ function openHoleBetFromMemo(holeNum) {
  * ============================================================================ */
 var rsTeamDrafts = ["", "", "", ""];
 var rsGameModeDraft = "none";
+var rsTeamTypeDraft = "mul";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
 var landingScreenMode = "start"; // "start" | "edit"
@@ -1274,7 +1287,12 @@ function syncSetupTeamButtons() {
 }
 
 function selectSetupGameMode(mode) {
-  rsGameModeDraft = (mode === "skins" || mode === "manual") ? mode : "none";
+  rsGameModeDraft = (mode === "skins" || mode === "team" || mode === "manual") ? mode : "none";
+  syncSetupGameUi();
+}
+
+function selectSetupTeamType(type) {
+  rsTeamTypeDraft = (type && TEAM_TYPE_DESCS[type]) ? type : "mul";
   syncSetupGameUi();
 }
 
@@ -1348,13 +1366,25 @@ function syncSetupGameUi() {
   var noneBtn = document.getElementById("rsGameBtn_none");
   var manualBtn = document.getElementById("rsGameBtn_manual");
   var skinsBtn = document.getElementById("rsGameBtn_skins");
+  var teamBtn = document.getElementById("rsGameBtn_team");
   var optsBox = document.getElementById("rsSkinsOptsBox");
+  var teamOptsBox = document.getElementById("rsTeamOptsBox");
   var carryBtn = document.getElementById("rsSkinsCarryBtn");
   var hdcpBtn = document.getElementById("rsSkinsHdcpBtn");
   if (noneBtn) noneBtn.classList.toggle("active", rsGameModeDraft === "none");
   if (manualBtn) manualBtn.classList.toggle("active", rsGameModeDraft === "manual");
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
+  if (teamBtn) teamBtn.classList.toggle("active", rsGameModeDraft === "team");
   if (optsBox) optsBox.style.display = (rsGameModeDraft === "skins") ? "block" : "none";
+  if (teamOptsBox) teamOptsBox.style.display = (rsGameModeDraft === "team") ? "block" : "none";
+  ["mul", "add", "fourball", "highlow", "draw"].forEach(function (k) {
+    var tBtn = document.getElementById("rsTeamType_" + k);
+    if (tBtn) tBtn.classList.toggle("active", rsTeamTypeDraft === k);
+  });
+  var descEl = document.getElementById("rsTeamRuleDesc");
+  if (descEl) descEl.textContent = TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul;
+  var jokerRow = document.getElementById("rsTeamJokerRow");
+  if (jokerRow) jokerRow.style.display = (rsTeamTypeDraft === "draw") ? "flex" : "none";
   if (carryBtn) {
     carryBtn.classList.toggle("active", rsSkinsCarryDraft);
     carryBtn.textContent = rsSkinsCarryDraft ? "이월 ON" : "이월 OFF";
@@ -1416,8 +1446,11 @@ function populateSetupFormFromState() {
       : "";
   }
   rsGameModeDraft = cfg.mode;
+  rsTeamTypeDraft = cfg.teamType;
   rsSkinsCarryDraft = cfg.skinsCarryOver;
   rsSkinsHdcpDraft = cfg.skinsUseHdcp;
+  var jokerInp = document.getElementById("rsTeamJokerInput");
+  if (jokerInp) jokerInp.value = cfg.jokerScore > 0 ? String(cfg.jokerScore) : "";
   var unitInp = document.getElementById("rsSkinsUnitInput");
   if (unitInp) unitInp.value = String(cfg.skinsUnit);
   var nearInp = document.getElementById("rsNearBonusInput");
@@ -1506,6 +1539,12 @@ function hasUnsavedSetupChanges() {
   var curLongCnt = parseSetupBonusCount("rsLongCountInput");
   if (curNear !== cfg.nearBonus || curLong !== cfg.longBonus || curNearCnt !== cfg.nearCount || curLongCnt !== cfg.longCount) return true;
   if (rsGameModeDraft !== cfg.mode) return true;
+  if (rsGameModeDraft === "team") {
+    if (rsTeamTypeDraft !== cfg.teamType) return true;
+    var jInp = document.getElementById("rsTeamJokerInput");
+    var curJ = jInp ? Math.max(0, Math.round((Number(jInp.value) || 0) * 100) / 100) : cfg.jokerScore;
+    if (curJ !== cfg.jokerScore) return true;
+  }
   if (rsGameModeDraft === "skins") {
     var unitInp = document.getElementById("rsSkinsUnitInput");
     var u = unitInp ? Number(unitInp.value) : cfg.skinsUnit;
@@ -1580,6 +1619,10 @@ function applyPlayerNamesFromModal() {
   longVal = Math.round(longVal * 100) / 100;
   var nearCountVal = parseSetupBonusCount("rsNearCountInput");
   var longCountVal = parseSetupBonusCount("rsLongCountInput");
+  var jokerInpSave = document.getElementById("rsTeamJokerInput");
+  var jokerVal = jokerInpSave ? Number(jokerInpSave.value) : 0;
+  if (!isFinite(jokerVal) || jokerVal < 0) jokerVal = 0;
+  jokerVal = Math.min(10000, Math.round(jokerVal * 100) / 100);
 
   roundState.players = newPlayers;
   ensureHoleBonuses(roundState);
@@ -1591,7 +1634,9 @@ function applyPlayerNamesFromModal() {
     nearBonus: nearVal,
     nearCount: nearCountVal,
     longBonus: longVal,
-    longCount: longCountVal
+    longCount: longCountVal,
+    teamType: (TEAM_TYPE_DESCS[rsTeamTypeDraft] ? rsTeamTypeDraft : "mul"),
+    jokerScore: jokerVal
   };
   var wasEditMode = (landingScreenMode === "edit");
   recalcGameBetsIfAuto();
@@ -1962,6 +2007,77 @@ function renderSkinsKeypadModal() {
     var isLast = (skState.activeIdx >= SK_FIELDS.length - 1);
     nextBtn.textContent = isLast ? "완료 ✓" : "다음 ▶";
     nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
+  }
+}
+
+/* ============================================================================
+ * Dedicated Joker Score Numeric Keypad (Team Draw Mode)
+ * ============================================================================ */
+var jkState = {
+  draft: "",
+  fresh: true
+};
+
+function openJokerKeypadModal() {
+  if (isLiveViewerMode) return;
+  var inp = document.getElementById("rsTeamJokerInput");
+  var raw = inp ? String(inp.value || "").trim() : "";
+  var n = Number(raw);
+  jkState.draft = (raw !== "" && isFinite(n) && n > 0) ? String(Math.min(10000, Math.round(n * 100) / 100)) : "";
+  jkState.fresh = true;
+  renderJokerKeypadModal();
+  var modal = document.getElementById("jokerKeypadModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeJokerKeypadModal() {
+  var modal = document.getElementById("jokerKeypadModal");
+  if (modal) modal.style.display = "none";
+}
+
+function pressJokerKey(key) {
+  if (key === "CLR") {
+    jkState.draft = "";
+    jkState.fresh = false;
+  } else if (key === ".") {
+    if (jkState.fresh) {
+      jkState.draft = "0.";
+      jkState.fresh = false;
+    } else if (jkState.draft.indexOf(".") === -1) {
+      jkState.draft = (jkState.draft === "") ? "0." : (jkState.draft + ".");
+    }
+  } else {
+    var cur = jkState.fresh ? "" : (jkState.draft || "");
+    jkState.fresh = false;
+    var nextStr = (cur === "0") ? String(key) : (cur + String(key));
+    var dotIdx = nextStr.indexOf(".");
+    if (dotIdx !== -1 && nextStr.length - dotIdx - 1 > 2) return;
+    var num = Number(nextStr);
+    if (!isFinite(num) || num < 0) return;
+    if (num > 10000) {
+      jkState.draft = "10000";
+      showToast("최대 10,000점까지 입력 가능합니다.", 1500);
+    } else {
+      jkState.draft = nextStr;
+    }
+  }
+
+  var inp = document.getElementById("rsTeamJokerInput");
+  if (inp) {
+    if (jkState.draft === "" || jkState.draft === ".") {
+      inp.value = "";
+    } else {
+      var val = Number(jkState.draft);
+      inp.value = (isFinite(val) && val > 0) ? String(Math.min(10000, Math.round(val * 100) / 100)) : "";
+    }
+  }
+  renderJokerKeypadModal();
+}
+
+function renderJokerKeypadModal() {
+  var badge = document.getElementById("jkValueBadge");
+  if (badge) {
+    badge.textContent = (jkState.draft === "") ? "입력" : (jkState.draft + "점");
   }
 }
 
@@ -3418,7 +3534,7 @@ function applyRemoteRoomData(data) {
     holeBonuses: holeBonuses,
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
+      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 }
   };
   ensureGameConfig(roundState);
 
@@ -3608,6 +3724,7 @@ function resetToFreshDayRound(showNotice) {
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
   if (typeof closeHdcpKeypadModal === "function") closeHdcpKeypadModal();
   if (typeof closeSkinsKeypadModal === "function") closeSkinsKeypadModal();
+  if (typeof closeJokerKeypadModal === "function") closeJokerKeypadModal();
   if (typeof closeNewRoundConfirmModal === "function") closeNewRoundConfirmModal();
   if (typeof closeRoundSetupModal === "function") closeRoundSetupModal(true);
   if (typeof closeScorecardModal === "function") closeScorecardModal();

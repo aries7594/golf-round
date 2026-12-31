@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231ah">
+  <meta name="app-version" content="20261231ai">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231ah">
+  <link rel="manifest" href="manifest.json?v=20261231ai">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231ah">
-  <link rel="stylesheet" href="css/round.css?v=20261231ah">
+  <link rel="stylesheet" href="css/app.css?v=20261231ai">
+  <link rel="stylesheet" href="css/round.css?v=20261231ai">
 </head>
 
 <body>
@@ -118,6 +118,7 @@
           <div class="rs-game-grid">
             <button type="button" class="rs-game-btn active" id="rsGameBtn_none" onclick="selectSetupGameMode('none')">없음</button>
             <button type="button" class="rs-game-btn" id="rsGameBtn_skins" onclick="selectSetupGameMode('skins')">🏆 스킨스</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_team" onclick="selectSetupGameMode('team')">👥 팀전</button>
             <button type="button" class="rs-game-btn" id="rsGameBtn_manual" onclick="selectSetupGameMode('manual')">✏️ 직접입력</button>
           </div>
           <div class="rs-skins-opts" id="rsSkinsOptsBox" style="display:none;">
@@ -168,6 +169,24 @@
               • 전원 점수 입력 시 단독 최저타가 홀 상금 획득 (나머지 차감 없음)<br>
               • 니어·롱기는 각 홀 💰 내기 팝업에서 우승자 터치로 지급<br>
               • 핸디 ON 시, 홀별 HDCP 순으로 핸디 높은 사람에게 -1 적용
+            </div>
+          </div>
+          <div class="rs-team-opts" id="rsTeamOptsBox" style="display:none;">
+            <div class="rs-team-opts-title">경기 방식 선택</div>
+            <div class="rs-team-type-grid">
+              <button type="button" class="rs-team-type-btn active" id="rsTeamType_mul" onclick="selectSetupTeamType('mul')">곱하기</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_add" onclick="selectSetupTeamType('add')">더하기</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_fourball" onclick="selectSetupTeamType('fourball')">포볼</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_highlow" onclick="selectSetupTeamType('highlow')">하이-로우</button>
+              <button type="button" class="rs-team-type-btn" id="rsTeamType_draw" onclick="selectSetupTeamType('draw')">뽑기</button>
+            </div>
+            <div class="rs-team-rule-desc" id="rsTeamRuleDesc">팀 타수 곱으로 홀별 승부</div>
+            <div class="rs-skins-row rs-team-joker-row" id="rsTeamJokerRow" style="display:none;">
+              <span class="rs-team-joker-lbl">🃏 조커 점수</span>
+              <div class="rs-skins-pair-wrap">
+                <input type="text" id="rsTeamJokerInput" class="rs-team-joker-input" readonly inputmode="none" placeholder="입력" value="" onclick="openJokerKeypadModal()">
+                <span class="rs-team-joker-unit">점</span>
+              </div>
             </div>
           </div>
         </div>
@@ -504,6 +523,38 @@
     </div>
   </div>
 
+  <!-- Dedicated Joker Score Numeric Keypad Modal -->
+  <div id="jokerKeypadModal" class="mode-modal-backdrop" style="z-index:10435;"
+    onclick="if(event.target===this) closeJokerKeypadModal()">
+    <div class="bk-modal-card">
+      <div class="bk-head">
+        <div class="bk-title-wrap">
+          <span class="bk-title">🃏 조커 점수 입력</span>
+          <span class="bk-sum-badge balanced" id="jkValueBadge">입력</span>
+        </div>
+        <button type="button" class="sc-close-btn" onclick="closeJokerKeypadModal()">✕</button>
+      </div>
+      <div class="bk-grid" id="jkKeypadGrid">
+        <button type="button" class="bk-key" onclick="pressJokerKey('1')">1</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('2')">2</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('3')">3</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('4')">4</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('5')">5</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('6')">6</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('7')">7</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('8')">8</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('9')">9</button>
+        <button type="button" class="bk-key bk-key-sub bk-quick-clear" onclick="pressJokerKey('CLR')">지우기</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('0')">0</button>
+        <button type="button" class="bk-key" onclick="pressJokerKey('.')">.</button>
+      </div>
+      <div class="bk-footer">
+        <button type="button" class="bk-btn-close" onclick="closeJokerKeypadModal()">닫기</button>
+        <button type="button" class="bk-btn-next is-done" onclick="closeJokerKeypadModal()">완료 ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Golf Draw Tube Modal (Order Draw & 2:2 Team Draw with Shake Animation) -->
   <div id="drawTubeModal" class="mode-modal-backdrop" style="z-index:10450;"
     onclick="if(event.target===this) closeDrawTubeModal()">
@@ -803,8 +854,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231ah"></script>
-  <script src="js/gps-map.js?v=20261231ah"></script>
+  <script src="js/round-app.js?v=20261231ai"></script>
+  <script src="js/gps-map.js?v=20261231ai"></script>
 </body>
 
 </html>
