@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231as";
+var APP_BUILD_VERSION = "20261231at";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -229,7 +229,7 @@ function createDefaultRoundState(courseKey) {
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
     holeDraws: createEmptyHoleDraws(),
-    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true }
+    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
   };
 }
 
@@ -268,9 +268,9 @@ var TEAM_TYPE_DESCS = {
 };
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true };
+  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true };
+    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins" || m === "team" || m === "manual") ? m : "none";
@@ -280,7 +280,7 @@ function ensureGameConfig(state) {
   state.gameConfig.jokerPreset = (jp && JOKER_PRESETS[jp]) ? jp : "bogey";
   state.gameConfig.drawCalc = (state.gameConfig.drawCalc === "mul") ? "mul" : "add";
   state.gameConfig.teamCarryOver = (state.gameConfig.teamCarryOver !== false);
-  state.gameConfig.teamUseHdcp = (state.gameConfig.teamUseHdcp !== false);
+  state.gameConfig.teamUseHdcp = (state.gameConfig.teamUseHdcp === true);
   var u = Number(state.gameConfig.skinsUnit);
   state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
@@ -1497,7 +1497,7 @@ var rsDrawCalcDraft = "add";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
 var rsTeamCarryDraft = true;
-var rsTeamHdcpDraft = true;
+var rsTeamHdcpDraft = false;
 var landingScreenMode = "start"; // "start" | "edit"
 
 function clearRoundScoresOnly(rs) {
@@ -3788,7 +3788,7 @@ function applyRemoteRoomData(data) {
     holeDraws: Array.isArray(data.holeDraws) ? normalizeFixed18(data.holeDraws, function (v) { return Array.isArray(v) ? v : null; }) : createEmptyHoleDraws(),
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true }
+      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
   };
   ensureGameConfig(roundState);
 
@@ -4017,6 +4017,7 @@ function bootNormalRound(saved) {
     ensureGameConfig(roundState);
     clearRoundScoresOnly(roundState);
     roundState.gameConfig.mode = "none";
+    roundState.gameConfig.teamUseHdcp = false;
     recalcGameBetsIfAuto();
     currentHole = 1;
     saveActiveRoundToStorage();
