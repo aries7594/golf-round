@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231f";
+var APP_BUILD_VERSION = "20261231g";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2144,9 +2144,9 @@ function renderScorecardModalBody() {
     if (scCfg.mode === "skins") {
       var potInfo = calcSkinsPotSummary(roundState);
       bodyHtml += '<div class="sc-pot-summary">' +
-        '<span>🏆 총 상금: <b>' + potInfo.totalPot + '</b></span>' +
-        '<span>1인 참가비: <b>' + potInfo.perPlayer + '</b></span>' +
-        (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '</b></span>' : '') +
+        '<span>🏆 총 상금: <b>' + potInfo.totalPot + '불</b></span>' +
+        '<span>1인 참가비: <b>' + potInfo.perPlayer + '불</b></span>' +
+        (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '불</b></span>' : '') +
         '</div>';
     }
     bodyHtml += '<div class="sc-bet-tot-list">';
@@ -2488,7 +2488,7 @@ function generateBetCardCanvas() {
   var betSubLine = roundState.dateStr + "  ·  홀별 내기 기록 및 최종 누적 합계";
   if (ensureGameConfig(roundState).mode === "skins") {
     var potCard = calcSkinsPotSummary(roundState);
-    betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + " (1인 참가비 " + potCard.perPlayer + ")";
+    betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + "불 (1인 참가비 " + potCard.perPlayer + "불)";
   }
   ctx.fillText(betSubLine, pad, 92);
 
