@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231am";
+var APP_BUILD_VERSION = "20261231an";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -231,6 +231,17 @@ function createDefaultRoundState(courseKey) {
     holeDraws: createEmptyHoleDraws(),
     gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: true }
   };
+}
+
+function buildMiniBlackStickSvg(w, h) {
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 136 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;">' +
+    '<path d="M12 2.5 H127 C131.5 2.5, 134 6.5, 134 12 C134 17.5, 131.5 21.5, 127 21.5 H12 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.2"/>' +
+    '<path d="M16 4.8 H126 C128.5 4.8, 130 6.2, 130.5 8 H16 Z" fill="#ffb347" opacity="0.72"/>' +
+    '<line x1="25" y1="3.4" x2="25" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/>' +
+    '<line x1="30" y1="3.4" x2="30" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55"/>' +
+    '<ellipse cx="11.5" cy="12" rx="9" ry="9.5" fill="#ff922b" stroke="#c2410c" stroke-width="1.3"/>' +
+    '<ellipse cx="11.5" cy="12" rx="5.8" ry="6.2" fill="#1c1e21"/>' +
+    '</svg>';
 }
 
 var JOKER_PRESETS = {
@@ -1206,7 +1217,7 @@ function renderHole(holeNum, scrollMiniSc) {
         else if (dStick === "green") drawBadgeHtml = '<span class="draw-stick-pill">🟢</span>';
         else if (dStick === "black") {
           var jLbl = (JOKER_PRESETS[hCfg.jokerPreset] || JOKER_PRESETS.bogey).label;
-          drawBadgeHtml = '<span class="draw-stick-pill">⚫조커(' + jLbl + ')</span>';
+          drawBadgeHtml = '<span class="draw-stick-pill">' + buildMiniBlackStickSvg(26, 9) + '<span>조커(' + jLbl + ')</span></span>';
         }
       }
 
@@ -2792,7 +2803,7 @@ function renderScorecardModalBody() {
         '<span>👥 팀전: <b>' + scTeamLabel + '</b></span>' +
         '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
         '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
-        (scCfg.teamType === "draw" ? '<span>🃏 조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' : '') +
+        (scCfg.teamType === "draw" ? '<span style="display:inline-flex;align-items:center;gap:4px;">' + buildMiniBlackStickSvg(28, 10) + '조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' : '') +
         '</div>';
     }
     bodyHtml += '<div class="sc-bet-tot-list">';
