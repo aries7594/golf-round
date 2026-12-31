@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231y";
+var APP_BUILD_VERSION = "20261231z";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1437,6 +1437,10 @@ function showLandingScreen(mode, focusPlayerIdx) {
   if (isLiveViewerMode || !roundState) return;
   landingScreenMode = (mode === "edit") ? "edit" : "start";
   populateSetupFormFromState();
+  if (landingScreenMode === "start") {
+    rsGameModeDraft = "none";
+    syncSetupGameUi();
+  }
   var startBtn = document.getElementById("landingStartBtn");
   if (startBtn) {
     startBtn.textContent = (landingScreenMode === "edit") ? "⛳ 경기 계속진행 ▶" : "⛳ 경기 시작 ▶";
@@ -3300,6 +3304,7 @@ function bootNormalRound(saved) {
     roundState = saved;
     ensureGameConfig(roundState);
     clearRoundScoresOnly(roundState);
+    roundState.gameConfig.mode = "none";
     recalcGameBetsIfAuto();
     currentHole = 1;
     saveActiveRoundToStorage();
