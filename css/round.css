@@ -1484,7 +1484,8 @@
   box-shadow: none;
 }
 
-.bk-key-sign {
+.bk-key-sign.active,
+.bk-key-sign:active {
   background: linear-gradient(180deg, #e7f5ff 0%, #d0ebff 100%);
   border-color: #74c0fc;
   border-bottom-color: #228be6;
