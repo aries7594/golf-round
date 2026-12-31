@@ -1207,16 +1207,22 @@
   position: relative;
   width: 100% !important;
   min-width: 0 !important;
-  padding: 6px 52px 6px 8px !important;
-  gap: 5px !important;
+  padding: 6px 10px !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
   min-height: 46px !important;
 }
 
+.round-hm-compact-btn .holemap-btn-text-col {
+  flex: 1 1 auto !important;
+  min-width: 0;
+}
+
 .round-hm-compact-btn .holemap-btn-main {
-  font-size: clamp(11.5px, 3.1vw, 13px);
-  line-height: 1.22;
-  letter-spacing: -0.4px;
-  white-space: normal;
+  font-size: clamp(10.5px, 3vw, 13px);
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
   text-align: center;
 }
 
