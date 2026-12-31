@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bs";
+var APP_BUILD_VERSION = "20261231bt";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -957,6 +957,7 @@ function applyLoadedCourseToApp(courseObj) {
   }
 
   updateTopCourseHeader();
+  updateSetupHdcpHolesPreview();
   if (!isLiveViewerMode && roundState && (ensureGameConfig(roundState).mode === "skins" || ensureGameConfig(roundState).mode === "team")) {
     recalcGameBetsIfAuto();
     saveActiveRoundToStorage();
@@ -1059,6 +1060,7 @@ function selectCourse(courseKey, fromGpsAuto) {
   }
 
   updateTopCourseHeader();
+  updateSetupHdcpHolesPreview();
   if (!isLiveViewerMode && roundState && (ensureGameConfig(roundState).mode === "skins" || ensureGameConfig(roundState).mode === "team")) {
     recalcGameBetsIfAuto();
     saveActiveRoundToStorage();
@@ -1972,6 +1974,85 @@ function updateSkinsTotalPreview() {
     formulaEl.textContent =
       "18홀(" + formatPotNum(holesPot) + "불) + 니어(" + formatPotNum(nearAmt) + "불×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "불×" + longCnt + ")";
   }
+  updateSetupHdcpHolesPreview();
+}
+
+function updateSetupHdcpHolesPreview() {
+  var skinsBox = document.getElementById("rsSkinsHdcpHolesBox");
+  var teamBox = document.getElementById("rsTeamHdcpHolesBox");
+  if (!skinsBox && !teamBox) return;
+
+  var showSkins = (rsGameModeDraft === "skins" && !!rsSkinsHdcpDraft);
+  var showTeam = (rsGameModeDraft === "team" && !!rsTeamHdcpDraft);
+  if (!showSkins && !showTeam) {
+    if (skinsBox) { skinsBox.style.display = "none"; skinsBox.innerHTML = ""; }
+    if (teamBox) { teamBox.style.display = "none"; teamBox.innerHTML = ""; }
+    return;
+  }
+
+  var isEditMode = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
+  var players = [];
+  for (var i = 0; i < 4; i++) {
+    var existingP = (roundState && Array.isArray(roundState.players) && roundState.players[i]) ? roundState.players[i] : null;
+    var nInp = document.getElementById("rsPlayerInput_" + i);
+    var nm = nInp ? nInp.value.trim() : "";
+    if (!nm) {
+      if (isEditMode && existingP) {
+        nm = (existingP.name && existingP.name.trim()) ? existingP.name.trim() : ("선수" + (i + 1));
+      } else {
+        continue;
+      }
+    }
+    var hInp = document.getElementById("rsPlayerHdcp_" + i);
+    var hv = hInp ? Math.max(0, Math.min(54, Math.round(Number(hInp.value) || 0))) : 0;
+    players.push({ name: nm, hdcp: hv });
+  }
+  if (players.length === 0) {
+    for (var j = 0; j < 4; j++) {
+      var dhInp = document.getElementById("rsPlayerHdcp_" + j);
+      var dhv = dhInp ? Math.max(0, Math.min(54, Math.round(Number(dhInp.value) || 0))) : 0;
+      players.push({ name: "선수" + (j + 1), hdcp: dhv });
+    }
+  }
+
+  var minH = Infinity;
+  var maxH = -Infinity;
+  players.forEach(function (pl) {
+    if (pl.hdcp < minH) minH = pl.hdcp;
+    if (pl.hdcp > maxH) maxH = pl.hdcp;
+  });
+
+  if (players.length < 2 || maxH <= minH) {
+    if (skinsBox) { skinsBox.style.display = "none"; skinsBox.innerHTML = ""; }
+    if (teamBox) { teamBox.style.display = "none"; teamBox.innerHTML = ""; }
+    return;
+  }
+
+  var hdcps = getOfficialHoleHdcps();
+  var html = '<div class="rshh-title">⛳ 선수별 핸디(-1) 적용 홀</div>';
+  players.forEach(function (pl) {
+    var giveCnt = Math.min(18, pl.hdcp - minH);
+    if (giveCnt <= 0) {
+      html += '<div class="rshh-row"><span class="rshh-name">• ' + escapeHtmlText(pl.name) + '</span><span class="rshh-base">기준 (0홀)</span></div>';
+    } else if (giveCnt >= 18) {
+      html += '<div class="rshh-row"><span class="rshh-name">• ' + escapeHtmlText(pl.name) + ' <b>(18홀)</b></span><span class="rshh-holes">전 홀 (1~18H)</span></div>';
+    } else {
+      var holes = [];
+      for (var h = 1; h <= 18; h++) {
+        if ((hdcps[h - 1] || h) <= giveCnt) holes.push(h);
+      }
+      html += '<div class="rshh-row"><span class="rshh-name">• ' + escapeHtmlText(pl.name) + ' <b>(' + giveCnt + '홀)</b></span><span class="rshh-holes">' + holes.join(", ") + 'H</span></div>';
+    }
+  });
+
+  if (skinsBox) {
+    if (showSkins) { skinsBox.innerHTML = html; skinsBox.style.display = "flex"; }
+    else { skinsBox.style.display = "none"; skinsBox.innerHTML = ""; }
+  }
+  if (teamBox) {
+    if (showTeam) { teamBox.innerHTML = html; teamBox.style.display = "flex"; }
+    else { teamBox.style.display = "none"; teamBox.innerHTML = ""; }
+  }
 }
 
 function syncSetupGameUi() {
@@ -2393,6 +2474,7 @@ function syncHdcpDraftToInput(idx) {
   var d = hkState.drafts[idx] || "";
   var n = Math.round(Number(d) || 0);
   inp.value = (isFinite(n) && n > 0) ? String(Math.min(54, n)) : "";
+  updateSetupHdcpHolesPreview();
 }
 
 function pressHdcpKey(key) {

@@ -778,6 +778,68 @@
   color: #92400e;
 }
 
+.rs-hdcp-holes-box {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rs-hdcp-holes-box.is-team {
+  border-color: #93c5fd;
+}
+
+.rshh-title {
+  font-size: 11px;
+  font-weight: 900;
+  color: #92400e;
+  margin-bottom: 1px;
+}
+
+.rs-hdcp-holes-box.is-team .rshh-title {
+  color: #1e40af;
+}
+
+.rshh-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #334155;
+}
+
+.rshh-name {
+  flex-shrink: 0;
+  font-weight: 800;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.rshh-name b {
+  color: #b45309;
+  font-weight: 900;
+}
+
+.rs-hdcp-holes-box.is-team .rshh-name b {
+  color: #1d4ed8;
+}
+
+.rshh-holes {
+  font-weight: 700;
+  color: #475569;
+  word-break: keep-all;
+}
+
+.rshh-base {
+  font-weight: 700;
+  color: #94a3b8;
+}
+
 .rs-skins-pair-wrap {
   display: inline-flex;
   align-items: center;
