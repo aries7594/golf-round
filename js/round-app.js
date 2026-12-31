@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231at";
+var APP_BUILD_VERSION = "20261231au";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -402,18 +402,37 @@ function recalcSkinsBets(state) {
   if (!state || !Array.isArray(state.players)) return [];
   ensurePlayerArrays(state);
   var manualHoles = ensureBetManualHoles(state);
+  var bonuses = ensureHoleBonuses(state);
+  var pars = getOfficialPars();
   var cfg = ensureGameConfig(state);
   var unit = cfg.skinsUnit;
   var carryOver = cfg.skinsCarryOver;
   var useHdcp = cfg.skinsUseHdcp;
   var N = state.players.length;
   var results = [];
+  function buildBonusReasonTail(hIdx) {
+    var hb = bonuses[hIdx];
+    if (!hb) return "";
+    var bParts = [];
+    if (cfg.nearBonus > 0 && hb.near >= 0 && hb.near < N) {
+      bParts.push("🎯니어 " + state.players[hb.near].name + " +" + cfg.nearBonus + "불");
+    }
+    if (cfg.longBonus > 0 && hb.long >= 0 && hb.long < N) {
+      bParts.push("🚀롱기 " + state.players[hb.long].name + " +" + cfg.longBonus + "불");
+    }
+    return bParts.length > 0 ? (" · " + bParts.join(" · ")) : "";
+  }
   if (N < 2) {
     for (var z = 0; z < 18; z++) {
       if (!manualHoles[z]) {
         state.players.forEach(function (p) { p.bets[z] = ""; });
       }
-      results.push({ status: manualHoles[z] ? "manual" : "incomplete", carryBefore: 0, carryAfter: 0 });
+      results.push({
+        status: manualHoles[z] ? "manual" : "incomplete",
+        carryBefore: 0,
+        carryAfter: 0,
+        reason: manualHoles[z] ? "✏️ 수동 수정됨" : "⏳ 전원 스코어 입력 대기"
+      });
     }
     return results;
   }
@@ -421,7 +440,7 @@ function recalcSkinsBets(state) {
   var carry = 0;
   for (var h = 0; h < 18; h++) {
     if (manualHoles[h]) {
-      results.push({ status: "manual", carryBefore: carry, carryAfter: 0 });
+      results.push({ status: "manual", carryBefore: carry, carryAfter: 0, reason: "✏️ 수동 수정됨" });
       carry = 0;
       continue;
     }
@@ -429,6 +448,10 @@ function recalcSkinsBets(state) {
     var allFilled = true;
     var minVal = Infinity;
     var effScores = [];
+    var grossStrokes = [];
+    var netStrokes = [];
+    var gives = [];
+    var hPar = Number(pars[h]) || 4;
     for (var i = 0; i < N; i++) {
       var v = normalizeScoreVal(state.players[i].scores[h]);
       if (v === "") {
@@ -437,16 +460,27 @@ function recalcSkinsBets(state) {
       }
       var strokeGive = useHdcp ? getPlayerHoleHdcpStrokes(state, i, h) : 0;
       var eff = v - strokeGive;
+      var gross = hPar + v;
+      var net = Math.max(1, gross - strokeGive);
       effScores.push(eff);
+      grossStrokes.push(gross);
+      netStrokes.push(net);
+      gives.push(strokeGive);
       if (eff < minVal) minVal = eff;
     }
 
+    var bonusTail = buildBonusReasonTail(h);
     if (!allFilled) {
       var bonusInc = calcHoleBonusDeltas(state, h);
       for (var i2 = 0; i2 < N; i2++) {
         state.players[i2].bets[h] = bonusInc.hasAny ? bonusInc.deltas[i2] : "";
       }
-      results.push({ status: "incomplete", carryBefore: carry, carryAfter: carry });
+      results.push({
+        status: "incomplete",
+        carryBefore: carry,
+        carryAfter: carry,
+        reason: "⏳ 전원 스코어 입력 대기" + (carryOver && carry > 0 ? (" (이월 " + carry + "스킨 대기)") : "") + bonusTail
+      });
       continue;
     }
 
@@ -458,6 +492,7 @@ function recalcSkinsBets(state) {
     var bonus = calcHoleBonusDeltas(state, h);
     if (winners.length === 1) {
       var winnerIdx = winners[0];
+      var carryBefore = carry;
       var skinsWon = 1 + carry;
       var win = Math.round(unit * skinsWon * 100) / 100;
       for (var i4 = 0; i4 < N; i4++) {
@@ -466,14 +501,27 @@ function recalcSkinsBets(state) {
         if (Object.is(totalVal, -0)) totalVal = 0;
         state.players[i4].bets[h] = totalVal;
       }
-      results.push({ status: "win", winnerIdx: winnerIdx, skinsWon: skinsWon, potWin: win, carryAfter: 0 });
+      var wStroke = gives[winnerIdx] > 0
+        ? (netStrokes[winnerIdx] + "(" + grossStrokes[winnerIdx] + "-" + gives[winnerIdx] + ")")
+        : String(netStrokes[winnerIdx]);
+      var wReason = "🏆 " + state.players[winnerIdx].name + " 단독 최저 " + wStroke + "타 → " + formatSignedBet(win) + "불" +
+        (carryBefore > 0 ? (" (이월 " + carryBefore + " 포함)") : "") + bonusTail;
+      results.push({ status: "win", winnerIdx: winnerIdx, skinsWon: skinsWon, potWin: win, carryAfter: 0, reason: wReason });
       carry = 0;
     } else {
       for (var i5 = 0; i5 < N; i5++) {
         state.players[i5].bets[h] = bonus.hasAny ? bonus.deltas[i5] : 0;
       }
       if (carryOver) carry += 1;
-      results.push({ status: "tie", carryAfter: carry });
+      var tieNet = netStrokes[winners[0]];
+      var tieLabels = winners.map(function (wi) {
+        return gives[wi] > 0
+          ? (state.players[wi].name + "(" + grossStrokes[wi] + "-" + gives[wi] + ")")
+          : state.players[wi].name;
+      });
+      var tReason = "🤝 동타 (최저 " + tieNet + "타: " + tieLabels.join(", ") + ") → " +
+        (carryOver ? ("다음 홀 이월 · 누적 " + carry + "스킨") : "무승부") + bonusTail;
+      results.push({ status: "tie", carryAfter: carry, reason: tReason });
     }
   }
   return results;
@@ -498,7 +546,7 @@ function recalcTeamBets(state) {
 
   for (var h = 0; h < 18; h++) {
     if (manualHoles[h]) {
-      results.push({ status: "manual" });
+      results.push({ status: "manual", reason: "✏️ 수동 수정됨" });
       carry = 0;
       carryBest = 0;
       carryWorst = 0;
@@ -512,7 +560,7 @@ function recalcTeamBets(state) {
       var d = draws[h];
       if (!Array.isArray(d) || d.length < 2) {
         for (var c0 = 0; c0 < N; c0++) state.players[c0].bets[h] = "";
-        results.push({ status: "nodraw" });
+        results.push({ status: "nodraw", reason: "뽑기통을 흔들어 이 홀의 팀을 정해주세요" });
         continue;
       }
       var reds = [];
@@ -541,13 +589,15 @@ function recalcTeamBets(state) {
 
     if (teamA.length === 0 || teamB.length === 0) {
       for (var c1 = 0; c1 < N; c1++) state.players[c1].bets[h] = "";
-      results.push({ status: "incomplete" });
+      results.push({ status: "incomplete", reason: "A팀·B팀에 각각 최소 1명씩 선택해 주세요" });
       continue;
     }
 
     var participants = teamA.concat(teamB);
     var allFilled = true;
     var netMap = {};
+    var grossMap = {};
+    var giveMap = {};
     var hPar = Number(pars[h]) || 4;
     for (var pi = 0; pi < participants.length; pi++) {
       var idx = participants[pi];
@@ -556,18 +606,34 @@ function recalcTeamBets(state) {
         allFilled = false;
         break;
       }
+      grossMap[idx] = hPar + raw;
       if (type === "draw" && idx === jokerIdx) {
+        giveMap[idx] = 0;
         netMap[idx] = Math.max(1, hPar + jokerInfo.diff);
       } else {
         var strokeGive = useHdcp ? getPlayerHoleHdcpStrokes(state, idx, h) : 0;
-        netMap[idx] = Math.max(1, hPar + raw - strokeGive);
+        giveMap[idx] = strokeGive;
+        netMap[idx] = Math.max(1, grossMap[idx] - strokeGive);
       }
     }
 
     if (!allFilled) {
       for (var c2 = 0; c2 < N; c2++) state.players[c2].bets[h] = "";
-      results.push({ status: "incomplete", carryBefore: carry });
+      results.push({
+        status: "incomplete",
+        carryBefore: carry,
+        reason: "⏳ 전원 스코어 입력 대기" + (carryOver && carry > 0 ? (" (이월 " + carry + "점 대기)") : "")
+      });
       continue;
+    }
+
+    function fmtTStroke(pIdx) {
+      if (type === "draw" && pIdx === jokerIdx) {
+        return "[조커:" + jokerInfo.label + netMap[pIdx] + "]";
+      }
+      return giveMap[pIdx] > 0
+        ? (netMap[pIdx] + "(" + grossMap[pIdx] + "-" + giveMap[pIdx] + ")")
+        : String(netMap[pIdx]);
     }
 
     var inA = {};
@@ -576,39 +642,67 @@ function recalcTeamBets(state) {
     teamB.forEach(function (x) { inB[x] = true; });
 
     if (type === "highlow") {
-      var bestA = Math.min.apply(null, teamA.map(function (x) { return netMap[x]; }));
-      var bestB = Math.min.apply(null, teamB.map(function (x) { return netMap[x]; }));
-      var worstA = Math.max.apply(null, teamA.map(function (x) { return netMap[x]; }));
-      var worstB = Math.max.apply(null, teamB.map(function (x) { return netMap[x]; }));
+      var bestAIdx = teamA[0];
+      var worstAIdx = teamA[0];
+      teamA.forEach(function (x) {
+        if (netMap[x] < netMap[bestAIdx]) bestAIdx = x;
+        if (netMap[x] > netMap[worstAIdx]) worstAIdx = x;
+      });
+      var bestBIdx = teamB[0];
+      var worstBIdx = teamB[0];
+      teamB.forEach(function (x) {
+        if (netMap[x] < netMap[bestBIdx]) bestBIdx = x;
+        if (netMap[x] > netMap[worstBIdx]) worstBIdx = x;
+      });
+      var bestA = netMap[bestAIdx];
+      var bestB = netMap[bestBIdx];
+      var worstA = netMap[worstAIdx];
+      var worstB = netMap[worstBIdx];
       var ptsA = 0;
       var ptsB = 0;
+      var bestMsg = "";
       if (bestA < bestB) {
-        ptsA += 1 + carryBest;
+        var bWon = 1 + carryBest;
+        ptsA += bWon;
+        bestMsg = "A +" + bWon + (carryBest > 0 ? "(이월)" : "");
         carryBest = 0;
       } else if (bestB < bestA) {
-        ptsB += 1 + carryBest;
+        var bWon2 = 1 + carryBest;
+        ptsB += bWon2;
+        bestMsg = "B +" + bWon2 + (carryBest > 0 ? "(이월)" : "");
         carryBest = 0;
-      } else if (carryOver) {
-        carryBest += 1;
+      } else {
+        if (carryOver) carryBest += 1;
+        bestMsg = carryOver ? ("이월 " + carryBest) : "무승부";
       }
+      var worstMsg = "";
       if (worstA < worstB) {
-        ptsA += 1 + carryWorst;
+        var wWon = 1 + carryWorst;
+        ptsA += wWon;
+        worstMsg = "A +" + wWon + (carryWorst > 0 ? "(이월)" : "");
         carryWorst = 0;
       } else if (worstB < worstA) {
-        ptsB += 1 + carryWorst;
+        var wWon2 = 1 + carryWorst;
+        ptsB += wWon2;
+        worstMsg = "B +" + wWon2 + (carryWorst > 0 ? "(이월)" : "");
         carryWorst = 0;
-      } else if (carryOver) {
-        carryWorst += 1;
+      } else {
+        if (carryOver) carryWorst += 1;
+        worstMsg = carryOver ? ("이월 " + carryWorst) : "무승부";
       }
       for (var r0 = 0; r0 < N; r0++) {
         if (inA[r0]) state.players[r0].bets[h] = ptsA;
         else if (inB[r0]) state.players[r0].bets[h] = ptsB;
         else state.players[r0].bets[h] = "";
       }
-      results.push({ status: "highlow", ptsA: ptsA, ptsB: ptsB });
+      var hlReason = "최고타 A(" + fmtTStroke(bestAIdx) + ") vs B(" + fmtTStroke(bestBIdx) + ") → " + bestMsg +
+        " · 최저타 A(" + fmtTStroke(worstAIdx) + ") vs B(" + fmtTStroke(worstBIdx) + ") → " + worstMsg;
+      results.push({ status: "highlow", ptsA: ptsA, ptsB: ptsB, reason: hlReason });
     } else {
       var scoreA, scoreB;
-      if (type === "mul" || (type === "draw" && cfg.drawCalc === "mul")) {
+      var isMul = (type === "mul" || (type === "draw" && cfg.drawCalc === "mul"));
+      var op = isMul ? "×" : "+";
+      if (isMul) {
         scoreA = teamA.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
         scoreB = teamB.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
       } else if (type === "fourball") {
@@ -619,8 +713,26 @@ function recalcTeamBets(state) {
         scoreB = teamB.reduce(function (acc, x) { return acc + netMap[x]; }, 0);
       }
 
+      var matchupText = "";
+      if (type === "fourball") {
+        var fbAIdx = teamA[0];
+        teamA.forEach(function (x) { if (netMap[x] < netMap[fbAIdx]) fbAIdx = x; });
+        var fbBIdx = teamB[0];
+        teamB.forEach(function (x) { if (netMap[x] < netMap[fbBIdx]) fbBIdx = x; });
+        matchupText = "🔴 A팀 최저 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 최저 " + fmtTStroke(fbBIdx);
+      } else if (type === "draw") {
+        var rParts = teamA.map(function (x) { return state.players[x].name + fmtTStroke(x); });
+        var gParts = teamB.map(function (x) { return state.players[x].name + fmtTStroke(x); });
+        matchupText = "🔴(" + rParts.join(op) + "=" + scoreA + ") vs 🟢(" + gParts.join(op) + "=" + scoreB + ")";
+      } else {
+        var aParts = teamA.map(function (x) { return fmtTStroke(x); });
+        var bParts = teamB.map(function (x) { return fmtTStroke(x); });
+        matchupText = "🔴 A팀 " + scoreA + "(" + aParts.join(op) + ") vs 🔵 B팀 " + scoreB + "(" + bParts.join(op) + ")";
+      }
+
       if (scoreA < scoreB || scoreB < scoreA) {
         var winIsA = (scoreA < scoreB);
+        var carryBeforeT = carry;
         var winPts = 1 + carry;
         carry = 0;
         for (var r1 = 0; r1 < N; r1++) {
@@ -634,13 +746,16 @@ function recalcTeamBets(state) {
             state.players[r1].bets[h] = "";
           }
         }
-        results.push({ status: winIsA ? "winA" : "winB", winPts: winPts });
+        var winName = winIsA ? (type === "draw" ? "🔴팀 승" : "A팀 승") : (type === "draw" ? "🟢팀 승" : "B팀 승");
+        var outcomeText = winName + " (+" + winPts + "점" + (carryBeforeT > 0 ? (", 이월 " + carryBeforeT + " 포함") : "") + ")";
+        results.push({ status: winIsA ? "winA" : "winB", winPts: winPts, reason: matchupText + " → " + outcomeText });
       } else {
         for (var r2 = 0; r2 < N; r2++) {
           state.players[r2].bets[h] = (inA[r2] || inB[r2]) ? 0 : "";
         }
         if (carryOver) carry += 1;
-        results.push({ status: "tie", carryAfter: carry });
+        var tieOutcome = carryOver ? ("동타 → 다음 홀 이월 · 누적 +" + carry + "점") : "동타 → 무승부 (0점)";
+        results.push({ status: "tie", carryAfter: carry, reason: matchupText + " → " + tieOutcome });
       }
     }
   }
@@ -2546,8 +2661,8 @@ function renderBetKeypadModal() {
   var isAutoMode = (cfg.mode === "skins" || cfg.mode === "team");
   var manualHoles = ensureBetManualHoles(roundState);
   var isHoleManual = isAutoMode && !!manualHoles[bkState.hole - 1];
+  var autoResults = isAutoMode ? recalcGameBetsIfAuto() : null;
   if (isAutoMode && !isHoleManual) {
-    recalcGameBetsIfAuto();
     bkState.drafts = roundState.players.map(function (p) {
       var v = normalizeBetVal(p.bets[bkState.hole - 1]);
       return v === "" ? "" : String(v);
@@ -2560,6 +2675,25 @@ function renderBetKeypadModal() {
   }
   var memoLblEl = document.getElementById("bkHoleMemoLbl");
   if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
+
+  var reasonEl = document.getElementById("bkReasonBox");
+  if (reasonEl) {
+    if (isAutoMode) {
+      var hr = (autoResults && autoResults[bkState.hole - 1]) ? autoResults[bkState.hole - 1] : null;
+      var reasonTxt = isHoleManual ? "✏️ 수동 수정됨" : ((hr && hr.reason) ? hr.reason : "");
+      if (reasonTxt) {
+        reasonEl.textContent = reasonTxt;
+        reasonEl.className = "bk-reason-box" + (isHoleManual ? " is-manual" : (cfg.mode === "team" ? " is-team" : ""));
+        reasonEl.style.display = "block";
+      } else {
+        reasonEl.style.display = "none";
+        reasonEl.textContent = "";
+      }
+    } else {
+      reasonEl.style.display = "none";
+      reasonEl.textContent = "";
+    }
+  }
 
   var quickRowEl = document.getElementById("bkQuickRow");
   var keypadGridEl = document.getElementById("bkKeypadGrid");
