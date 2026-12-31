@@ -364,16 +364,16 @@
 .rs-player-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .rs-player-num {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: #7b1e3a;
   color: #fff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -384,27 +384,53 @@
 .rs-player-input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 8px 9px;
+  padding: 7px 8px;
   border-radius: 9px;
   border: 1px solid #ced4da;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
+}
+
+.rs-hdcp-input {
+  width: 46px;
+  flex: 0 0 46px;
+  padding: 7px 4px;
+  border-radius: 9px;
+  border: 1px solid #f59f00;
+  background: #fffdf5;
+  color: #78350f;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.rs-hdcp-input::placeholder {
+  color: #b08968;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.rs-hdcp-input:focus {
+  outline: none;
+  border-color: #d97706;
+  background: #ffffff;
 }
 
 .rs-team-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
 .rs-team-btn {
-  padding: 6px 8px;
+  padding: 6px 6px;
   border-radius: 8px;
   border: 1.5px solid #ced4da;
   background: #f8f9fa;
   color: #495057;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -640,8 +666,70 @@
   color: #212529;
 }
 
+.bk-ab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bk-ab-reset-btn {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #d97706;
+  border-bottom: 2px solid #92400e;
+  background: #ffffff;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bk-ab-reset-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .bk-player-chip.readonly {
   cursor: default;
+}
+
+.hole-header-card .par-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  padding: 3px 8px;
+}
+
+.par-main {
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.par-hdcp {
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffe066;
+  letter-spacing: -0.2px;
+}
+
+.player-hdcp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59f00;
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .rs-divider {
