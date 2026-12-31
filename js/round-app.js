@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bt";
+var APP_BUILD_VERSION = "20261231bu";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -435,8 +435,8 @@ function getOfficialHoleHdcps() {
 function getPlayerHoleHdcpStrokes(state, pIdx, holeIdx0) {
   if (!state || !Array.isArray(state.players) || !state.players[pIdx]) return 0;
   var cfg = ensureGameConfig(state);
-  if (cfg.mode === "skins" && !cfg.skinsUseHdcp) return 0;
-  if (cfg.mode === "team" && !cfg.teamUseHdcp) return 0;
+  var hdcpActive = (cfg.mode === "skins" && !!cfg.skinsUseHdcp) || (cfg.mode === "team" && !!cfg.teamUseHdcp);
+  if (!hdcpActive) return 0;
   var players = state.players;
   if (players.length < 2) return 0;
   var minH = Infinity;
@@ -1438,20 +1438,22 @@ function renderHole(holeNum, scrollMiniSc) {
       var fixedDotHtml = showFixedTeam ? getTeamDotHtml(p.team) : "";
       var val = normalizeScoreVal(p.scores[h - 1]);
       var hdcpGive = getPlayerHoleHdcpStrokes(roundState, pIdx, h - 1);
-      var hdcpBadgeHtml = hdcpGive > 0 ? ('<span class="player-hdcp-badge">★-' + hdcpGive + '</span>') : '';
       var drawBadgeHtml = "";
       var hCfg = ensureGameConfig(roundState);
+      var isDrawJoker = false;
       if (hCfg.mode === "team" && hCfg.teamType === "draw") {
         var hDraw = ensureHoleDraws(roundState)[h - 1];
         var dStick = (Array.isArray(hDraw) && hDraw[pIdx]) ? hDraw[pIdx] : "";
         if (dStick === "red") drawBadgeHtml = '<span class="draw-stick-pill">🔴</span>';
         else if (dStick === "green") drawBadgeHtml = '<span class="draw-stick-pill">🟢</span>';
         else if (dStick === "black") {
+          isDrawJoker = true;
           var jLbl = (JOKER_PRESETS[hCfg.jokerPreset] || JOKER_PRESETS.bogey).label;
           var jTeamDot = (getDrawJokerTeamColor(hDraw) === "red") ? "🔴" : "🟢";
           drawBadgeHtml = '<span class="draw-stick-pill"><span>' + jTeamDot + '</span>' + buildMiniBlackStickSvg(26, 9) + '<span>조커(' + jLbl + ')</span></span>';
         }
       }
+      var hdcpBadgeHtml = (hdcpGive > 0 && !isDrawJoker) ? '<span class="player-hdcp-badge">핸디</span>' : '';
 
       if (isLiveViewerMode) {
         card.className = "player-card viewer-card" + teamCls;
