@@ -769,37 +769,77 @@
   color: #92400e;
 }
 
-.rs-bonus-section {
-  margin-top: 10px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  background: #f0fdf4;
-  border: 1px solid #86efac;
+.rs-skins-pair-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.rs-bonus-section .rs-skins-lbl {
-  color: #166534;
-}
-
-.rs-bonus-section .rs-skins-hint {
-  color: #166534;
-}
-
-.rs-bonus-chip {
-  padding: 4px 7px;
+.rs-skins-count-input {
+  width: 40px;
+  padding: 4px 4px;
   border-radius: 7px;
-  border: 1px solid #86efac;
+  border: 1.5px solid #d97706;
   background: #ffffff;
-  color: #166534;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  color: #212529;
+}
+
+.rs-skins-sep {
+  font-size: 12px;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.rs-skins-total-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+  border: 1.5px solid #f59e0b;
+}
+
+.rs-skins-total-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rs-skins-total-lbl {
+  font-size: 12px;
+  font-weight: 900;
+  color: #78350f;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rs-skins-total-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: #92400e;
+}
+
+.rs-skins-per-player {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #f59e0b;
   font-size: 11.5px;
   font-weight: 800;
-  cursor: pointer;
+  color: #92400e;
+  white-space: nowrap;
 }
 
-.rs-bonus-chip.active {
-  background: #16a34a;
-  border-color: #15803d;
-  color: #ffffff;
+.rs-skins-total-formula {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #92400e;
+  word-break: keep-all;
 }
 
 .bk-bonus-bar {
