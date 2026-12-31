@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bi";
+var APP_BUILD_VERSION = "20261231bj";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -262,6 +262,18 @@ function createDefaultRoundState(courseKey) {
     holeDraws: createEmptyHoleDraws(),
     gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
   };
+}
+
+function getDrawJokerTeamColor(drawnSticks) {
+  var r = 0;
+  var g = 0;
+  if (Array.isArray(drawnSticks)) {
+    for (var i = 0; i < drawnSticks.length; i++) {
+      if (drawnSticks[i] === "red") r++;
+      else if (drawnSticks[i] === "green") g++;
+    }
+  }
+  return (r <= g) ? "red" : "green";
 }
 
 function buildMiniBlackStickSvg(w, h) {
@@ -1425,7 +1437,8 @@ function renderHole(holeNum, scrollMiniSc) {
         else if (dStick === "green") drawBadgeHtml = '<span class="draw-stick-pill">🟢</span>';
         else if (dStick === "black") {
           var jLbl = (JOKER_PRESETS[hCfg.jokerPreset] || JOKER_PRESETS.bogey).label;
-          drawBadgeHtml = '<span class="draw-stick-pill">' + buildMiniBlackStickSvg(26, 9) + '<span>조커(' + jLbl + ')</span></span>';
+          var jTeamDot = (getDrawJokerTeamColor(hDraw) === "red") ? "🔴" : "🟢";
+          drawBadgeHtml = '<span class="draw-stick-pill"><span>' + jTeamDot + '</span>' + buildMiniBlackStickSvg(26, 9) + '<span>조커(' + jLbl + ')</span></span>';
         }
       }
 
@@ -1578,7 +1591,10 @@ function openBetResultPopup(holeNum, res) {
           var tip = drawRow[idx];
           if (tip === "red") prefixHtml = "<span>🔴</span>";
           else if (tip === "green") prefixHtml = "<span>🟢</span>";
-          else if (tip === "black") prefixHtml = buildMiniBlackStickSvg(24, 9);
+          else if (tip === "black") {
+            var jDotPop = (getDrawJokerTeamColor(drawRow) === "red") ? "🔴" : "🟢";
+            prefixHtml = '<span>' + jDotPop + '</span>' + buildMiniBlackStickSvg(24, 9);
+          }
         } else {
           if (p.team === "red") prefixHtml = "<span>🔴</span>";
           else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
@@ -4845,18 +4861,25 @@ function renderDrawTubeMarkup(names, drawnSticks) {
   var drawnCount = Math.min(names.length, drawnSticks.length);
   var groups = { red: [], green: [], black: [] };
   var remain = { red: 2, green: 2, black: 1 };
+  for (var g0 = 0; g0 < drawnCount; g0++) {
+    var t0 = drawnSticks[g0];
+    if (!DT_STICK_META[t0]) continue;
+    groups[t0].push(names[g0]);
+    if (remain[t0] > 0) remain[t0]--;
+  }
+  var hasOtherColors = (groups.red.length + groups.green.length > 0);
+  var jokerJoinDot = (getDrawJokerTeamColor(drawnSticks.slice(0, drawnCount)) === "red") ? "🔴" : "🟢";
 
   var rowsHtml = '<div class="dt-stick-list">';
   for (var i = 0; i < drawnCount; i++) {
     var tip = drawnSticks[i];
     if (!DT_STICK_META[tip]) continue;
     var meta = DT_STICK_META[tip];
-    groups[tip].push(names[i]);
-    if (remain[tip] > 0) remain[tip]--;
+    var badgeTxt = (tip === "black" && hasOtherColors) ? (meta.label + " (" + jokerJoinDot + "팀)") : meta.label;
     rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
       '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
       buildOrangeStickSvg(tip, false) +
-      '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
+      '<span class="dt-stick-badge tip-' + tip + '">' + badgeTxt + '</span>' +
       '</div>';
   }
   rowsHtml += '</div>';
@@ -4864,7 +4887,11 @@ function renderDrawTubeMarkup(names, drawnSticks) {
   var summaryParts = [];
   ["red", "green", "black"].forEach(function (k) {
     if (groups[k].length > 0) {
-      summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
+      if (k === "black" && hasOtherColors) {
+        summaryParts.push(DT_STICK_META.black.dot + " 검정(" + groups.black.map(escapeHtmlText).join(", ") + " → " + jokerJoinDot + "팀 합류)");
+      } else {
+        summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
+      }
     }
   });
   var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
