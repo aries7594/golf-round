@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231g";
+var APP_BUILD_VERSION = "20261231h";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -200,17 +200,17 @@ function createDefaultRoundState(courseKey) {
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
-    gameConfig: { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
+    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
   };
 }
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
+  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "manual", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
+    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 };
   }
   var m = state.gameConfig.mode;
-  state.gameConfig.mode = (m === "skins") ? "skins" : "manual";
+  state.gameConfig.mode = (m === "skins" || m === "manual") ? m : "none";
   var u = Number(state.gameConfig.skinsUnit);
   state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
@@ -1236,7 +1236,7 @@ function openHoleBetFromMemo(holeNum) {
  * Player Names & Round Setup / History Modal
  * ============================================================================ */
 var rsTeamDrafts = ["", "", "", ""];
-var rsGameModeDraft = "manual";
+var rsGameModeDraft = "none";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
 var landingScreenMode = "start"; // "start" | "edit"
@@ -1275,7 +1275,7 @@ function syncSetupTeamButtons() {
 }
 
 function selectSetupGameMode(mode) {
-  rsGameModeDraft = (mode === "skins") ? "skins" : "manual";
+  rsGameModeDraft = (mode === "skins" || mode === "manual") ? mode : "none";
   syncSetupGameUi();
 }
 
@@ -1346,11 +1346,13 @@ function updateSkinsTotalPreview() {
 }
 
 function syncSetupGameUi() {
+  var noneBtn = document.getElementById("rsGameBtn_none");
   var manualBtn = document.getElementById("rsGameBtn_manual");
   var skinsBtn = document.getElementById("rsGameBtn_skins");
   var optsBox = document.getElementById("rsSkinsOptsBox");
   var carryBtn = document.getElementById("rsSkinsCarryBtn");
   var hdcpBtn = document.getElementById("rsSkinsHdcpBtn");
+  if (noneBtn) noneBtn.classList.toggle("active", rsGameModeDraft === "none");
   if (manualBtn) manualBtn.classList.toggle("active", rsGameModeDraft === "manual");
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
   if (optsBox) optsBox.style.display = (rsGameModeDraft === "skins") ? "block" : "none";
@@ -3125,7 +3127,7 @@ function applyRemoteRoomData(data) {
     holeBonuses: holeBonuses,
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
+      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1 }
   };
   ensureGameConfig(roundState);
 

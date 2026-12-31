@@ -659,18 +659,18 @@
 
 .rs-game-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
 }
 
 .rs-game-btn {
-  padding: 9px 8px;
+  padding: 9px 4px;
   border-radius: 10px;
   border: 1.5px solid #ced4da;
   border-bottom: 3px solid #adb5bd;
   background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
   color: #495057;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
