@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231aw";
+var APP_BUILD_VERSION = "20261231ax";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1414,15 +1414,124 @@ function setScore(pIdx, scoreVal) {
   var autoRes = recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
-  if (autoRes && autoRes[currentHole - 1]) {
+  if (roundState.players[pIdx].scores[currentHole - 1] !== "" && autoRes && autoRes[currentHole - 1]) {
     var r = autoRes[currentHole - 1];
-    var cfg = ensureGameConfig(roundState);
-    if (r.status === "win" && roundState.players[r.winnerIdx]) {
-      showToast("🏆 " + currentHole + "H 스킨스: " + roundState.players[r.winnerIdx].name + " (" + formatSignedBet(r.potWin) + (r.skinsWon > 1 ? ", " + r.skinsWon + "스킨" : "") + ")", 2200);
-    } else if (r.status === "tie") {
-      showToast(cfg.skinsCarryOver ? ("🤝 " + currentHole + "H 동타 → 다음 홀 이월 (누적 " + r.carryAfter + "스킨)") : ("🤝 " + currentHole + "H 동타 (무승부)"), 2000);
+    if (isFinalizedAutoResult(r)) {
+      openBetResultPopup(currentHole, r);
     }
   }
+}
+
+function isFinalizedAutoResult(r) {
+  return !!(r && (r.status === "win" || r.status === "tie" || r.status === "winA" || r.status === "winB" || r.status === "highlow"));
+}
+
+function openBetResultPopup(holeNum, res) {
+  if (!roundState || !res || !isFinalizedAutoResult(res)) return;
+  var cfg = ensureGameConfig(roundState);
+  var isTeam = (cfg.mode === "team");
+  var isTie = (res.status === "tie");
+  var hIdx = holeNum - 1;
+  var unitSuffix = isTeam ? "점" : "불";
+
+  var titleEl = document.getElementById("brModalTitle");
+  if (titleEl) {
+    titleEl.textContent = (isTeam ? "👥 " : "🏆 ") + holeNum + "H " + (isTeam ? "팀전" : "스킨스") + " 결과";
+  }
+
+  var headlineTxt = "";
+  if (!isTeam) {
+    if (res.status === "win" && roundState.players[res.winnerIdx]) {
+      headlineTxt = "🏆 " + roundState.players[res.winnerIdx].name + " 승! (" + formatSignedBet(res.potWin) + "불" + (res.skinsWon > 1 ? ", 이월 포함" : "") + ")";
+    } else if (res.status === "tie") {
+      headlineTxt = cfg.skinsCarryOver
+        ? ("🤝 동타 · 다음 홀 이월 (누적 " + res.carryAfter + "스킨)")
+        : "🤝 동타 (무승부)";
+    }
+  } else {
+    if (res.status === "winA" || res.status === "winB") {
+      var wTeamName = (res.status === "winA")
+        ? (cfg.teamType === "draw" ? "🔴팀" : "🔴 A팀")
+        : (cfg.teamType === "draw" ? "🟢팀" : "🔵 B팀");
+      headlineTxt = "🏆 " + wTeamName + " 승! (+" + res.winPts + "점" + (res.winPts > 1 ? ", 이월 포함" : "") + ")";
+    } else if (res.status === "tie") {
+      headlineTxt = cfg.teamCarryOver
+        ? ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)")
+        : "🤝 동타 (무승부)";
+    } else if (res.status === "highlow") {
+      if (res.ptsA > res.ptsB) {
+        headlineTxt = "🏆 🔴 A팀 우세 (A +" + res.ptsA + "점 · B +" + res.ptsB + "점)";
+      } else if (res.ptsB > res.ptsA) {
+        headlineTxt = "🏆 🔵 B팀 우세 (A +" + res.ptsA + "점 · B +" + res.ptsB + "점)";
+      } else if (res.ptsA > 0) {
+        headlineTxt = "🤝 무승부 (A +" + res.ptsA + "점 · B +" + res.ptsB + "점)";
+      } else {
+        headlineTxt = "🤝 동타 (전 항목 무승부/이월)";
+      }
+    }
+  }
+
+  var headlineEl = document.getElementById("brHeadline");
+  if (headlineEl) {
+    headlineEl.textContent = headlineTxt;
+    headlineEl.className = "br-headline" + (isTie || (res.status === "highlow" && res.ptsA === res.ptsB) ? " is-tie" : (isTeam ? " is-team" : ""));
+  }
+
+  var playersRow = document.getElementById("brPlayersRow");
+  if (playersRow) {
+    var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
+    playersRow.innerHTML = roundState.players.map(function (p, idx) {
+      var val = normalizeBetVal(Array.isArray(p.bets) ? p.bets[hIdx] : "");
+      var isWinChip = (typeof val === "number" && val > 0);
+      var prefixHtml = "";
+      if (isTeam) {
+        if (cfg.teamType === "draw" && Array.isArray(drawRow)) {
+          var tip = drawRow[idx];
+          if (tip === "red") prefixHtml = "<span>🔴</span>";
+          else if (tip === "green") prefixHtml = "<span>🟢</span>";
+          else if (tip === "black") prefixHtml = buildMiniBlackStickSvg();
+        } else {
+          if (p.team === "red") prefixHtml = "<span>🔴</span>";
+          else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
+        }
+      }
+      var valStr = (val === "") ? "-" : (val > 0 ? (formatSignedBet(val) + unitSuffix) : ("0" + unitSuffix));
+      return '<div class="br-player-chip' + (isWinChip ? ' is-win' : '') + '">' +
+        '<span class="br-pc-name">' + prefixHtml + escapeHtmlText(p.name) + '</span>' +
+        '<span class="br-pc-val' + (isWinChip ? ' pos' : '') + '">' + valStr + '</span>' +
+        '</div>';
+    }).join("");
+  }
+
+  var reasonEl = document.getElementById("brReasonBox");
+  if (reasonEl) {
+    reasonEl.textContent = res.reason || "";
+    reasonEl.className = "br-reason-box" + (isTeam ? " is-team" : "");
+    reasonEl.style.display = res.reason ? "block" : "none";
+  }
+
+  var nextBtn = document.getElementById("brNextHoleBtn");
+  if (nextBtn) {
+    nextBtn.textContent = (holeNum >= 18) ? "📋 카드 보기" : "다음 홀 ▶";
+  }
+
+  var modal = document.getElementById("betResultPopup");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeBetResultPopup() {
+  var modal = document.getElementById("betResultPopup");
+  if (modal) modal.style.display = "none";
+}
+
+function editBetFromResultPopup() {
+  closeBetResultPopup();
+  openBetKeypadModal(0);
+}
+
+function nextHoleFromResultPopup() {
+  closeBetResultPopup();
+  saveAndNextHole();
 }
 
 function goToHole(holeNum) {
@@ -4410,7 +4519,9 @@ function loadDrawTubeSoundPref() {
 var dtState = {
   timer: null,
   shaking: false,
-  soundOn: loadDrawTubeSoundPref()
+  soundOn: loadDrawTubeSoundPref(),
+  pendingResultHole: 0,
+  pendingResult: null
 };
 
 function getDrawAudioCtx() {
@@ -4599,6 +4710,12 @@ function closeDrawTubeModal() {
   if (tube) tube.classList.remove("shaking");
   var modal = document.getElementById("drawTubeModal");
   if (modal) modal.style.display = "none";
+  if (dtState.pendingResultHole === currentHole && dtState.pendingResult) {
+    var pendingRes = dtState.pendingResult;
+    dtState.pendingResultHole = 0;
+    dtState.pendingResult = null;
+    openBetResultPopup(currentHole, pendingRes);
+  }
 }
 
 function renderDrawTubeResults(names) {
@@ -4648,9 +4765,16 @@ function renderDrawTubeResults(names) {
     ensureHoleDraws(roundState)[currentHole - 1] = stickPool.slice(0, drawnCount);
     var dCfg = ensureGameConfig(roundState);
     if (dCfg.mode === "team" && dCfg.teamType === "draw") {
-      recalcGameBetsIfAuto();
+      var drawRes = recalcGameBetsIfAuto();
       saveActiveRoundToStorage();
       renderHole(currentHole, false);
+      if (drawRes && drawRes[currentHole - 1] && isFinalizedAutoResult(drawRes[currentHole - 1])) {
+        dtState.pendingResultHole = currentHole;
+        dtState.pendingResult = drawRes[currentHole - 1];
+      } else {
+        dtState.pendingResultHole = 0;
+        dtState.pendingResult = null;
+      }
     }
   }
 }
@@ -4662,6 +4786,8 @@ function runDrawTubeShake() {
     dtState.timer = null;
   }
   dtState.shaking = true;
+  dtState.pendingResultHole = 0;
+  dtState.pendingResult = null;
 
   var tube = document.getElementById("dtTubeSvg");
   if (tube) {
