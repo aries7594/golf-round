@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bd";
+var APP_BUILD_VERSION = "20261231be";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -234,6 +234,8 @@ function createDefaultRoundState(courseKey) {
 }
 
 function buildMiniBlackStickSvg(w, h) {
+  w = w || 28;
+  h = h || 10;
   return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 136 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;">' +
     '<path d="M12 2.5 H127 C131.5 2.5, 134 6.5, 134 12 C134 17.5, 131.5 21.5, 127 21.5 H12 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.2"/>' +
     '<path d="M16 4.8 H126 C128.5 4.8, 130 6.2, 130.5 8 H16 Z" fill="#ffb347" opacity="0.72"/>' +
@@ -1532,7 +1534,7 @@ function openBetResultPopup(holeNum, res) {
           var tip = drawRow[idx];
           if (tip === "red") prefixHtml = "<span>🔴</span>";
           else if (tip === "green") prefixHtml = "<span>🟢</span>";
-          else if (tip === "black") prefixHtml = buildMiniBlackStickSvg();
+          else if (tip === "black") prefixHtml = buildMiniBlackStickSvg(24, 9);
         } else {
           if (p.team === "red") prefixHtml = "<span>🔴</span>";
           else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
