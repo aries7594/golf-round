@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230o";
+var APP_BUILD_VERSION = "20261230p";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 
@@ -932,9 +932,25 @@ function applyPlayerNamesFromModal() {
 
 function startNewRound() {
   if (!roundState) return;
-  if (!confirm("현재 점수와 내기 기록을 초기화하고 새 라운드를 시작할까요?")) {
+  var modal = document.getElementById("newRoundConfirmModal");
+  if (modal) {
+    modal.style.display = "flex";
+  } else {
+    confirmAndExecuteNewRound();
+  }
+}
+
+function closeNewRoundConfirmModal() {
+  var modal = document.getElementById("newRoundConfirmModal");
+  if (modal) modal.style.display = "none";
+}
+
+function confirmAndExecuteNewRound() {
+  if (!roundState) return;
+  if (!confirm("정말 기존 점수, 내기 기록, 메모를 모두 삭제하고 새 라운드를 시작할까요?\n(삭제 후 복구할 수 없습니다.)")) {
     return;
   }
+  closeNewRoundConfirmModal();
   roundState.roundId = makeRoundId();
   roundState.dateStr = getTodayDateStr();
   roundState.players.forEach(function (p) {
@@ -1894,6 +1910,7 @@ function isRoundFromAnotherDay(rs) {
 function resetToFreshDayRound(showNotice) {
   try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) {}
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
+  if (typeof closeNewRoundConfirmModal === "function") closeNewRoundConfirmModal();
   if (typeof closeRoundSetupModal === "function") closeRoundSetupModal(true);
   if (typeof closeScorecardModal === "function") closeScorecardModal();
   if (typeof closeDrawTubeModal === "function") closeDrawTubeModal();

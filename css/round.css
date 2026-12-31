@@ -526,6 +526,41 @@
   box-shadow: none;
 }
 
+.nr-confirm-card {
+  border-top: 5px solid #e03131;
+}
+
+.nr-confirm-title {
+  color: #c92a2a !important;
+}
+
+.nr-confirm-box {
+  background: #fff5f5 !important;
+  border-color: #ffc9c9 !important;
+  color: #212529;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.nr-btn-danger {
+  flex: 1.2;
+  padding: 11px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #c92a2a;
+  border-bottom: 3px solid #9b1c1c;
+  background: linear-gradient(180deg, #fa5252 0%, #e03131 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+.nr-btn-danger:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 /* Scorecard Modal Export Bar */
 .sc-course-meta {
   font-size: 12px;
