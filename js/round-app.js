@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230u";
+var APP_BUILD_VERSION = "20261230v";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -106,6 +106,31 @@ function ensurePlayerArrays(rs) {
     p.hdcp = (isFinite(hVal) && hVal > 0) ? Math.min(54, hVal) : 0;
   });
   ensureBetManualHoles(rs);
+  ensureHoleBonuses(rs);
+}
+
+function createEmptyHoleBonuses() {
+  var arr = [];
+  for (var i = 0; i < 18; i++) arr.push({ near: -1, long: -1 });
+  return arr;
+}
+
+function ensureHoleBonuses(state) {
+  if (!state) return createEmptyHoleBonuses();
+  var maxLen = Array.isArray(state.players) ? state.players.length : 4;
+  var out = [];
+  for (var i = 0; i < 18; i++) {
+    var src = (Array.isArray(state.holeBonuses) && state.holeBonuses[i] && typeof state.holeBonuses[i] === "object")
+      ? state.holeBonuses[i]
+      : null;
+    var nIdx = (src && src.near !== undefined && src.near !== null && src.near !== "") ? Math.round(Number(src.near)) : -1;
+    var lIdx = (src && src.long !== undefined && src.long !== null && src.long !== "") ? Math.round(Number(src.long)) : -1;
+    if (!isFinite(nIdx) || nIdx < 0 || nIdx >= maxLen) nIdx = -1;
+    if (!isFinite(lIdx) || lIdx < 0 || lIdx >= maxLen) lIdx = -1;
+    out.push({ near: nIdx, long: lIdx });
+  }
+  state.holeBonuses = out;
+  return out;
 }
 
 function ensureBetManualHoles(state) {
@@ -174,14 +199,15 @@ function createDefaultRoundState(courseKey) {
     ],
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
-    gameConfig: { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true }
+    holeBonuses: createEmptyHoleBonuses(),
+    gameConfig: { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 }
   };
 }
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true };
+  if (!state) return { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true };
+    state.gameConfig = { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins") ? "skins" : "manual";
@@ -189,7 +215,37 @@ function ensureGameConfig(state) {
   state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 1;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
   state.gameConfig.skinsUseHdcp = (state.gameConfig.skinsUseHdcp !== false);
+  var nb = Number(state.gameConfig.nearBonus);
+  state.gameConfig.nearBonus = (isFinite(nb) && nb > 0) ? Math.round(nb * 100) / 100 : 0;
+  var lb = Number(state.gameConfig.longBonus);
+  state.gameConfig.longBonus = (isFinite(lb) && lb > 0) ? Math.round(lb * 100) / 100 : 0;
   return state.gameConfig;
+}
+
+function calcHoleBonusDeltas(state, holeIdx0) {
+  var N = (state && Array.isArray(state.players)) ? state.players.length : 0;
+  var deltas = new Array(N).fill(0);
+  if (N < 2) return { hasAny: false, deltas: deltas };
+  var cfg = ensureGameConfig(state);
+  var hb = ensureHoleBonuses(state)[holeIdx0] || { near: -1, long: -1 };
+  var hasAny = false;
+  if (cfg.nearBonus > 0 && hb.near >= 0 && hb.near < N) {
+    hasAny = true;
+    for (var i = 0; i < N; i++) {
+      deltas[i] += (i === hb.near) ? (cfg.nearBonus * (N - 1)) : (-cfg.nearBonus);
+    }
+  }
+  if (cfg.longBonus > 0 && hb.long >= 0 && hb.long < N) {
+    hasAny = true;
+    for (var j = 0; j < N; j++) {
+      deltas[j] += (j === hb.long) ? (cfg.longBonus * (N - 1)) : (-cfg.longBonus);
+    }
+  }
+  for (var k = 0; k < N; k++) {
+    deltas[k] = Math.round(deltas[k] * 100) / 100;
+    if (Object.is(deltas[k], -0)) deltas[k] = 0;
+  }
+  return { hasAny: hasAny, deltas: deltas };
 }
 
 function getOfficialHoleHdcps() {
@@ -283,7 +339,10 @@ function recalcSkinsBets(state) {
     }
 
     if (!allFilled) {
-      for (var i2 = 0; i2 < N; i2++) state.players[i2].bets[h] = "";
+      var bonusInc = calcHoleBonusDeltas(state, h);
+      for (var i2 = 0; i2 < N; i2++) {
+        state.players[i2].bets[h] = bonusInc.hasAny ? bonusInc.deltas[i2] : "";
+      }
       results.push({ status: "incomplete", carryBefore: carry, carryAfter: carry });
       continue;
     }
@@ -293,18 +352,24 @@ function recalcSkinsBets(state) {
       if (effScores[i3] === minVal) winners.push(i3);
     }
 
+    var bonus = calcHoleBonusDeltas(state, h);
     if (winners.length === 1) {
       var winnerIdx = winners[0];
       var skinsWon = 1 + carry;
       var loss = Math.round(-unit * skinsWon * 100) / 100;
       var win = Math.round(unit * skinsWon * (N - 1) * 100) / 100;
       for (var i4 = 0; i4 < N; i4++) {
-        state.players[i4].bets[h] = (i4 === winnerIdx) ? win : loss;
+        var baseVal = (i4 === winnerIdx) ? win : loss;
+        var totalVal = Math.round((baseVal + bonus.deltas[i4]) * 100) / 100;
+        if (Object.is(totalVal, -0)) totalVal = 0;
+        state.players[i4].bets[h] = totalVal;
       }
       results.push({ status: "win", winnerIdx: winnerIdx, skinsWon: skinsWon, potWin: win, carryAfter: 0 });
       carry = 0;
     } else {
-      for (var i5 = 0; i5 < N; i5++) state.players[i5].bets[h] = 0;
+      for (var i5 = 0; i5 < N; i5++) {
+        state.players[i5].bets[h] = bonus.hasAny ? bonus.deltas[i5] : 0;
+      }
       if (carryOver) carry += 1;
       results.push({ status: "tie", carryAfter: carry });
     }
@@ -835,8 +900,10 @@ function renderHole(holeNum, scrollMiniSc) {
     var hbText = document.getElementById("holeBetBtnText");
     if (hbIcon) hbIcon.textContent = (gCfg.mode === "skins") ? "🏆" : "💰";
     if (hbText) hbText.textContent = (gCfg.mode === "skins") ? "스킨스" : "내기";
+    var hbCur = ensureHoleBonuses(roundState)[h - 1];
+    var hasHoleBonus = !!(hbCur && (hbCur.near >= 0 || hbCur.long >= 0));
     var hasHoleMemo = Array.isArray(roundState.notes) && String(roundState.notes[h - 1] || "").trim() !== "";
-    var hasHoleBet = hasHoleMemo || roundState.players.some(function (p) {
+    var hasHoleBet = hasHoleBonus || hasHoleMemo || roundState.players.some(function (p) {
       return normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "") !== "";
     });
     holeBetBtn.classList.toggle("has-bet", hasHoleBet);
@@ -1168,6 +1235,26 @@ function toggleSetupSkinsHdcp() {
   syncSetupGameUi();
 }
 
+function setSetupBonusAmt(kind, val) {
+  var inp = document.getElementById(kind === "long" ? "rsLongBonusInput" : "rsNearBonusInput");
+  if (inp) inp.value = String(val);
+  syncSetupBonusChips();
+}
+
+function syncSetupBonusChips() {
+  var nearInp = document.getElementById("rsNearBonusInput");
+  var longInp = document.getElementById("rsLongBonusInput");
+  var nearVal = nearInp ? Number(nearInp.value) : 0;
+  var longVal = longInp ? Number(longInp.value) : 0;
+  var chips = document.querySelectorAll(".rs-bonus-chip");
+  for (var i = 0; i < chips.length; i++) {
+    var k = chips[i].getAttribute("data-kind");
+    var cv = Number(chips[i].textContent);
+    var target = (k === "long") ? longVal : nearVal;
+    chips[i].classList.toggle("active", isFinite(target) && target === cv);
+  }
+}
+
 function syncSetupGameUi() {
   var manualBtn = document.getElementById("rsGameBtn_manual");
   var skinsBtn = document.getElementById("rsGameBtn_skins");
@@ -1218,8 +1305,13 @@ function openRoundSetupModal(focusPlayerIdx) {
   rsSkinsHdcpDraft = cfg.skinsUseHdcp;
   var unitInp = document.getElementById("rsSkinsUnitInput");
   if (unitInp) unitInp.value = String(cfg.skinsUnit);
+  var nearInp = document.getElementById("rsNearBonusInput");
+  var longInp = document.getElementById("rsLongBonusInput");
+  if (nearInp) nearInp.value = String(cfg.nearBonus);
+  if (longInp) longInp.value = String(cfg.longBonus);
   syncSetupTeamButtons();
   syncSetupGameUi();
+  syncSetupBonusChips();
   var modal = document.getElementById("roundSetupModal");
   if (modal) modal.style.display = "flex";
 
@@ -1251,6 +1343,11 @@ function hasUnsavedSetupChanges() {
     }
   }
   var cfg = ensureGameConfig(roundState);
+  var nearInp = document.getElementById("rsNearBonusInput");
+  var longInp = document.getElementById("rsLongBonusInput");
+  var curNear = nearInp ? Math.max(0, Math.round((Number(nearInp.value) || 0) * 100) / 100) : cfg.nearBonus;
+  var curLong = longInp ? Math.max(0, Math.round((Number(longInp.value) || 0) * 100) / 100) : cfg.longBonus;
+  if (curNear !== cfg.nearBonus || curLong !== cfg.longBonus) return true;
   if (rsGameModeDraft !== cfg.mode) return true;
   if (rsGameModeDraft === "skins") {
     var unitInp = document.getElementById("rsSkinsUnitInput");
@@ -1312,12 +1409,24 @@ function applyPlayerNamesFromModal() {
     roundState.betManualHoles = new Array(18).fill(false);
   }
 
+  var nearInp = document.getElementById("rsNearBonusInput");
+  var longInp = document.getElementById("rsLongBonusInput");
+  var nearVal = nearInp ? Number(nearInp.value) : 0;
+  var longVal = longInp ? Number(longInp.value) : 0;
+  if (!isFinite(nearVal) || nearVal < 0) nearVal = 0;
+  if (!isFinite(longVal) || longVal < 0) longVal = 0;
+  nearVal = Math.round(nearVal * 100) / 100;
+  longVal = Math.round(longVal * 100) / 100;
+
   roundState.players = newPlayers;
+  ensureHoleBonuses(roundState);
   roundState.gameConfig = {
     mode: rsGameModeDraft,
     skinsUnit: unitVal,
     skinsCarryOver: !!rsSkinsCarryDraft,
-    skinsUseHdcp: !!rsSkinsHdcpDraft
+    skinsUseHdcp: !!rsSkinsHdcpDraft,
+    nearBonus: nearVal,
+    longBonus: longVal
   };
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
@@ -1355,6 +1464,7 @@ function confirmAndExecuteNewRound() {
   });
   roundState.notes = new Array(18).fill("");
   roundState.betManualHoles = new Array(18).fill(false);
+  roundState.holeBonuses = createEmptyHoleBonuses();
   currentHole = 1;
   saveActiveRoundToStorage();
   renderHole(1, true);
@@ -1380,12 +1490,73 @@ function ensureNotesArray(state) {
 
 function getFilledHoleMemos() {
   var list = [];
-  if (!roundState || !Array.isArray(roundState.notes)) return list;
+  if (!roundState) return list;
+  var bonuses = ensureHoleBonuses(roundState);
+  var players = Array.isArray(roundState.players) ? roundState.players : [];
   for (var h = 1; h <= 18; h++) {
-    var txt = String(roundState.notes[h - 1] || "").trim();
-    if (txt !== "") list.push({ hole: h, text: txt });
+    var parts = [];
+    var hb = bonuses[h - 1];
+    if (hb && hb.near >= 0 && players[hb.near]) {
+      parts.push("🎯니어:" + players[hb.near].name);
+    }
+    if (hb && hb.long >= 0 && players[hb.long]) {
+      parts.push("🚀롱기:" + players[hb.long].name);
+    }
+    var txt = (Array.isArray(roundState.notes) ? String(roundState.notes[h - 1] || "") : "").trim();
+    if (txt !== "") parts.push(txt);
+    if (parts.length > 0) list.push({ hole: h, text: parts.join(" · ") });
   }
   return list;
+}
+
+function toggleHoleBonusWinner(kind, pIdx) {
+  if (!roundState || isLiveViewerMode || !Array.isArray(roundState.players)) return;
+  var N = roundState.players.length;
+  if (N < 2 || pIdx < 0 || pIdx >= N) return;
+  var cfg = ensureGameConfig(roundState);
+  var amt = (kind === "long") ? cfg.longBonus : cfg.nearBonus;
+  if (amt <= 0) return;
+
+  var h0 = bkState.hole - 1;
+  var hb = ensureHoleBonuses(roundState)[h0];
+  var prevWinner = hb[kind];
+  var nextWinner = (prevWinner === pIdx) ? -1 : pIdx;
+  hb[kind] = nextWinner;
+
+  var isAutoSkinsHole = (cfg.mode === "skins" && !ensureBetManualHoles(roundState)[h0]);
+  if (isAutoSkinsHole) {
+    recalcSkinsBets(roundState);
+    bkState.drafts = roundState.players.map(function (p) {
+      var v = normalizeBetVal(p.bets[h0]);
+      return v === "" ? "" : String(v);
+    });
+  } else {
+    for (var i = 0; i < N; i++) {
+      var cur = normalizeBetVal(roundState.players[i].bets[h0]);
+      var num = (cur === "") ? 0 : cur;
+      if (prevWinner >= 0 && prevWinner < N) {
+        num -= (i === prevWinner) ? (amt * (N - 1)) : (-amt);
+      }
+      if (nextWinner >= 0 && nextWinner < N) {
+        num += (i === nextWinner) ? (amt * (N - 1)) : (-amt);
+      }
+      num = Math.round(num * 100) / 100;
+      if (Object.is(num, -0)) num = 0;
+      roundState.players[i].bets[h0] = num;
+      bkState.drafts[i] = String(num);
+    }
+  }
+
+  saveActiveRoundToStorage();
+  renderHole(currentHole, false);
+  renderBetKeypadModal();
+  var label = (kind === "long") ? "🚀 롱기" : "🎯 니어";
+  if (nextWinner >= 0 && roundState.players[nextWinner]) {
+    var pot = Math.round(amt * (N - 1) * 100) / 100;
+    showToast(label + " 우승: " + roundState.players[nextWinner].name + " (" + formatSignedBet(pot) + ")", 1800);
+  } else {
+    showToast(label + " 우승 선택을 취소했습니다.", 1400);
+  }
 }
 
 function onBetHoleMemoInput(val) {
@@ -1557,11 +1728,20 @@ function renderBetKeypadModal() {
 
   if (bannerEl) {
     if (isAutoSkins) {
+      var hbInfo = ensureHoleBonuses(roundState)[bkState.hole - 1] || { near: -1, long: -1 };
+      var bonusBadges = [];
+      if (cfg.nearBonus > 0 && hbInfo.near >= 0 && roundState.players[hbInfo.near]) {
+        bonusBadges.push("🎯니어 " + escapeHtmlText(roundState.players[hbInfo.near].name));
+      }
+      if (cfg.longBonus > 0 && hbInfo.long >= 0 && roundState.players[hbInfo.long]) {
+        bonusBadges.push("🚀롱기 " + escapeHtmlText(roundState.players[hbInfo.long].name));
+      }
+      var bonusTail = bonusBadges.length > 0 ? (" · " + bonusBadges.join(" · ")) : "";
       var cfgLine = '인당 <b>' + cfg.skinsUnit + '</b> · ' + (cfg.skinsCarryOver ? '이월 ON' : '이월 OFF') + ' · ' + (cfg.skinsUseHdcp ? '핸디 ON' : '핸디 OFF');
       if (isHoleManual) {
         bannerEl.innerHTML = '<div class="bk-ab-top"><span class="bk-ab-cfg">' + cfgLine + '</span>' +
           '<button type="button" class="bk-ab-reset-btn" onclick="resetHoleBetToAuto()">🔄 자동 복원</button></div>' +
-          '<div class="bk-ab-msg">✏️ 이 홀은 수동으로 수정되었습니다</div>';
+          '<div class="bk-ab-msg">✏️ 이 홀은 수동으로 수정되었습니다' + bonusTail + '</div>';
       } else {
         var hr = (autoResults && autoResults[bkState.hole - 1]) ? autoResults[bkState.hole - 1] : { status: "incomplete", carryBefore: 0, carryAfter: 0 };
         var statusMsg = "";
@@ -1576,12 +1756,41 @@ function renderBetKeypadModal() {
           statusMsg = "전원 점수를 입력하면 자동 정산됩니다" + waitExtra;
         }
         bannerEl.innerHTML = '<div class="bk-ab-cfg">' + cfgLine + ' · <span style="font-weight:600;">눌러서 수동 수정 가능</span></div>' +
-          '<div class="bk-ab-msg">' + statusMsg + '</div>';
+          '<div class="bk-ab-msg">' + statusMsg + bonusTail + '</div>';
       }
       bannerEl.style.display = "block";
     } else {
       bannerEl.style.display = "none";
       bannerEl.innerHTML = "";
+    }
+  }
+  var bonusBarEl = document.getElementById("bkBonusBar");
+  if (bonusBarEl) {
+    var N = roundState.players.length;
+    if (N >= 2 && (cfg.nearBonus > 0 || cfg.longBonus > 0)) {
+      var hbRow = ensureHoleBonuses(roundState)[bkState.hole - 1] || { near: -1, long: -1 };
+      var bHtml = "";
+      if (cfg.nearBonus > 0) {
+        var nearPot = Math.round(cfg.nearBonus * (N - 1) * 100) / 100;
+        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + nearPot + ')</span><div class="bk-bonus-pills">';
+        roundState.players.forEach(function (pl, pi) {
+          bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.near === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
+        });
+        bHtml += '</div></div>';
+      }
+      if (cfg.longBonus > 0) {
+        var longPot = Math.round(cfg.longBonus * (N - 1) * 100) / 100;
+        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + longPot + ')</span><div class="bk-bonus-pills">';
+        roundState.players.forEach(function (pl, pi) {
+          bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.long === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
+        });
+        bHtml += '</div></div>';
+      }
+      bonusBarEl.innerHTML = bHtml;
+      bonusBarEl.style.display = "flex";
+    } else {
+      bonusBarEl.style.display = "none";
+      bonusBarEl.innerHTML = "";
     }
   }
   if (quickRowEl) quickRowEl.style.display = "";
@@ -2461,6 +2670,7 @@ function buildLiveRoomPayload() {
     players: cleanPlayers,
     notes: cleanNotes,
     betManualHoles: ensureBetManualHoles(roundState).slice(),
+    holeBonuses: ensureHoleBonuses(roundState).slice(),
     gameConfig: ensureGameConfig(roundState),
     updatedAt: Date.now()
   };
@@ -2709,6 +2919,15 @@ function applyRemoteRoomData(data) {
     return (v === null || v === undefined) ? "" : String(v);
   });
   var betManualHoles = normalizeFixed18(data.betManualHoles, function (v) { return !!v; });
+  var holeBonuses = normalizeFixed18(data.holeBonuses, function (v) {
+    if (!v || typeof v !== "object") return { near: -1, long: -1 };
+    var nIdx = (v.near !== undefined && v.near !== null && v.near !== "") ? Math.round(Number(v.near)) : -1;
+    var lIdx = (v.long !== undefined && v.long !== null && v.long !== "") ? Math.round(Number(v.long)) : -1;
+    return {
+      near: (isFinite(nIdx) && nIdx >= 0 && nIdx < players.length) ? nIdx : -1,
+      long: (isFinite(lIdx) && lIdx >= 0 && lIdx < players.length) ? lIdx : -1
+    };
+  });
 
   var targetCourseKey = String(data.courseKey || DEFAULT_FALLBACK_COURSE_KEY);
   var prevTee = (roundState && roundState.teeKey) ? roundState.teeKey : "white";
@@ -2725,9 +2944,10 @@ function applyRemoteRoomData(data) {
     players: players,
     notes: notes,
     betManualHoles: betManualHoles,
+    holeBonuses: holeBonuses,
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true }
+      : { mode: "manual", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, longBonus: 0 }
   };
   ensureGameConfig(roundState);
 

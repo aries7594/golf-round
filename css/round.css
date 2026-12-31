@@ -645,6 +645,96 @@
   color: #92400e;
 }
 
+.rs-bonus-section {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+}
+
+.rs-bonus-section .rs-skins-lbl {
+  color: #166534;
+}
+
+.rs-bonus-section .rs-skins-hint {
+  color: #166534;
+}
+
+.rs-bonus-chip {
+  padding: 4px 7px;
+  border-radius: 7px;
+  border: 1px solid #86efac;
+  background: #ffffff;
+  color: #166534;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rs-bonus-chip.active {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.bk-bonus-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  background: #f0fdf4;
+  border-bottom: 1px solid #bbf7d0;
+}
+
+.bk-bonus-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bk-bonus-lbl {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #166534;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bk-bonus-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.bk-bonus-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #86efac;
+  border-bottom: 2px solid #22c55e;
+  background: #ffffff;
+  color: #166534;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bk-bonus-pill.active {
+  background: #16a34a;
+  border-color: #15803d;
+  border-bottom-color: #14532d;
+  color: #ffffff;
+}
+
+.bk-bonus-pill:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .bk-auto-banner {
   padding: 8px 11px;
   background: #fffbeb;
