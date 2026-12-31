@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231be";
+var APP_BUILD_VERSION = "20261231bf";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -4783,12 +4783,97 @@ function shuffleDrawArray(arr) {
   return copy;
 }
 
+function getCurrentHoleSavedDraw() {
+  if (!roundState) return null;
+  var d = ensureHoleDraws(roundState)[currentHole - 1];
+  return (Array.isArray(d) && d.length > 0) ? d : null;
+}
+
+function renderDrawTubeMarkup(names, drawnSticks) {
+  var box = document.getElementById("dtResultBox");
+  if (!box) return;
+
+  var drawnCount = Math.min(names.length, drawnSticks.length);
+  var groups = { red: [], green: [], black: [] };
+  var remain = { red: 2, green: 2, black: 1 };
+
+  var rowsHtml = '<div class="dt-stick-list">';
+  for (var i = 0; i < drawnCount; i++) {
+    var tip = drawnSticks[i];
+    if (!DT_STICK_META[tip]) continue;
+    var meta = DT_STICK_META[tip];
+    groups[tip].push(names[i]);
+    if (remain[tip] > 0) remain[tip]--;
+    rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
+      '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
+      buildOrangeStickSvg(tip, false) +
+      '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
+      '</div>';
+  }
+  rowsHtml += '</div>';
+
+  var summaryParts = [];
+  ["red", "green", "black"].forEach(function (k) {
+    if (groups[k].length > 0) {
+      summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
+    }
+  });
+  var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
+
+  var leftovers = [];
+  ["red", "green", "black"].forEach(function (k) {
+    for (var c = 0; c < remain[k]; c++) leftovers.push(k);
+  });
+  var leftoverHtml = "";
+  if (leftovers.length > 0) {
+    leftoverHtml = '<div class="dt-stick-leftover"><span>통에 남은 작대기:</span>' +
+      leftovers.map(function (tipKey) {
+        var lm = DT_STICK_META[tipKey];
+        return '<span class="dt-leftover-item">' + buildOrangeStickSvg(tipKey, true) + '<span>' + lm.dot + ' ' + lm.label + '</span></span>';
+      }).join("") +
+      '</div>';
+  }
+
+  box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
+}
+
+function onDrawTubeTrigger() {
+  if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  if (dtState.shaking) return;
+  if (getCurrentHoleSavedDraw()) {
+    if (!confirm("이미 " + currentHole + "H 뽑기 결과가 있습니다. 다시 뽑을까요?")) return;
+  }
+  runDrawTubeShake();
+}
+
 function openDrawTubeModal() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  if (dtState.timer) {
+    clearTimeout(dtState.timer);
+    dtState.timer = null;
+  }
+  dtState.shaking = false;
+  var tube = document.getElementById("dtTubeSvg");
+  if (tube) tube.classList.remove("shaking");
+
   var modal = document.getElementById("drawTubeModal");
   if (modal) modal.style.display = "flex";
   syncDrawTubeSoundBtn();
-  runDrawTubeShake();
+
+  var savedDraw = getCurrentHoleSavedDraw();
+  var statusEl = document.getElementById("dtStatusText");
+  var redrawBtn = document.getElementById("dtRedrawBtn");
+  var box = document.getElementById("dtResultBox");
+  if (savedDraw) {
+    var names = roundState.players.map(function (p) { return p.name; });
+    renderDrawTubeMarkup(names, savedDraw);
+    if (statusEl) statusEl.textContent = currentHole + "H 저장된 뽑기 결과입니다.";
+    if (redrawBtn) redrawBtn.textContent = "🔄 다시 뽑기";
+  } else {
+    if (statusEl) statusEl.textContent = "뽑기통을 누르거나 아래 [뽑기] 버튼을 눌러 시작하세요";
+    if (box) box.innerHTML = '<div class="dt-empty-msg">아직 ' + currentHole + 'H 뽑기를 하지 않았습니다.</div>';
+    if (redrawBtn) redrawBtn.textContent = "뽑기";
+  }
 }
 
 function closeDrawTubeModal() {
@@ -4810,50 +4895,13 @@ function closeDrawTubeModal() {
 }
 
 function renderDrawTubeResults(names) {
-  var box = document.getElementById("dtResultBox");
-  if (!box) return;
-
   // Exact 5-stick pool: 2 red, 2 green, 1 black
   var stickPool = shuffleDrawArray(["red", "red", "green", "green", "black"]);
-  var drawnCount = Math.min(names.length, stickPool.length);
-  var groups = { red: [], green: [], black: [] };
-
-  var rowsHtml = '<div class="dt-stick-list">';
-  for (var i = 0; i < drawnCount; i++) {
-    var tip = stickPool[i];
-    var meta = DT_STICK_META[tip];
-    groups[tip].push(names[i]);
-    rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
-      '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
-      buildOrangeStickSvg(tip, false) +
-      '<span class="dt-stick-badge tip-' + tip + '">' + meta.label + '</span>' +
-      '</div>';
-  }
-  rowsHtml += '</div>';
-
-  var summaryParts = [];
-  ["red", "green", "black"].forEach(function (k) {
-    if (groups[k].length > 0) {
-      summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
-    }
-  });
-  var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
-
-  var leftovers = stickPool.slice(drawnCount);
-  var leftoverHtml = "";
-  if (leftovers.length > 0) {
-    leftoverHtml = '<div class="dt-stick-leftover"><span>통에 남은 작대기:</span>' +
-      leftovers.map(function (tipKey) {
-        var lm = DT_STICK_META[tipKey];
-        return '<span class="dt-leftover-item">' + buildOrangeStickSvg(tipKey, true) + '<span>' + lm.dot + ' ' + lm.label + '</span></span>';
-      }).join("") +
-      '</div>';
-  }
-
-  box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
+  var drawn = stickPool.slice(0, Math.min(names.length, stickPool.length));
+  renderDrawTubeMarkup(names, drawn);
 
   if (!isLiveViewerMode && roundState) {
-    ensureHoleDraws(roundState)[currentHole - 1] = stickPool.slice(0, drawnCount);
+    ensureHoleDraws(roundState)[currentHole - 1] = drawn;
     var dCfg = ensureGameConfig(roundState);
     if (dCfg.mode === "team" && dCfg.teamType === "draw") {
       var drawRes = recalcGameBetsIfAuto();
@@ -4866,6 +4914,8 @@ function renderDrawTubeResults(names) {
         dtState.pendingResultHole = 0;
         dtState.pendingResult = null;
       }
+    } else {
+      saveActiveRoundToStorage();
     }
   }
 }
@@ -4908,7 +4958,9 @@ function runDrawTubeShake() {
     var names = roundState.players.map(function (p) { return p.name; });
     renderDrawTubeResults(names);
     playDrawRevealChime();
-    if (statusEl) statusEl.textContent = "결과 공개! (통을 터치해도 다시 뽑기)";
+    var redrawBtn = document.getElementById("dtRedrawBtn");
+    if (redrawBtn) redrawBtn.textContent = "🔄 다시 뽑기";
+    if (statusEl) statusEl.textContent = currentHole + "H 결과 공개! (다시 뽑으려면 통이나 [다시 뽑기]를 누르세요)";
   }, 950);
 }
 
