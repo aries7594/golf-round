@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ai";
+var APP_BUILD_VERSION = "20261231aj";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -107,6 +107,29 @@ function ensurePlayerArrays(rs) {
   });
   ensureBetManualHoles(rs);
   ensureHoleBonuses(rs);
+  ensureHoleDraws(rs);
+}
+
+function createEmptyHoleDraws() {
+  return new Array(18).fill(null);
+}
+
+function ensureHoleDraws(state) {
+  if (!state) return createEmptyHoleDraws();
+  var out = [];
+  for (var i = 0; i < 18; i++) {
+    var src = (Array.isArray(state.holeDraws) && Array.isArray(state.holeDraws[i])) ? state.holeDraws[i] : null;
+    if (!src) {
+      out.push(null);
+    } else {
+      var clean = src.map(function (v) {
+        return (v === "red" || v === "green" || v === "black") ? v : "";
+      });
+      out.push(clean);
+    }
+  }
+  state.holeDraws = out;
+  return out;
 }
 
 function createEmptyHoleBonuses() {
@@ -161,7 +184,7 @@ function getTeamPrefixText(team) {
   return "";
 }
 
-function calcTeamBetTotals(players) {
+function calcTeamBetTotals(players, state) {
   var res = { hasTeams: false, redSum: 0, redCount: 0, blueSum: 0, blueCount: 0 };
   (players || []).forEach(function (p) {
     if (p.team !== "red" && p.team !== "blue") return;
@@ -175,6 +198,11 @@ function calcTeamBetTotals(players) {
       if (bs.filled > 0) res.blueSum += bs.sum;
     }
   });
+  var cfg = state ? ensureGameConfig(state) : null;
+  if (cfg && cfg.mode === "team" && cfg.teamType !== "draw") {
+    if (res.redCount > 0) res.redSum = res.redSum / res.redCount;
+    if (res.blueCount > 0) res.blueSum = res.blueSum / res.blueCount;
+  }
   res.redSum = Math.round(res.redSum * 100) / 100;
   res.blueSum = Math.round(res.blueSum * 100) / 100;
   return res;
@@ -200,9 +228,18 @@ function createDefaultRoundState(courseKey) {
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
-    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 }
+    holeDraws: createEmptyHoleDraws(),
+    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0, teamCarryOver: true, teamUseHdcp: true }
   };
 }
+
+var TEAM_TYPE_LABELS = {
+  mul: "곱하기",
+  add: "더하기",
+  fourball: "포볼",
+  highlow: "하이-로우",
+  draw: "뽑기"
+};
 
 var TEAM_TYPE_DESCS = {
   mul: "팀 타수 곱으로 홀별 승부",
@@ -213,9 +250,9 @@ var TEAM_TYPE_DESCS = {
 };
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 };
+  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0, teamCarryOver: true, teamUseHdcp: true };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 };
+    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0, teamCarryOver: true, teamUseHdcp: true };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins" || m === "team" || m === "manual") ? m : "none";
@@ -223,6 +260,8 @@ function ensureGameConfig(state) {
   state.gameConfig.teamType = (tt && TEAM_TYPE_DESCS[tt]) ? tt : "mul";
   var js = Number(state.gameConfig.jokerScore);
   state.gameConfig.jokerScore = (isFinite(js) && js > 0) ? Math.min(10000, Math.round(js * 100) / 100) : 0;
+  state.gameConfig.teamCarryOver = (state.gameConfig.teamCarryOver !== false);
+  state.gameConfig.teamUseHdcp = (state.gameConfig.teamUseHdcp !== false);
   var u = Number(state.gameConfig.skinsUnit);
   state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
@@ -324,6 +363,7 @@ function getPlayerHoleHdcpStrokes(state, pIdx, holeIdx0) {
   if (!state || !Array.isArray(state.players) || !state.players[pIdx]) return 0;
   var cfg = ensureGameConfig(state);
   if (cfg.mode === "skins" && !cfg.skinsUseHdcp) return 0;
+  if (cfg.mode === "team" && !cfg.teamUseHdcp) return 0;
   var players = state.players;
   if (players.length < 2) return 0;
   var minH = Infinity;
@@ -420,11 +460,182 @@ function recalcSkinsBets(state) {
   return results;
 }
 
+function recalcTeamBets(state) {
+  if (!state || !Array.isArray(state.players)) return [];
+  ensurePlayerArrays(state);
+  var manualHoles = ensureBetManualHoles(state);
+  var draws = ensureHoleDraws(state);
+  var cfg = ensureGameConfig(state);
+  var pars = getOfficialPars();
+  var type = cfg.teamType;
+  var carryOver = cfg.teamCarryOver;
+  var useHdcp = cfg.teamUseHdcp;
+  var jokerScore = cfg.jokerScore;
+  var N = state.players.length;
+  var results = [];
+  var carry = 0;
+  var carryBest = 0;
+  var carryWorst = 0;
+
+  for (var h = 0; h < 18; h++) {
+    if (manualHoles[h]) {
+      results.push({ status: "manual" });
+      carry = 0;
+      carryBest = 0;
+      carryWorst = 0;
+      continue;
+    }
+
+    var teamA = [];
+    var teamB = [];
+    var jokerIdx = -1;
+    if (type === "draw") {
+      var d = draws[h];
+      if (!Array.isArray(d) || d.length < 2) {
+        for (var c0 = 0; c0 < N; c0++) state.players[c0].bets[h] = "";
+        results.push({ status: "nodraw" });
+        continue;
+      }
+      var reds = [];
+      var greens = [];
+      var blacks = [];
+      for (var di = 0; di < Math.min(N, d.length); di++) {
+        if (d[di] === "red") reds.push(di);
+        else if (d[di] === "green") greens.push(di);
+        else if (d[di] === "black") blacks.push(di);
+      }
+      if (blacks.length > 0) {
+        jokerIdx = blacks[0];
+        blacks.forEach(function (bi) {
+          if (reds.length <= greens.length) reds.push(bi);
+          else greens.push(bi);
+        });
+      }
+      teamA = reds;
+      teamB = greens;
+    } else {
+      for (var ti = 0; ti < N; ti++) {
+        if (state.players[ti].team === "red") teamA.push(ti);
+        else if (state.players[ti].team === "blue") teamB.push(ti);
+      }
+    }
+
+    if (teamA.length === 0 || teamB.length === 0) {
+      for (var c1 = 0; c1 < N; c1++) state.players[c1].bets[h] = "";
+      results.push({ status: "incomplete" });
+      continue;
+    }
+
+    var participants = teamA.concat(teamB);
+    var allFilled = true;
+    var netMap = {};
+    var hPar = Number(pars[h]) || 4;
+    for (var pi = 0; pi < participants.length; pi++) {
+      var idx = participants[pi];
+      var raw = normalizeScoreVal(state.players[idx].scores[h]);
+      if (raw === "") {
+        allFilled = false;
+        break;
+      }
+      var strokeGive = useHdcp ? getPlayerHoleHdcpStrokes(state, idx, h) : 0;
+      netMap[idx] = Math.max(1, hPar + raw - strokeGive);
+    }
+
+    if (!allFilled) {
+      for (var c2 = 0; c2 < N; c2++) state.players[c2].bets[h] = "";
+      results.push({ status: "incomplete", carryBefore: carry });
+      continue;
+    }
+
+    var inA = {};
+    var inB = {};
+    teamA.forEach(function (x) { inA[x] = true; });
+    teamB.forEach(function (x) { inB[x] = true; });
+
+    if (type === "highlow") {
+      var bestA = Math.min.apply(null, teamA.map(function (x) { return netMap[x]; }));
+      var bestB = Math.min.apply(null, teamB.map(function (x) { return netMap[x]; }));
+      var worstA = Math.max.apply(null, teamA.map(function (x) { return netMap[x]; }));
+      var worstB = Math.max.apply(null, teamB.map(function (x) { return netMap[x]; }));
+      var ptsA = 0;
+      var ptsB = 0;
+      if (bestA < bestB) {
+        ptsA += 1 + carryBest;
+        carryBest = 0;
+      } else if (bestB < bestA) {
+        ptsB += 1 + carryBest;
+        carryBest = 0;
+      } else if (carryOver) {
+        carryBest += 1;
+      }
+      if (worstA < worstB) {
+        ptsA += 1 + carryWorst;
+        carryWorst = 0;
+      } else if (worstB < worstA) {
+        ptsB += 1 + carryWorst;
+        carryWorst = 0;
+      } else if (carryOver) {
+        carryWorst += 1;
+      }
+      for (var r0 = 0; r0 < N; r0++) {
+        if (inA[r0]) state.players[r0].bets[h] = ptsA;
+        else if (inB[r0]) state.players[r0].bets[h] = ptsB;
+        else state.players[r0].bets[h] = "";
+      }
+      results.push({ status: "highlow", ptsA: ptsA, ptsB: ptsB });
+    } else {
+      var scoreA, scoreB;
+      if (type === "mul") {
+        scoreA = teamA.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
+        scoreB = teamB.reduce(function (acc, x) { return acc * netMap[x]; }, 1);
+      } else if (type === "fourball") {
+        scoreA = Math.min.apply(null, teamA.map(function (x) { return netMap[x]; }));
+        scoreB = Math.min.apply(null, teamB.map(function (x) { return netMap[x]; }));
+      } else {
+        scoreA = teamA.reduce(function (acc, x) { return acc + netMap[x]; }, 0);
+        scoreB = teamB.reduce(function (acc, x) { return acc + netMap[x]; }, 0);
+      }
+
+      if (scoreA < scoreB || scoreB < scoreA) {
+        var winIsA = (scoreA < scoreB);
+        var winPts = 1 + carry;
+        carry = 0;
+        for (var r1 = 0; r1 < N; r1++) {
+          var isWinner = (winIsA && inA[r1]) || (!winIsA && inB[r1]);
+          var isLoser = (winIsA && inB[r1]) || (!winIsA && inA[r1]);
+          if (isWinner) {
+            if (type === "draw" && r1 === jokerIdx && jokerScore > 0) {
+              state.players[r1].bets[h] = Math.round((jokerScore + (winPts - 1)) * 100) / 100;
+            } else {
+              state.players[r1].bets[h] = winPts;
+            }
+          } else if (isLoser) {
+            state.players[r1].bets[h] = 0;
+          } else {
+            state.players[r1].bets[h] = "";
+          }
+        }
+        results.push({ status: winIsA ? "winA" : "winB", winPts: winPts });
+      } else {
+        for (var r2 = 0; r2 < N; r2++) {
+          state.players[r2].bets[h] = (inA[r2] || inB[r2]) ? 0 : "";
+        }
+        if (carryOver) carry += 1;
+        results.push({ status: "tie", carryAfter: carry });
+      }
+    }
+  }
+  return results;
+}
+
 function recalcGameBetsIfAuto() {
   if (!roundState) return null;
   var cfg = ensureGameConfig(roundState);
   if (cfg.mode === "skins") {
     return recalcSkinsBets(roundState);
+  }
+  if (cfg.mode === "team") {
+    return recalcTeamBets(roundState);
   }
   return null;
 }
@@ -509,8 +720,8 @@ function applyLoadedCourseToApp(courseObj) {
   }
 
   updateTopCourseHeader();
-  if (!isLiveViewerMode && roundState && ensureGameConfig(roundState).mode === "skins") {
-    recalcSkinsBets(roundState);
+  if (!isLiveViewerMode && roundState && (ensureGameConfig(roundState).mode === "skins" || ensureGameConfig(roundState).mode === "team")) {
+    recalcGameBetsIfAuto();
     saveActiveRoundToStorage();
   }
   renderHole(currentHole, false);
@@ -611,8 +822,8 @@ function selectCourse(courseKey, fromGpsAuto) {
   }
 
   updateTopCourseHeader();
-  if (!isLiveViewerMode && roundState && ensureGameConfig(roundState).mode === "skins") {
-    recalcSkinsBets(roundState);
+  if (!isLiveViewerMode && roundState && (ensureGameConfig(roundState).mode === "skins" || ensureGameConfig(roundState).mode === "team")) {
+    recalcGameBetsIfAuto();
     saveActiveRoundToStorage();
   }
   renderHole(currentHole, false);
@@ -978,6 +1189,15 @@ function renderHole(holeNum, scrollMiniSc) {
       var val = normalizeScoreVal(p.scores[h - 1]);
       var hdcpGive = getPlayerHoleHdcpStrokes(roundState, pIdx, h - 1);
       var hdcpBadgeHtml = hdcpGive > 0 ? ('<span class="player-hdcp-badge">★-' + hdcpGive + '</span>') : '';
+      var drawBadgeHtml = "";
+      var hCfg = ensureGameConfig(roundState);
+      if (hCfg.mode === "team" && hCfg.teamType === "draw") {
+        var hDraw = ensureHoleDraws(roundState)[h - 1];
+        var dStick = (Array.isArray(hDraw) && hDraw[pIdx]) ? hDraw[pIdx] : "";
+        if (dStick === "red") drawBadgeHtml = '<span class="draw-stick-pill">🔴</span>';
+        else if (dStick === "green") drawBadgeHtml = '<span class="draw-stick-pill">🟢</span>';
+        else if (dStick === "black") drawBadgeHtml = '<span class="draw-stick-pill">⚫조커</span>';
+      }
 
       if (isLiveViewerMode) {
         card.className = "player-card viewer-card" + teamCls;
@@ -995,7 +1215,7 @@ function renderHole(holeNum, scrollMiniSc) {
           betPillHtml = '<span class="vc-bet-pill' + bpCls + '">💰 ' + formatSignedBet(bs.sum) + '</span>';
         }
         card.innerHTML = '<div class="vc-row">' +
-          '<div class="vc-name-wrap">' + getTeamDotHtml(p.team) + '<span class="vc-name">' + escapeHtmlText(p.name) + '</span>' + hdcpBadgeHtml + '</div>' +
+          '<div class="vc-name-wrap">' + getTeamDotHtml(p.team) + '<span class="vc-name">' + escapeHtmlText(p.name) + '</span>' + drawBadgeHtml + hdcpBadgeHtml + '</div>' +
           '<div class="vc-right">' + betPillHtml + scoreChipHtml + '<div class="tot-score-box">총점: <b id="totDiff_' + pIdx + '">' + formatTotalScoreText(p) + '</b></div></div>' +
           '</div>';
       } else {
@@ -1005,6 +1225,7 @@ function renderHole(holeNum, scrollMiniSc) {
           '<button type="button" class="player-name-btn" onclick="openRoundSetupModal(' + pIdx + ')">' +
           getTeamDotHtml(p.team) +
           '<span class="player-name">' + escapeHtmlText(p.name) + '</span>' +
+          drawBadgeHtml +
           hdcpBadgeHtml +
           '<span class="player-edit-icon">✎</span>' +
           '</button>' +
@@ -1251,6 +1472,8 @@ var rsGameModeDraft = "none";
 var rsTeamTypeDraft = "mul";
 var rsSkinsCarryDraft = true;
 var rsSkinsHdcpDraft = true;
+var rsTeamCarryDraft = true;
+var rsTeamHdcpDraft = true;
 var landingScreenMode = "start"; // "start" | "edit"
 
 function clearRoundScoresOnly(rs) {
@@ -1274,6 +1497,7 @@ function clearRoundScoresOnly(rs) {
   rs.notes = new Array(18).fill("");
   rs.betManualHoles = new Array(18).fill(false);
   rs.holeBonuses = createEmptyHoleBonuses();
+  rs.holeDraws = createEmptyHoleDraws();
 }
 
 function syncSetupTeamButtons() {
@@ -1303,6 +1527,16 @@ function toggleSetupSkinsCarry() {
 
 function toggleSetupSkinsHdcp() {
   rsSkinsHdcpDraft = !rsSkinsHdcpDraft;
+  syncSetupGameUi();
+}
+
+function toggleSetupTeamCarry() {
+  rsTeamCarryDraft = !rsTeamCarryDraft;
+  syncSetupGameUi();
+}
+
+function toggleSetupTeamHdcp() {
+  rsTeamHdcpDraft = !rsTeamHdcpDraft;
   syncSetupGameUi();
 }
 
@@ -1371,6 +1605,8 @@ function syncSetupGameUi() {
   var teamOptsBox = document.getElementById("rsTeamOptsBox");
   var carryBtn = document.getElementById("rsSkinsCarryBtn");
   var hdcpBtn = document.getElementById("rsSkinsHdcpBtn");
+  var teamCarryBtn = document.getElementById("rsTeamCarryBtn");
+  var teamHdcpBtn = document.getElementById("rsTeamHdcpBtn");
   if (noneBtn) noneBtn.classList.toggle("active", rsGameModeDraft === "none");
   if (manualBtn) manualBtn.classList.toggle("active", rsGameModeDraft === "manual");
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
@@ -1392,6 +1628,14 @@ function syncSetupGameUi() {
   if (hdcpBtn) {
     hdcpBtn.classList.toggle("active", rsSkinsHdcpDraft);
     hdcpBtn.textContent = rsSkinsHdcpDraft ? "핸디 ON" : "핸디 OFF";
+  }
+  if (teamCarryBtn) {
+    teamCarryBtn.classList.toggle("active", rsTeamCarryDraft);
+    teamCarryBtn.textContent = rsTeamCarryDraft ? "이월 ON" : "이월 OFF";
+  }
+  if (teamHdcpBtn) {
+    teamHdcpBtn.classList.toggle("active", rsTeamHdcpDraft);
+    teamHdcpBtn.textContent = rsTeamHdcpDraft ? "핸디 ON" : "핸디 OFF";
   }
   updateSkinsTotalPreview();
 }
@@ -1449,6 +1693,8 @@ function populateSetupFormFromState() {
   rsTeamTypeDraft = cfg.teamType;
   rsSkinsCarryDraft = cfg.skinsCarryOver;
   rsSkinsHdcpDraft = cfg.skinsUseHdcp;
+  rsTeamCarryDraft = cfg.teamCarryOver;
+  rsTeamHdcpDraft = cfg.teamUseHdcp;
   var jokerInp = document.getElementById("rsTeamJokerInput");
   if (jokerInp) jokerInp.value = cfg.jokerScore > 0 ? String(cfg.jokerScore) : "";
   var unitInp = document.getElementById("rsSkinsUnitInput");
@@ -1544,6 +1790,8 @@ function hasUnsavedSetupChanges() {
     var jInp = document.getElementById("rsTeamJokerInput");
     var curJ = jInp ? Math.max(0, Math.round((Number(jInp.value) || 0) * 100) / 100) : cfg.jokerScore;
     if (curJ !== cfg.jokerScore) return true;
+    if (rsTeamCarryDraft !== cfg.teamCarryOver) return true;
+    if (rsTeamHdcpDraft !== cfg.teamUseHdcp) return true;
   }
   if (rsGameModeDraft === "skins") {
     var unitInp = document.getElementById("rsSkinsUnitInput");
@@ -1608,6 +1856,24 @@ function applyPlayerNamesFromModal() {
     }
     roundState.betManualHoles = new Array(18).fill(false);
   }
+  if (rsGameModeDraft === "team" && rsTeamTypeDraft !== "draw") {
+    var hasRedTeam = newPlayers.some(function (p) { return p.team === "red"; });
+    var hasBlueTeam = newPlayers.some(function (p) { return p.team === "blue"; });
+    if (!hasRedTeam || !hasBlueTeam) {
+      showToast("⚠️ 팀전을 위해 A팀과 B팀에 최소 1명씩 선택해 주세요.", 2400);
+      return;
+    }
+  }
+  var switchedToTeam = (prevCfg.mode !== "team" && rsGameModeDraft === "team");
+  if (switchedToTeam) {
+    var hasManualTeamBets = newPlayers.some(function (p) {
+      return p.bets.some(function (b) { return normalizeBetVal(b) !== ""; });
+    });
+    if (hasManualTeamBets && !confirm("팀전 자동 계산으로 전환하면 기존 직접 입력한 내기 점수가 팀전 결과로 자동 계산됩니다. 전환할까요?")) {
+      return;
+    }
+    roundState.betManualHoles = new Array(18).fill(false);
+  }
 
   var nearInp = document.getElementById("rsNearBonusInput");
   var longInp = document.getElementById("rsLongBonusInput");
@@ -1636,7 +1902,9 @@ function applyPlayerNamesFromModal() {
     longBonus: longVal,
     longCount: longCountVal,
     teamType: (TEAM_TYPE_DESCS[rsTeamTypeDraft] ? rsTeamTypeDraft : "mul"),
-    jokerScore: jokerVal
+    jokerScore: jokerVal,
+    teamCarryOver: !!rsTeamCarryDraft,
+    teamUseHdcp: !!rsTeamHdcpDraft
   };
   var wasEditMode = (landingScreenMode === "edit");
   recalcGameBetsIfAuto();
@@ -2217,7 +2485,8 @@ function closeBetKeypadModal() {
 
 function commitBetDraftToState(idx) {
   if (!roundState || !roundState.players[idx]) return;
-  if (ensureGameConfig(roundState).mode === "skins") {
+  var cm = ensureGameConfig(roundState).mode;
+  if (cm === "skins" || cm === "team") {
     ensureBetManualHoles(roundState)[bkState.hole - 1] = true;
   }
   var raw = bkState.drafts[idx];
@@ -2274,7 +2543,8 @@ function pressBetKey(key) {
 
 function clearAllBetPlayers() {
   if (!roundState || !Array.isArray(roundState.players)) return;
-  if (ensureGameConfig(roundState).mode === "skins") {
+  var clm = ensureGameConfig(roundState).mode;
+  if (clm === "skins" || clm === "team") {
     ensureBetManualHoles(roundState)[bkState.hole - 1] = true;
   }
   for (var i = 0; i < roundState.players.length; i++) {
@@ -2304,10 +2574,11 @@ function renderBetKeypadModal() {
   if (!roundState) return;
   var cfg = ensureGameConfig(roundState);
   var isAutoSkins = (cfg.mode === "skins");
+  var isAutoMode = (cfg.mode === "skins" || cfg.mode === "team");
   var manualHoles = ensureBetManualHoles(roundState);
-  var isHoleManual = isAutoSkins && !!manualHoles[bkState.hole - 1];
-  if (isAutoSkins && !isHoleManual) {
-    recalcSkinsBets(roundState);
+  var isHoleManual = isAutoMode && !!manualHoles[bkState.hole - 1];
+  if (isAutoMode && !isHoleManual) {
+    recalcGameBetsIfAuto();
     bkState.drafts = roundState.players.map(function (p) {
       var v = normalizeBetVal(p.bets[bkState.hole - 1]);
       return v === "" ? "" : String(v);
@@ -2376,7 +2647,7 @@ function renderBetKeypadModal() {
   var sumEl = document.getElementById("bkHoleSumBadge");
   if (sumEl) {
     sumEl.textContent = "합계: " + formatSignedBet(holeSum);
-    sumEl.className = "bk-sum-badge " + ((isAutoSkins || holeSum === 0) ? "balanced" : "unbalanced");
+    sumEl.className = "bk-sum-badge " + ((isAutoMode || holeSum === 0) ? "balanced" : "unbalanced");
   }
 
   var rowEl = document.getElementById("bkPlayersRow");
@@ -2559,6 +2830,13 @@ function renderScorecardModalBody() {
         '<span>1인 참가비: <b>' + potInfo.perPlayer + '불</b></span>' +
         (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '불</b></span>' : '') +
         '</div>';
+    } else if (scCfg.mode === "team") {
+      bodyHtml += '<div class="sc-pot-summary">' +
+        '<span>👥 팀전: <b>' + (TEAM_TYPE_LABELS[scCfg.teamType] || scCfg.teamType) + '</b></span>' +
+        '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
+        '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
+        ((scCfg.teamType === "draw" && scCfg.jokerScore > 0) ? '<span>🃏 조커: <b>' + scCfg.jokerScore + '점</b></span>' : '') +
+        '</div>';
     }
     bodyHtml += '<div class="sc-bet-tot-list">';
     (roundState.players || []).forEach(function (p) {
@@ -2567,7 +2845,7 @@ function renderScorecardModalBody() {
       var cls = bs.filled > 0 ? (bs.sum > 0 ? "sc-bet-pos" : (bs.sum < 0 ? "sc-bet-neg" : "")) : "";
       bodyHtml += '<div class="sc-bet-tot-row"><span>' + getTeamDotHtml(p.team) + escapeHtmlText(p.name) + '</span><span class="' + cls + '">' + valTxt + '</span></div>';
     });
-    var teamTot = calcTeamBetTotals(roundState.players || []);
+    var teamTot = calcTeamBetTotals(roundState.players || [], roundState);
     if (teamTot.hasTeams) {
       if (teamTot.redCount > 0) {
         bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + '</span></div>';
@@ -2859,7 +3137,7 @@ function generateScorecardCanvas() {
 // Render high-resolution (1200px wide) PNG Bet / Side-Game Card for KakaoTalk sharing
 function generateBetCardCanvas() {
   var players = (roundState && roundState.players) ? roundState.players : [];
-  var teamTot = calcTeamBetTotals(players);
+  var teamTot = calcTeamBetTotals(players, roundState);
   var betMemos = getFilledHoleMemos();
   var teamRowsCount = (teamTot.redCount > 0 ? 1 : 0) + (teamTot.blueCount > 0 ? 1 : 0);
   var W = 1200;
@@ -2897,9 +3175,12 @@ function generateBetCardCanvas() {
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
   var betSubLine = roundState.dateStr + "  ·  홀별 내기 기록 및 최종 누적 합계";
-  if (ensureGameConfig(roundState).mode === "skins") {
+  var betCfgCard = ensureGameConfig(roundState);
+  if (betCfgCard.mode === "skins") {
     var potCard = calcSkinsPotSummary(roundState);
     betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + "불 (1인 참가비 " + potCard.perPlayer + "불)";
+  } else if (betCfgCard.mode === "team") {
+    betSubLine = roundState.dateStr + "  ·  팀전(" + (TEAM_TYPE_LABELS[betCfgCard.teamType] || betCfgCard.teamType) + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ")" + ((betCfgCard.teamType === "draw" && betCfgCard.jokerScore > 0) ? (" · 조커 " + betCfgCard.jokerScore + "점") : "");
   }
   ctx.fillText(betSubLine, pad, 92);
 
@@ -3260,6 +3541,7 @@ function buildLiveRoomPayload() {
     notes: cleanNotes,
     betManualHoles: ensureBetManualHoles(roundState).slice(),
     holeBonuses: ensureHoleBonuses(roundState).slice(),
+    holeDraws: ensureHoleDraws(roundState).slice(),
     gameConfig: ensureGameConfig(roundState),
     updatedAt: Date.now()
   };
@@ -3532,9 +3814,10 @@ function applyRemoteRoomData(data) {
     notes: notes,
     betManualHoles: betManualHoles,
     holeBonuses: holeBonuses,
+    holeDraws: Array.isArray(data.holeDraws) ? normalizeFixed18(data.holeDraws, function (v) { return Array.isArray(v) ? v : null; }) : createEmptyHoleDraws(),
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0 }
+      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerScore: 0, teamCarryOver: true, teamUseHdcp: true }
   };
   ensureGameConfig(roundState);
 
@@ -4228,6 +4511,16 @@ function renderDrawTubeResults(names) {
   }
 
   box.innerHTML = summaryHtml + rowsHtml + leftoverHtml;
+
+  if (!isLiveViewerMode && roundState) {
+    ensureHoleDraws(roundState)[currentHole - 1] = stickPool.slice(0, drawnCount);
+    var dCfg = ensureGameConfig(roundState);
+    if (dCfg.mode === "team" && dCfg.teamType === "draw") {
+      recalcGameBetsIfAuto();
+      saveActiveRoundToStorage();
+      renderHole(currentHole, false);
+    }
+  }
 }
 
 function runDrawTubeShake() {

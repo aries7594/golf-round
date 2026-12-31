@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231ai">
+  <meta name="app-version" content="20261231aj">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231ai">
+  <link rel="manifest" href="manifest.json?v=20261231aj">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231ai">
-  <link rel="stylesheet" href="css/round.css?v=20261231ai">
+  <link rel="stylesheet" href="css/app.css?v=20261231aj">
+  <link rel="stylesheet" href="css/round.css?v=20261231aj">
 </head>
 
 <body>
@@ -172,6 +172,7 @@
             </div>
           </div>
           <div class="rs-team-opts" id="rsTeamOptsBox" style="display:none;">
+            <div class="rs-team-intro">스코어 입력 시 홀별 팀 승부가 자동 계산됩니다 (승 +1점 / 패 0점)</div>
             <div class="rs-team-opts-title">경기 방식 선택</div>
             <div class="rs-team-type-grid">
               <button type="button" class="rs-team-type-btn active" id="rsTeamType_mul" onclick="selectSetupTeamType('mul')">곱하기</button>
@@ -187,6 +188,14 @@
                 <input type="text" id="rsTeamJokerInput" class="rs-team-joker-input" readonly inputmode="none" placeholder="입력" value="" onclick="openJokerKeypadModal()">
                 <span class="rs-team-joker-unit">점</span>
               </div>
+            </div>
+            <div class="rs-skins-row" style="margin-top:8px;">
+              <span class="rs-team-joker-lbl">동타 시 다음 홀 이월</span>
+              <button type="button" class="rs-carry-toggle active" id="rsTeamCarryBtn" onclick="toggleSetupTeamCarry()">이월 ON</button>
+            </div>
+            <div class="rs-skins-row" style="margin-top:6px;">
+              <span class="rs-team-joker-lbl">선수별 핸디 적용</span>
+              <button type="button" class="rs-carry-toggle active" id="rsTeamHdcpBtn" onclick="toggleSetupTeamHdcp()">핸디 ON</button>
             </div>
           </div>
         </div>
@@ -854,8 +863,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231ai"></script>
-  <script src="js/gps-map.js?v=20261231ai"></script>
+  <script src="js/round-app.js?v=20261231aj"></script>
+  <script src="js/gps-map.js?v=20261231aj"></script>
 </body>
 
 </html>
