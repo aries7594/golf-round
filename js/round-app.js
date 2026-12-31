@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bj";
+var APP_BUILD_VERSION = "20261231bk";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -260,7 +260,7 @@ function createDefaultRoundState(courseKey) {
     betManualHoles: new Array(18).fill(false),
     holeBonuses: createEmptyHoleBonuses(),
     holeDraws: createEmptyHoleDraws(),
-    gameConfig: { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
+    gameConfig: { mode: "none", skinsUnit: 4, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 4, nearCount: 1, longBonus: 4, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
   };
 }
 
@@ -313,9 +313,9 @@ var TEAM_TYPE_DESCS = {
 };
 
 function ensureGameConfig(state) {
-  if (!state) return { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
+  if (!state) return { mode: "none", skinsUnit: 4, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 4, nearCount: 1, longBonus: 4, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
   if (!state.gameConfig || typeof state.gameConfig !== "object") {
-    state.gameConfig = { mode: "none", skinsUnit: 10, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
+    state.gameConfig = { mode: "none", skinsUnit: 4, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 4, nearCount: 1, longBonus: 4, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false };
   }
   var m = state.gameConfig.mode;
   state.gameConfig.mode = (m === "skins" || m === "team" || m === "manual") ? m : "none";
@@ -327,13 +327,15 @@ function ensureGameConfig(state) {
   state.gameConfig.teamCarryOver = (state.gameConfig.teamCarryOver !== false);
   state.gameConfig.teamUseHdcp = (state.gameConfig.teamUseHdcp === true);
   var u = Number(state.gameConfig.skinsUnit);
-  state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 10;
+  state.gameConfig.skinsUnit = (isFinite(u) && u > 0) ? Math.round(u * 100) / 100 : 4;
   state.gameConfig.skinsCarryOver = (state.gameConfig.skinsCarryOver !== false);
   state.gameConfig.skinsUseHdcp = (state.gameConfig.skinsUseHdcp !== false);
-  var nb = Number(state.gameConfig.nearBonus);
-  state.gameConfig.nearBonus = (isFinite(nb) && nb > 0) ? Math.round(nb * 100) / 100 : 0;
-  var lb = Number(state.gameConfig.longBonus);
-  state.gameConfig.longBonus = (isFinite(lb) && lb > 0) ? Math.round(lb * 100) / 100 : 0;
+  var nbRaw = state.gameConfig.nearBonus;
+  var nb = (nbRaw === undefined || nbRaw === null || nbRaw === "") ? NaN : Number(nbRaw);
+  state.gameConfig.nearBonus = (isFinite(nb) && nb >= 0) ? Math.round(nb * 100) / 100 : 4;
+  var lbRaw = state.gameConfig.longBonus;
+  var lb = (lbRaw === undefined || lbRaw === null || lbRaw === "") ? NaN : Number(lbRaw);
+  state.gameConfig.longBonus = (isFinite(lb) && lb >= 0) ? Math.round(lb * 100) / 100 : 4;
   var ncRaw = state.gameConfig.nearCount;
   var nc = (ncRaw === undefined || ncRaw === null || ncRaw === "") ? NaN : Number(ncRaw);
   state.gameConfig.nearCount = isFinite(nc) ? Math.max(0, Math.min(18, Math.round(nc))) : 1;
@@ -2232,8 +2234,16 @@ function applyPlayerNamesFromModal() {
   }
 
   var unitInp = document.getElementById("rsSkinsUnitInput");
-  var unitVal = unitInp ? Number(unitInp.value) : 1;
-  if (!isFinite(unitVal) || unitVal <= 0) unitVal = 1;
+  var unitRaw = unitInp ? String(unitInp.value || "").trim() : "";
+  var unitVal = (unitRaw === "") ? NaN : Number(unitRaw);
+  if (rsGameModeDraft === "skins" && (!isFinite(unitVal) || unitVal <= 0)) {
+    alert("홀당 상금을 입력해 주세요.");
+    openSkinsKeypadModal(0);
+    return;
+  }
+  if (!isFinite(unitVal) || unitVal <= 0) {
+    unitVal = (prevCfg && prevCfg.skinsUnit > 0) ? prevCfg.skinsUnit : 4;
+  }
   unitVal = Math.round(unitVal * 100) / 100;
 
   var switchedToSkins = (prevCfg.mode !== "skins" && rsGameModeDraft === "skins");
@@ -2485,16 +2495,16 @@ function renderHdcpKeypadModal() {
  * 5-Field Dedicated Skins Prize & Count Keypad
  * ============================================================================ */
 var SK_FIELDS = [
-  { id: "rsSkinsUnitInput", label: "홀당 상금", unit: "불", isCount: false, spanFull: true, fallback: "10" },
-  { id: "rsNearBonusInput", label: "🎯 니어 상금", unit: "불", isCount: false, spanFull: false, fallback: "0" },
+  { id: "rsSkinsUnitInput", label: "홀당 상금", unit: "불", isCount: false, spanFull: true, fallback: "4" },
+  { id: "rsNearBonusInput", label: "🎯 니어 상금", unit: "불", isCount: false, spanFull: false, fallback: "4" },
   { id: "rsNearCountInput", label: "🎯 니어 갯수", unit: "개", isCount: true, spanFull: false, fallback: "1" },
-  { id: "rsLongBonusInput", label: "🚀 롱기 상금", unit: "불", isCount: false, spanFull: false, fallback: "0" },
+  { id: "rsLongBonusInput", label: "🚀 롱기 상금", unit: "불", isCount: false, spanFull: false, fallback: "4" },
   { id: "rsLongCountInput", label: "🚀 롱기 갯수", unit: "개", isCount: true, spanFull: false, fallback: "1" }
 ];
 
 var skState = {
   activeIdx: 0,
-  drafts: ["10", "0", "1", "0", "1"],
+  drafts: ["4", "4", "1", "4", "1"],
   fresh: true
 };
 
@@ -4210,7 +4220,7 @@ function applyRemoteRoomData(data) {
     holeDraws: data.holeDraws ? normalizeFixed18(data.holeDraws, function (v) { return Array.isArray(v) ? v : null; }) : createEmptyHoleDraws(),
     gameConfig: (data.gameConfig && typeof data.gameConfig === "object")
       ? data.gameConfig
-      : { mode: "none", skinsUnit: 1, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 0, nearCount: 1, longBonus: 0, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
+      : { mode: "none", skinsUnit: 4, skinsCarryOver: true, skinsUseHdcp: true, nearBonus: 4, nearCount: 1, longBonus: 4, longCount: 1, teamType: "mul", jokerPreset: "bogey", drawCalc: "add", teamCarryOver: true, teamUseHdcp: false }
   };
   ensureGameConfig(roundState);
 
