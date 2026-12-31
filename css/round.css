@@ -702,6 +702,16 @@
   border: 1px solid #fcd34d;
 }
 
+.rs-skins-intro {
+  margin-bottom: 7px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #fcd34d;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #92400e;
+  text-align: center;
+}
+
 .rs-skins-row {
   display: flex;
   align-items: center;
