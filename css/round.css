@@ -2648,3 +2648,7 @@
   font-weight: 800;
   cursor: pointer;
 }
+
+#toast {
+  z-index: 12000 !important;
+}
