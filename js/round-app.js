@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bm";
+var APP_BUILD_VERSION = "20261231bn";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -181,6 +181,13 @@ function getTeamDotHtml(team) {
 function getTeamPrefixText(team) {
   if (team === "red") return "🔴 ";
   if (team === "blue") return "🔵 ";
+  return "";
+}
+
+function getGameBetUnitSuffix(state) {
+  var cfg = ensureGameConfig(state);
+  if (cfg.mode === "skins") return "불";
+  if (cfg.mode === "team") return "점";
   return "";
 }
 
@@ -1457,7 +1464,7 @@ function renderHole(holeNum, scrollMiniSc) {
         var betPillHtml = "";
         if (bs.filled > 0) {
           var bpCls = bs.sum > 0 ? " pos" : (bs.sum < 0 ? " neg" : "");
-          betPillHtml = '<span class="vc-bet-pill' + bpCls + '">💰 ' + formatSignedBet(bs.sum) + '</span>';
+          betPillHtml = '<span class="vc-bet-pill' + bpCls + '">💰 ' + formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState) + '</span>';
         }
         card.innerHTML = '<div class="vc-row">' +
           '<div class="vc-name-wrap">' + fixedDotHtml + '<span class="vc-name">' + escapeHtmlText(p.name) + '</span>' + drawBadgeHtml + hdcpBadgeHtml + '</div>' +
@@ -1744,7 +1751,7 @@ function renderMiniScorecard(scrollToActive) {
         }
       }
       var bSumCls = bs.filled > 0 ? (bs.sum > 0 ? " sc-bet-pos" : (bs.sum < 0 ? " sc-bet-neg" : "")) : "";
-      var bSumTxt = bs.filled > 0 ? formatSignedBet(bs.sum) : "-";
+      var bSumTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState)) : "-";
       html += '<td class="msc-col-sum' + bSumCls + '" onclick="openScorecardModal(\'bet\')">' + bSumTxt + '</td></tr>';
     } else {
       var s = calcPlayerSummary(p);
@@ -3222,6 +3229,7 @@ function renderScorecardModalBody() {
         '</div>';
     }
     var showFixedTeamTot = isFixedTeamDisplayActive(roundState);
+    var scUnit = getGameBetUnitSuffix(roundState);
     bodyHtml += '<div class="sc-bet-tot-list">';
     (roundState.players || []).forEach(function (p) {
       var bs = calcPlayerBetSummary(p);
@@ -3234,7 +3242,7 @@ function renderScorecardModalBody() {
           '<span class="sc-bet-tot-vals"><span class="sc-bet-won">획득 ' + formatSignedBet(bs.sum) + '불</span>' +
           '<span class="sc-bet-net ' + netCls + '">순손익 ' + formatSignedBet(netVal) + '불</span></span></div>';
       } else {
-        var valTxt = bs.filled > 0 ? formatSignedBet(bs.sum) : "-";
+        var valTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + scUnit) : "-";
         var cls = bs.filled > 0 ? (bs.sum > 0 ? "sc-bet-pos" : (bs.sum < 0 ? "sc-bet-neg" : "")) : "";
         bodyHtml += '<div class="sc-bet-tot-row"><span>' + totDot + escapeHtmlText(p.name) + '</span><span class="' + cls + '">' + valTxt + '</span></div>';
       }
@@ -3242,10 +3250,10 @@ function renderScorecardModalBody() {
     var teamTot = calcTeamBetTotals(roundState.players || [], roundState);
     if (teamTot.hasTeams) {
       if (teamTot.redCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + '</span></div>';
+        bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + scUnit + '</span></div>';
       }
       if (teamTot.blueCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 B팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + '</span></div>';
+        bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 B팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + scUnit + '</span></div>';
       }
     }
     bodyHtml += '</div>';
@@ -3688,6 +3696,7 @@ function generateBetCardCanvas() {
   ctx.fillText("최종 누적 합계 (TOTAL)", pad, curY + 18);
   curY += 40;
 
+  var cardUnit = getGameBetUnitSuffix(roundState);
   players.forEach(function (pl) {
     var bs = calcPlayerBetSummary(pl);
     ctx.fillStyle = "#ffffff";
@@ -3712,7 +3721,7 @@ function generateBetCardCanvas() {
       } else {
         ctx.fillStyle = bs.sum > 0 ? "#1971c2" : (bs.sum < 0 ? "#c92a2a" : "#343a40");
         ctx.font = "800 25px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-        ctx.fillText(formatSignedBet(bs.sum) + "  (" + bs.filled + "H)", W - pad - 20, curY + 24);
+        ctx.fillText(formatSignedBet(bs.sum) + cardUnit + "  (" + bs.filled + "H)", W - pad - 20, curY + 24);
       }
     } else {
       ctx.fillStyle = "#868e96";
@@ -3735,7 +3744,7 @@ function generateBetCardCanvas() {
       ctx.textAlign = "left";
       ctx.fillText("🔴 A팀 합계 (" + teamTot.redCount + "명)", pad + 20, curY + 24);
       ctx.textAlign = "right";
-      ctx.fillText(formatSignedBet(teamTot.redSum), W - pad - 20, curY + 24);
+      ctx.fillText(formatSignedBet(teamTot.redSum) + cardUnit, W - pad - 20, curY + 24);
       curY += 56;
     }
     if (teamTot.blueCount > 0) {
@@ -3749,7 +3758,7 @@ function generateBetCardCanvas() {
       ctx.textAlign = "left";
       ctx.fillText("🔵 B팀 합계 (" + teamTot.blueCount + "명)", pad + 20, curY + 24);
       ctx.textAlign = "right";
-      ctx.fillText(formatSignedBet(teamTot.blueSum), W - pad - 20, curY + 24);
+      ctx.fillText(formatSignedBet(teamTot.blueSum) + cardUnit, W - pad - 20, curY + 24);
       curY += 56;
     }
   }
