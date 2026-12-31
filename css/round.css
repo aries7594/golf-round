@@ -515,6 +515,11 @@
   font-weight: 600;
 }
 
+.rs-player-input::placeholder {
+  color: #adb5bd;
+  font-weight: 600;
+}
+
 .rs-hdcp-input {
   width: 46px;
   flex: 0 0 46px;

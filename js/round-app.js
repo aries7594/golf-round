@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231t";
+var APP_BUILD_VERSION = "20261231u";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1325,7 +1325,7 @@ function updateSkinsTotalPreview() {
     var pInp = document.getElementById("rsPlayerInput_" + i);
     if (pInp && pInp.value.trim() !== "") activePlayers++;
   }
-  var N = Math.max(1, activePlayers);
+  var N = activePlayers > 0 ? activePlayers : 4;
 
   var holesPot = Math.round(18 * unitVal * 100) / 100;
   var nearPot = Math.round(nearAmt * nearCnt * 100) / 100;
@@ -1403,7 +1403,8 @@ function populateSetupFormFromState() {
   for (var i = 0; i < 4; i++) {
     var inp = document.getElementById("rsPlayerInput_" + i);
     if (inp) {
-      inp.value = (roundState.players[i] && roundState.players[i].name) ? roundState.players[i].name : "";
+      var nm = (roundState.players[i] && roundState.players[i].name) ? roundState.players[i].name : "";
+      inp.value = (nm === ("선수" + (i + 1))) ? "" : nm;
     }
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
     if (hInp) {
@@ -1535,8 +1536,18 @@ function applyPlayerNamesFromModal() {
     newPlayers.push({ name: name, team: teamVal, hdcp: hdcpVal, scores: existingScores, bets: existingBets });
   }
   if (newPlayers.length === 0) {
-    showToast("⚠️ 최소 1명 이상의 플레이어 이름을 입력해 주세요.");
-    return;
+    for (var j = 0; j < 4; j++) {
+      var dScores = (roundState.players[j] && Array.isArray(roundState.players[j].scores))
+        ? roundState.players[j].scores.slice()
+        : new Array(18).fill("");
+      var dBets = (roundState.players[j] && Array.isArray(roundState.players[j].bets))
+        ? roundState.players[j].bets.slice()
+        : new Array(18).fill("");
+      var dTeam = (rsTeamDrafts[j] === "red" || rsTeamDrafts[j] === "blue") ? rsTeamDrafts[j] : "";
+      var dhInp = document.getElementById("rsPlayerHdcp_" + j);
+      var dHdcp = dhInp ? Math.max(0, Math.min(54, Math.round(Number(dhInp.value) || 0))) : 0;
+      newPlayers.push({ name: "선수" + (j + 1), team: dTeam, hdcp: dHdcp, scores: dScores, bets: dBets });
+    }
   }
 
   var unitInp = document.getElementById("rsSkinsUnitInput");
