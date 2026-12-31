@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ab";
+var APP_BUILD_VERSION = "20261231ac";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1618,9 +1618,6 @@ function closeNewRoundConfirmModal() {
 
 function confirmAndExecuteNewRound() {
   if (!roundState) return;
-  if (!confirm("정말 기존 점수, 내기 기록, 메모를 모두 삭제하고 새 라운드를 시작할까요?\n(삭제 후 복구할 수 없습니다.)")) {
-    return;
-  }
   closeNewRoundConfirmModal();
   if (livePushTimer) {
     clearTimeout(livePushTimer);
