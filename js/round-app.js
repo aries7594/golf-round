@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231j";
+var APP_BUILD_VERSION = "20261231k";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -3049,13 +3049,11 @@ function applyLiveViewerUiChrome(active) {
   if (appBox) appBox.classList.toggle("is-live-viewer", !!active);
   var liveShareBtn = document.getElementById("liveShareBtn");
   var setupBtn = document.getElementById("setupPlayersBtn");
-  var courseBtn = document.getElementById("topCourseBtn");
   var betBtn = document.getElementById("holeBetBtn");
   var exitBtn = document.getElementById("exitViewerBtn");
   var banner = document.getElementById("liveViewerBanner");
   if (liveShareBtn) liveShareBtn.style.display = active ? "none" : "";
   if (setupBtn) setupBtn.style.display = active ? "none" : "";
-  if (courseBtn) courseBtn.style.display = active ? "none" : "";
   if (betBtn) betBtn.style.display = active ? "none" : "";
   if (exitBtn) exitBtn.style.display = active ? "" : "none";
   if (banner) banner.style.display = active ? "flex" : "none";

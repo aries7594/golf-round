@@ -1088,9 +1088,8 @@
 
 .round-split-row {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-columns: 1fr !important;
   align-items: stretch !important;
-  gap: 7px !important;
   margin-bottom: 6px !important;
 }
 
@@ -1098,7 +1097,7 @@
   position: relative;
   width: 100% !important;
   min-width: 0 !important;
-  padding: 6px 52px 6px 8px !important;
+  padding: 6px 56px !important;
   gap: 5px !important;
   min-height: 46px !important;
 }
@@ -1138,35 +1137,6 @@
   transform: translateY(calc(-50% + 1px));
   border-bottom-width: 1.5px;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
-}
-
-.round-course-change-btn {
-  min-width: 82px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 12px;
-  border-radius: 11px;
-  border: 1.5px solid #273447;
-  border-bottom: 4px solid #151e2b;
-  background: linear-gradient(180deg, #52637a 0%, #334155 100%);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: -0.3px;
-  white-space: nowrap;
-  cursor: pointer;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  box-shadow: 0 3px 8px rgba(30, 41, 59, 0.28);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-  user-select: none;
-}
-
-.round-course-change-btn:active {
-  transform: translateY(1.5px);
-  background: #334155;
-  box-shadow: none;
 }
 
 /* PWA Install Guide Modal: Icon preview & location guidance */
@@ -2320,10 +2290,6 @@
 .lvb-refresh-btn:active {
   transform: translateY(1px);
   box-shadow: none;
-}
-
-.is-live-viewer .round-split-row {
-  grid-template-columns: 1fr !important;
 }
 
 .player-card.viewer-card {
