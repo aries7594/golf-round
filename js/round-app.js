@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bu";
+var APP_BUILD_VERSION = "20261231bv";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -103,7 +103,7 @@ function ensurePlayerArrays(rs) {
       p.team = "";
     }
     var hVal = Math.round(Number(p.hdcp) || 0);
-    p.hdcp = (isFinite(hVal) && hVal > 0) ? Math.min(54, hVal) : 0;
+    p.hdcp = (isFinite(hVal) && hVal > 0) ? Math.min(18, hVal) : 0;
   });
   ensureBetManualHoles(rs);
   ensureHoleBonuses(rs);
@@ -439,17 +439,11 @@ function getPlayerHoleHdcpStrokes(state, pIdx, holeIdx0) {
   if (!hdcpActive) return 0;
   var players = state.players;
   if (players.length < 2) return 0;
-  var minH = Infinity;
-  for (var i = 0; i < players.length; i++) {
-    var hi = Math.max(0, Math.round(Number(players[i].hdcp) || 0));
-    if (hi < minH) minH = hi;
-  }
-  var myH = Math.max(0, Math.round(Number(players[pIdx].hdcp) || 0));
-  var relH = myH - minH;
-  if (relH <= 0) return 0;
+  var myH = Math.max(0, Math.min(18, Math.round(Number(players[pIdx].hdcp) || 0)));
+  if (myH <= 0) return 0;
   var hdcps = getOfficialHoleHdcps();
   var holeSi = hdcps[holeIdx0] || (holeIdx0 + 1);
-  return (holeSi <= Math.min(18, relH)) ? 1 : 0;
+  return (holeSi <= myH) ? 1 : 0;
 }
 
 function recalcSkinsBets(state) {
@@ -2006,25 +2000,23 @@ function updateSetupHdcpHolesPreview() {
       }
     }
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
-    var hv = hInp ? Math.max(0, Math.min(54, Math.round(Number(hInp.value) || 0))) : 0;
+    var hv = hInp ? Math.max(0, Math.min(18, Math.round(Number(hInp.value) || 0))) : 0;
     players.push({ name: nm, hdcp: hv });
   }
   if (players.length === 0) {
     for (var j = 0; j < 4; j++) {
       var dhInp = document.getElementById("rsPlayerHdcp_" + j);
-      var dhv = dhInp ? Math.max(0, Math.min(54, Math.round(Number(dhInp.value) || 0))) : 0;
+      var dhv = dhInp ? Math.max(0, Math.min(18, Math.round(Number(dhInp.value) || 0))) : 0;
       players.push({ name: "선수" + (j + 1), hdcp: dhv });
     }
   }
 
-  var minH = Infinity;
-  var maxH = -Infinity;
+  var maxH = 0;
   players.forEach(function (pl) {
-    if (pl.hdcp < minH) minH = pl.hdcp;
     if (pl.hdcp > maxH) maxH = pl.hdcp;
   });
 
-  if (players.length < 2 || maxH <= minH) {
+  if (players.length < 2 || maxH <= 0) {
     if (skinsBox) { skinsBox.style.display = "none"; skinsBox.innerHTML = ""; }
     if (teamBox) { teamBox.style.display = "none"; teamBox.innerHTML = ""; }
     return;
@@ -2033,7 +2025,7 @@ function updateSetupHdcpHolesPreview() {
   var hdcps = getOfficialHoleHdcps();
   var html = '<div class="rshh-title">⛳ 선수별 핸디(-1) 적용 홀</div>';
   players.forEach(function (pl) {
-    var giveCnt = Math.min(18, pl.hdcp - minH);
+    var giveCnt = Math.min(18, pl.hdcp);
     if (giveCnt <= 0) {
       html += '<div class="rshh-row"><span class="rshh-name">• ' + escapeHtmlText(pl.name) + '</span><span class="rshh-base">기준 (0홀)</span></div>';
     } else if (giveCnt >= 18) {
@@ -2245,7 +2237,7 @@ function hasUnsavedSetupChanges() {
     var inp = document.getElementById("rsPlayerInput_" + i);
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
     var curName = inp ? inp.value.trim() : "";
-    var curHdcp = hInp ? Math.max(0, Math.min(54, Math.round(Number(hInp.value) || 0))) : 0;
+    var curHdcp = hInp ? Math.max(0, Math.min(18, Math.round(Number(hInp.value) || 0))) : 0;
     var curTeam = (rsTeamDrafts[i] === "red" || rsTeamDrafts[i] === "blue") ? rsTeamDrafts[i] : "";
     if (curName !== savedName || curTeam !== savedTeam || curHdcp !== savedHdcp) {
       return true;
@@ -2305,7 +2297,7 @@ function applyPlayerNamesFromModal() {
       : new Array(18).fill("");
     var teamVal = (rsTeamDrafts[i] === "red" || rsTeamDrafts[i] === "blue") ? rsTeamDrafts[i] : "";
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
-    var hdcpVal = hInp ? Math.max(0, Math.min(54, Math.round(Number(hInp.value) || 0))) : 0;
+    var hdcpVal = hInp ? Math.max(0, Math.min(18, Math.round(Number(hInp.value) || 0))) : 0;
     newPlayers.push({ name: name, team: teamVal, hdcp: hdcpVal, scores: existingScores, bets: existingBets });
   }
   if (newPlayers.length === 0) {
@@ -2318,7 +2310,7 @@ function applyPlayerNamesFromModal() {
         : new Array(18).fill("");
       var dTeam = (rsTeamDrafts[j] === "red" || rsTeamDrafts[j] === "blue") ? rsTeamDrafts[j] : "";
       var dhInp = document.getElementById("rsPlayerHdcp_" + j);
-      var dHdcp = dhInp ? Math.max(0, Math.min(54, Math.round(Number(dhInp.value) || 0))) : 0;
+      var dHdcp = dhInp ? Math.max(0, Math.min(18, Math.round(Number(dhInp.value) || 0))) : 0;
       newPlayers.push({ name: "선수" + (j + 1), team: dTeam, hdcp: dHdcp, scores: dScores, bets: dBets });
     }
   }
@@ -2452,7 +2444,7 @@ function openHdcpKeypadModal(startIdx) {
     var inp = document.getElementById("rsPlayerHdcp_" + i);
     var n = inp ? Math.round(Number(inp.value) || 0) : 0;
     if (!isFinite(n) || n <= 0) return "";
-    return String(Math.min(54, n));
+    return String(Math.min(18, n));
   });
   renderHdcpKeypadModal();
   var modal = document.getElementById("hdcpKeypadModal");
@@ -2475,7 +2467,7 @@ function syncHdcpDraftToInput(idx) {
   if (!inp) return;
   var d = hkState.drafts[idx] || "";
   var n = Math.round(Number(d) || 0);
-  inp.value = (isFinite(n) && n > 0) ? String(Math.min(54, n)) : "";
+  inp.value = (isFinite(n) && n > 0) ? String(Math.min(18, n)) : "";
   updateSetupHdcpHolesPreview();
 }
 
@@ -2490,9 +2482,9 @@ function pressHdcpKey(key) {
     var n = parseInt(nextStr, 10);
     if (!isFinite(n) || n < 0) {
       hkState.drafts[idx] = "";
-    } else if (n > 54) {
-      hkState.drafts[idx] = "54";
-      showToast("핸디캡은 최대 54까지 입력 가능합니다.", 1500);
+    } else if (n > 18) {
+      hkState.drafts[idx] = "18";
+      showToast("핸디는 최대 18까지 입력 가능합니다.", 1500);
     } else {
       hkState.drafts[idx] = String(n);
     }
@@ -2528,7 +2520,7 @@ function renderHdcpKeypadModal() {
     var nm = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : ("선수" + (i + 1));
     names.push(nm);
     var d = hkState.drafts[i] || "";
-    var n = (d === "") ? 0 : Math.max(0, Math.min(54, parseInt(d, 10) || 0));
+    var n = (d === "") ? 0 : Math.max(0, Math.min(18, parseInt(d, 10) || 0));
     vals.push(n);
   }
 
@@ -2555,18 +2547,15 @@ function renderHdcpKeypadModal() {
       if ((nInp && nInp.value.trim() !== "") || vals[k] > 0) activeIdxs.push(k);
     }
     var group = activeIdxs.length >= 2 ? activeIdxs : [0, 1, 2, 3];
-    var minH = Infinity;
-    var maxH = -Infinity;
+    var maxH = 0;
     group.forEach(function (gi) {
-      if (vals[gi] < minH) minH = vals[gi];
       if (vals[gi] > maxH) maxH = vals[gi];
     });
-    if (maxH > 0 && maxH > minH) {
+    if (maxH > 0) {
       var parts = group.map(function (gi) {
-        var diff = Math.min(18, vals[gi] - minH);
-        return escapeHtmlText(names[gi]) + " " + diff + "개";
+        return escapeHtmlText(names[gi]) + " " + vals[gi] + "홀";
       });
-      diffBar.innerHTML = "자동 보정(최저 대비): " + parts.join(" / ");
+      diffBar.innerHTML = "적용 핸디: " + parts.join(" / ");
       diffBar.style.display = "block";
     } else {
       diffBar.style.display = "none";
@@ -4016,7 +4005,7 @@ function buildLiveRoomPayload() {
     return {
       name: String(p.name || "").slice(0, 16) || "A",
       team: (p.team === "red" || p.team === "blue") ? p.team : "",
-      hdcp: Math.max(0, Math.min(54, Math.round(Number(p.hdcp) || 0))),
+      hdcp: Math.max(0, Math.min(18, Math.round(Number(p.hdcp) || 0))),
       scores: scores,
       bets: bets
     };
@@ -4271,7 +4260,7 @@ function applyRemoteRoomData(data) {
     return {
       name: String(p.name || ["선수1", "선수2", "선수3", "선수4"][idx] || "선수1"),
       team: (p.team === "red" || p.team === "blue") ? p.team : "",
-      hdcp: Math.max(0, Math.min(54, Math.round(Number(p.hdcp) || 0))),
+      hdcp: Math.max(0, Math.min(18, Math.round(Number(p.hdcp) || 0))),
       scores: normalizeFixed18(p.scores, normalizeScoreVal),
       bets: normalizeFixed18(p.bets, normalizeBetVal)
     };

@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231bu">
+  <meta name="app-version" content="20261231bv">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231bu">
+  <link rel="manifest" href="manifest.json?v=20261231bv">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231bu">
-  <link rel="stylesheet" href="css/round.css?v=20261231bu">
+  <link rel="stylesheet" href="css/app.css?v=20261231bv">
+  <link rel="stylesheet" href="css/round.css?v=20261231bv">
 </head>
 
 <body>
@@ -82,7 +82,7 @@
             <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
             <input type="text" id="rsPlayerHdcp_0" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
-              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(0)">
+              title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(0)">
             <div class="rs-team-toggle">
               <button type="button" class="rs-team-btn red" id="rsTeamRed_0"
                 onclick="toggleSetupPlayerTeam(0, 'red')">A팀</button>
@@ -95,7 +95,7 @@
             <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
             <input type="text" id="rsPlayerHdcp_1" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
-              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(1)">
+              title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(1)">
             <div class="rs-team-toggle">
               <button type="button" class="rs-team-btn red" id="rsTeamRed_1"
                 onclick="toggleSetupPlayerTeam(1, 'red')">A팀</button>
@@ -108,7 +108,7 @@
             <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
             <input type="text" id="rsPlayerHdcp_2" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
-              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(2)">
+              title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(2)">
             <div class="rs-team-toggle">
               <button type="button" class="rs-team-btn red" id="rsTeamRed_2"
                 onclick="toggleSetupPlayerTeam(2, 'red')">A팀</button>
@@ -121,7 +121,7 @@
             <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
             <input type="text" id="rsPlayerHdcp_3" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
-              title="핸디캡 (0~54)" onclick="openHdcpKeypadModal(3)">
+              title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(3)">
             <div class="rs-team-toggle">
               <button type="button" class="rs-team-btn red" id="rsTeamRed_3"
                 onclick="toggleSetupPlayerTeam(3, 'red')">A팀</button>
@@ -129,6 +129,10 @@
                 onclick="toggleSetupPlayerTeam(3, 'blue')">B팀</button>
             </div>
           </div>
+        </div>
+        <div class="rs-hdcp-hint">
+          핸디는 가장 잘 치는 사람(0) 기준으로 차이만큼 양수로 적어주세요. (0~18)<br>
+          예) A(핸디 10), B(핸디 14), C(핸디 18), D(핸디 22)라면 → A 0 / B 4 / C 8 / D 12
         </div>
         <div class="rs-game-section">
           <div class="rs-section-title" style="margin-bottom:6px;">내기 게임 선택</div>
@@ -579,7 +583,7 @@
       <div class="bk-head">
         <div class="bk-title-wrap">
           <span class="bk-title">🏌️ 선수별 핸디 입력</span>
-          <span class="bk-sum-badge balanced">0 ~ 54</span>
+          <span class="bk-sum-badge balanced">0 ~ 18</span>
         </div>
         <button type="button" class="sc-close-btn" onclick="closeHdcpKeypadModal()">✕</button>
       </div>
@@ -956,8 +960,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231bu"></script>
-  <script src="js/gps-map.js?v=20261231bu"></script>
+  <script src="js/round-app.js?v=20261231bv"></script>
+  <script src="js/gps-map.js?v=20261231bv"></script>
 </body>
 
 </html>
