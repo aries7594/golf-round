@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231az";
+var APP_BUILD_VERSION = "20261231ba";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2085,16 +2085,24 @@ function closeRoundSetupModal(forceClose) {
 function applyPlayerNamesFromModal() {
   if (!roundState) return;
   var prevCfg = ensureGameConfig(roundState);
+  var isEditMode = (landingScreenMode === "edit");
   var newPlayers = [];
   for (var i = 0; i < 4; i++) {
+    var existingP = (Array.isArray(roundState.players) && roundState.players[i]) ? roundState.players[i] : null;
     var inp = document.getElementById("rsPlayerInput_" + i);
     var name = inp ? inp.value.trim() : "";
-    if (!name) continue;
-    var existingScores = (roundState.players[i] && Array.isArray(roundState.players[i].scores))
-      ? roundState.players[i].scores.slice()
+    if (!name) {
+      if (isEditMode && existingP) {
+        name = (existingP.name && existingP.name.trim()) ? existingP.name.trim() : ("선수" + (i + 1));
+      } else {
+        continue;
+      }
+    }
+    var existingScores = (existingP && Array.isArray(existingP.scores))
+      ? existingP.scores.slice()
       : new Array(18).fill("");
-    var existingBets = (roundState.players[i] && Array.isArray(roundState.players[i].bets))
-      ? roundState.players[i].bets.slice()
+    var existingBets = (existingP && Array.isArray(existingP.bets))
+      ? existingP.bets.slice()
       : new Array(18).fill("");
     var teamVal = (rsTeamDrafts[i] === "red" || rsTeamDrafts[i] === "blue") ? rsTeamDrafts[i] : "";
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
