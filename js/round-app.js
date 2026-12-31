@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230n";
+var APP_BUILD_VERSION = "20261230o";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 
@@ -1886,9 +1886,46 @@ function shareScorecardImage() {
 /* ============================================================================
  * App Boot Initialization
  * ============================================================================ */
+function isRoundFromAnotherDay(rs) {
+  if (!rs || !rs.dateStr) return true;
+  return String(rs.dateStr) !== getTodayDateStr();
+}
+
+function resetToFreshDayRound(showNotice) {
+  try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) {}
+  if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
+  if (typeof closeRoundSetupModal === "function") closeRoundSetupModal(true);
+  if (typeof closeScorecardModal === "function") closeScorecardModal();
+  if (typeof closeDrawTubeModal === "function") closeDrawTubeModal();
+  if (typeof closeCoursePickerModal === "function") closeCoursePickerModal();
+  miniBoardMode = "score";
+  var scoreBtn = document.getElementById("miniModeScoreBtn");
+  var betBtn = document.getElementById("miniModeBetBtn");
+  if (scoreBtn) scoreBtn.className = "mini-sc-mode-btn active";
+  if (betBtn) betBtn.className = "mini-sc-mode-btn";
+
+  roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
+  currentHole = 1;
+  saveActiveRoundToStorage();
+  selectCourse(roundState.courseKey, false);
+  detectNearestCourseByGps(false);
+  if (showNotice) {
+    showToast("🌅 날짜가 바뀌어 새 라운드로 초기화했습니다.", 2600);
+  }
+}
+
+function checkAndResetIfNewDay() {
+  if (!roundState) return false;
+  if (isRoundFromAnotherDay(roundState)) {
+    resetToFreshDayRound(true);
+    return true;
+  }
+  return false;
+}
+
 function initRoundApp() {
   var saved = loadActiveRoundFromStorage();
-  if (saved) {
+  if (saved && !isRoundFromAnotherDay(saved)) {
     roundState = saved;
     currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
     selectCourse(saved.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
@@ -1904,12 +1941,11 @@ function initRoundApp() {
       );
     }
   } else {
-    roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
-    currentHole = 1;
-    // Immediately show default while GPS finds nearest course
-    selectCourse(roundState.courseKey, false);
-    detectNearestCourseByGps(false);
+    resetToFreshDayRound(!!saved);
   }
+  window.addEventListener("pageshow", function () {
+    checkAndResetIfNewDay();
+  });
   initPwaInstallSupport();
 }
 
@@ -2041,6 +2077,7 @@ function initPwaInstallSupport() {
   setTimeout(checkForAppUpdate, 1500);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") {
+      checkAndResetIfNewDay();
       checkForAppUpdate();
       if (swReg && typeof swReg.update === "function") {
         swReg.update().catch(function () {});
