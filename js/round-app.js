@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230w";
+var APP_BUILD_VERSION = "20261230x";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -501,13 +501,19 @@ function cycleMainTee() {
 function updateTopCourseHeader() {
   var nameEl = document.getElementById("topCourseName");
   var subEl = document.getElementById("topCourseSub");
-  if (!nameEl || !roundState) return;
+  var landingNameEl = document.getElementById("landingCourseName");
+  var landingParEl = document.getElementById("landingCoursePar");
+  if (!roundState) return;
 
-  nameEl.textContent = roundState.courseName || "골프장 선택";
+  var courseLabel = roundState.courseName || "골프장 선택";
+  var pars = getOfficialPars();
+  var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
+
+  if (nameEl) nameEl.textContent = courseLabel;
+  if (landingNameEl) landingNameEl.textContent = courseLabel;
+  if (landingParEl) landingParEl.textContent = "Par " + parSum;
 
   if (subEl) {
-    var pars = getOfficialPars();
-    var parSum = pars.reduce(function (a, b) { return a + b; }, 0);
     var parts = ["Par " + parSum];
     var teeObj = getActiveTeeObj();
     if (teeObj && teeObj.label) {
@@ -1281,8 +1287,31 @@ function toggleSetupPlayerTeam(idx, team) {
   syncSetupTeamButtons();
 }
 
-function openRoundSetupModal(focusPlayerIdx) {
-  if (isLiveViewerMode) return;
+function hasAnyRoundInput(rs) {
+  if (!rs || !Array.isArray(rs.players)) return false;
+  for (var p = 0; p < rs.players.length; p++) {
+    var pl = rs.players[p];
+    if (!pl) continue;
+    for (var h = 0; h < 18; h++) {
+      if (Array.isArray(pl.scores) && normalizeScoreVal(pl.scores[h]) !== "") return true;
+      if (Array.isArray(pl.bets) && normalizeBetVal(pl.bets[h]) !== "") return true;
+    }
+  }
+  if (Array.isArray(rs.notes)) {
+    for (var n = 0; n < 18; n++) {
+      if (String(rs.notes[n] || "").trim() !== "") return true;
+    }
+  }
+  if (Array.isArray(rs.holeBonuses)) {
+    for (var b = 0; b < 18; b++) {
+      var hb = rs.holeBonuses[b];
+      if (hb && ((Number(hb.near) >= 0) || (Number(hb.long) >= 0))) return true;
+    }
+  }
+  return false;
+}
+
+function populateSetupFormFromState() {
   if (!roundState) return;
   ensurePlayerArrays(roundState);
   var cfg = ensureGameConfig(roundState);
@@ -1312,9 +1341,23 @@ function openRoundSetupModal(focusPlayerIdx) {
   syncSetupTeamButtons();
   syncSetupGameUi();
   syncSetupBonusChips();
-  var modal = document.getElementById("roundSetupModal");
-  if (modal) modal.style.display = "flex";
+}
 
+function showLandingScreen(focusPlayerIdx) {
+  if (isLiveViewerMode || !roundState) return;
+  populateSetupFormFromState();
+  var resetWrap = document.getElementById("landingResetWrap");
+  if (resetWrap) resetWrap.style.display = hasAnyRoundInput(roundState) ? "block" : "none";
+  var topBar = document.getElementById("topCompactBar");
+  var content = document.getElementById("contentArea");
+  var landing = document.getElementById("landingArea");
+  if (topBar) topBar.style.display = "none";
+  if (content) content.style.display = "none";
+  if (landing) {
+    landing.style.display = "flex";
+    landing.scrollTop = 0;
+  }
+  updateTopCourseHeader();
   if (typeof focusPlayerIdx === "number" && focusPlayerIdx >= 0 && focusPlayerIdx < 4) {
     setTimeout(function () {
       var target = document.getElementById("rsPlayerInput_" + focusPlayerIdx);
@@ -1324,6 +1367,19 @@ function openRoundSetupModal(focusPlayerIdx) {
       }
     }, 60);
   }
+}
+
+function showScorecardScreen() {
+  var topBar = document.getElementById("topCompactBar");
+  var content = document.getElementById("contentArea");
+  var landing = document.getElementById("landingArea");
+  if (landing) landing.style.display = "none";
+  if (topBar) topBar.style.display = "flex";
+  if (content) content.style.display = "flex";
+}
+
+function openRoundSetupModal(focusPlayerIdx) {
+  showLandingScreen(focusPlayerIdx);
 }
 
 function hasUnsavedSetupChanges() {
@@ -1360,13 +1416,7 @@ function hasUnsavedSetupChanges() {
 }
 
 function closeRoundSetupModal(forceClose) {
-  if (!forceClose && hasUnsavedSetupChanges()) {
-    if (!confirm("변경한 설정(이름 · 팀 · 게임)이 저장되지 않았습니다.\n저장하지 않고 나갈까요?")) {
-      return;
-    }
-  }
-  var modal = document.getElementById("roundSetupModal");
-  if (modal) modal.style.display = "none";
+  showScorecardScreen();
 }
 
 function applyPlayerNamesFromModal() {
@@ -1428,11 +1478,12 @@ function applyPlayerNamesFromModal() {
     nearBonus: nearVal,
     longBonus: longVal
   };
+  var hadInput = hasAnyRoundInput(roundState);
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
-  closeRoundSetupModal(true);
-  showToast(rsGameModeDraft === "skins" ? "✅ 스킨스 게임 설정이 적용되었습니다." : "✅ 플레이어 이름과 팀이 적용되었습니다.", 1800);
+  showScorecardScreen();
+  showToast(hadInput ? "✅ 경기 설정이 적용되었습니다." : "⛳ 경기를 시작합니다!", 1800);
 }
 
 function startNewRound() {
@@ -1468,8 +1519,10 @@ function confirmAndExecuteNewRound() {
   currentHole = 1;
   saveActiveRoundToStorage();
   renderHole(1, true);
-  closeRoundSetupModal(true);
-  showToast("🔄 새 라운드를 시작했습니다!", 2000);
+  populateSetupFormFromState();
+  var resetWrap = document.getElementById("landingResetWrap");
+  if (resetWrap) resetWrap.style.display = "none";
+  showToast("🔄 점수가 초기화되었습니다. 경기 시작을 눌러주세요!", 2000);
 }
 
 /* ============================================================================
@@ -3095,6 +3148,7 @@ function enterLiveViewerMode(roomId) {
   liveViewerHasLoadedOnce = false;
   liveViewerLocalTeeSet = false;
   applyLiveViewerUiChrome(true);
+  showScorecardScreen();
   setLiveViewerStatus("연결 중...", false);
   roundState = createDefaultRoundState(DEFAULT_FALLBACK_COURSE_KEY);
   currentHole = 1;
@@ -3151,6 +3205,7 @@ function resetToFreshDayRound(showNotice) {
   saveActiveRoundToStorage();
   updateLiveShareButtonUi();
   selectCourse(roundState.courseKey, false);
+  showLandingScreen();
   detectNearestCourseByGps(false);
   if (showNotice) {
     showToast("🌅 날짜가 바뀌어 새 라운드로 초기화했습니다.", 2600);
@@ -3173,6 +3228,11 @@ function bootNormalRound(saved) {
     recalcGameBetsIfAuto();
     currentHole = Math.max(1, Math.min(18, Number(saved.currentHole) || 1));
     selectCourse(saved.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
+    if (hasAnyRoundInput(saved)) {
+      showScorecardScreen();
+    } else {
+      showLandingScreen();
+    }
     // Quietly fetch GPS in background so course picker can sort by distance
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -3272,11 +3332,15 @@ function showPwaInstallBar(labelText) {
   var txt = document.getElementById("pwaInstallBtnText");
   if (txt && labelText) txt.textContent = labelText;
   if (btn) btn.style.display = "inline-flex";
+  var lBtn = document.getElementById("landingPwaInstallBtn");
+  if (lBtn) lBtn.style.display = "inline-flex";
 }
 
 function dismissPwaInstallBar() {
   var btn = document.getElementById("pwaInstallBtn");
   if (btn) btn.style.display = "none";
+  var lBtn = document.getElementById("landingPwaInstallBtn");
+  if (lBtn) lBtn.style.display = "none";
 }
 
 function handlePwaInstallClick() {
