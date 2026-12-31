@@ -1403,7 +1403,7 @@
 
 .bk-quick-row {
   display: grid;
-  grid-template-columns: 1.5fr 0.7fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 8px 10px 4px;
 }
@@ -1470,11 +1470,6 @@
   border-color: #74c0fc;
   border-bottom-color: #228be6;
   color: #1864ab;
-}
-
-.bk-key-bs {
-  background: linear-gradient(180deg, #f8f9fa 0%, #dee2e6 100%);
-  color: #495057;
 }
 
 .bk-memo-wrap {
