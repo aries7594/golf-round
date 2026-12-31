@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231au";
+var APP_BUILD_VERSION = "20261231av";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2641,6 +2641,22 @@ function clearAllBetPlayers() {
   showToast("🗑 " + bkState.hole + "H 내기 입력을 모두 지웠습니다.", 1500);
 }
 
+function resetHoleBetToAuto() {
+  if (!roundState || !Array.isArray(roundState.players)) return;
+  var cfg = ensureGameConfig(roundState);
+  if (cfg.mode !== "skins" && cfg.mode !== "team") return;
+  ensureBetManualHoles(roundState)[bkState.hole - 1] = false;
+  recalcGameBetsIfAuto();
+  bkState.drafts = roundState.players.map(function (p) {
+    var v = normalizeBetVal(p.bets[bkState.hole - 1]);
+    return v === "" ? "" : String(v);
+  });
+  saveActiveRoundToStorage();
+  renderHole(currentHole, false);
+  renderBetKeypadModal();
+  showToast("🔄 " + bkState.hole + "H 자동 계산으로 복원했습니다.", 1500);
+}
+
 function betKeypadNextOrDone() {
   if (!roundState) {
     closeBetKeypadModal();
@@ -2679,15 +2695,25 @@ function renderBetKeypadModal() {
   var reasonEl = document.getElementById("bkReasonBox");
   if (reasonEl) {
     if (isAutoMode) {
-      var hr = (autoResults && autoResults[bkState.hole - 1]) ? autoResults[bkState.hole - 1] : null;
-      var reasonTxt = isHoleManual ? "✏️ 수동 수정됨" : ((hr && hr.reason) ? hr.reason : "");
-      if (reasonTxt) {
-        reasonEl.textContent = reasonTxt;
-        reasonEl.className = "bk-reason-box" + (isHoleManual ? " is-manual" : (cfg.mode === "team" ? " is-team" : ""));
+      if (isHoleManual) {
+        reasonEl.innerHTML =
+          '<div class="bk-reason-row">' +
+          '<span>✏️ 수동 수정됨</span>' +
+          '<button type="button" class="bk-reason-reset-btn" onclick="resetHoleBetToAuto()">🔄 자동 복원</button>' +
+          '</div>';
+        reasonEl.className = "bk-reason-box is-manual";
         reasonEl.style.display = "block";
       } else {
-        reasonEl.style.display = "none";
-        reasonEl.textContent = "";
+        var hr = (autoResults && autoResults[bkState.hole - 1]) ? autoResults[bkState.hole - 1] : null;
+        var reasonTxt = (hr && hr.reason) ? hr.reason : "";
+        if (reasonTxt) {
+          reasonEl.textContent = reasonTxt;
+          reasonEl.className = "bk-reason-box" + (cfg.mode === "team" ? " is-team" : "");
+          reasonEl.style.display = "block";
+        } else {
+          reasonEl.style.display = "none";
+          reasonEl.textContent = "";
+        }
       }
     } else {
       reasonEl.style.display = "none";

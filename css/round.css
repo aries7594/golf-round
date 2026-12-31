@@ -1588,6 +1588,32 @@
   color: #495057;
 }
 
+.bk-reason-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bk-reason-reset-btn {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #d97706;
+  border-bottom: 2px solid #92400e;
+  background: #ffffff;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bk-reason-reset-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .bk-quick-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
