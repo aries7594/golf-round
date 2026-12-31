@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261230l";
+var APP_BUILD_VERSION = "20261230m";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var ROUND_HISTORY_KEY = "golf_round_history_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -635,7 +635,8 @@ function renderHole(holeNum, scrollMiniSc) {
 
   var holeBetBtn = document.getElementById("holeBetBtn");
   if (holeBetBtn) {
-    var hasHoleBet = roundState.players.some(function (p) {
+    var hasHoleMemo = Array.isArray(roundState.notes) && String(roundState.notes[h - 1] || "").trim() !== "";
+    var hasHoleBet = hasHoleMemo || roundState.players.some(function (p) {
       return normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "") !== "";
     });
     holeBetBtn.classList.toggle("has-bet", hasHoleBet);
@@ -1088,15 +1089,49 @@ var bkState = {
   drafts: []
 };
 
+function ensureNotesArray(state) {
+  if (!state) return;
+  if (!Array.isArray(state.notes) || state.notes.length !== 18) {
+    state.notes = new Array(18).fill("");
+  }
+}
+
+function getFilledHoleMemos() {
+  var list = [];
+  if (!roundState || !Array.isArray(roundState.notes)) return list;
+  for (var h = 1; h <= 18; h++) {
+    var txt = String(roundState.notes[h - 1] || "").trim();
+    if (txt !== "") list.push({ hole: h, text: txt });
+  }
+  return list;
+}
+
+function onBetHoleMemoInput(val) {
+  if (!roundState) return;
+  ensureNotesArray(roundState);
+  roundState.notes[bkState.hole - 1] = String(val || "").slice(0, 80);
+  saveActiveRoundToStorage();
+  var holeBetBtn = document.getElementById("holeBetBtn");
+  if (holeBetBtn && bkState.hole === currentHole) {
+    var hasHoleBet = roundState.players.some(function (p) {
+      return normalizeBetVal(Array.isArray(p.bets) ? p.bets[currentHole - 1] : "") !== "";
+    }) || (String(roundState.notes[currentHole - 1] || "").trim() !== "");
+    holeBetBtn.classList.toggle("has-bet", hasHoleBet);
+  }
+}
+
 function openBetKeypadModal(startIdx) {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   ensurePlayerArrays(roundState);
+  ensureNotesArray(roundState);
   bkState.hole = currentHole;
   bkState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < roundState.players.length) ? startIdx : 0;
   bkState.drafts = roundState.players.map(function (p) {
     var v = normalizeBetVal(p.bets[currentHole - 1]);
     return v === "" ? "" : String(v);
   });
+  var memoInput = document.getElementById("bkHoleMemoInput");
+  if (memoInput) memoInput.value = roundState.notes[bkState.hole - 1] || "";
   renderBetKeypadModal();
   var modal = document.getElementById("betKeypadModal");
   if (modal) modal.style.display = "flex";
@@ -1190,6 +1225,8 @@ function renderBetKeypadModal() {
   if (!roundState) return;
   var titleEl = document.getElementById("bkModalTitle");
   if (titleEl) titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
+  var memoLblEl = document.getElementById("bkHoleMemoLbl");
+  if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
 
   var holeSum = 0;
   for (var s = 0; s < bkState.drafts.length; s++) {
@@ -1388,6 +1425,14 @@ function renderScorecardModalBody() {
       }
     }
     bodyHtml += '</div>';
+    var betMemos = getFilledHoleMemos();
+    if (betMemos.length > 0) {
+      bodyHtml += '<div class="sc-section-label">[홀별 메모]</div><div class="sc-memo-list">';
+      betMemos.forEach(function (m) {
+        bodyHtml += '<div class="sc-memo-row"><span class="sc-memo-hole">' + m.hole + 'H</span><span class="sc-memo-txt">' + escapeHtmlText(m.text) + '</span></div>';
+      });
+      bodyHtml += '</div>';
+    }
   } else {
     bodyHtml =
       '<div class="sc-section-label">[전반 OUT (1H ~ 9H)]</div>' +
@@ -1663,6 +1708,7 @@ function generateScorecardCanvas() {
 function generateBetCardCanvas() {
   var players = (roundState && roundState.players) ? roundState.players : [];
   var teamTot = calcTeamBetTotals(players);
+  var betMemos = getFilledHoleMemos();
   var teamRowsCount = (teamTot.redCount > 0 ? 1 : 0) + (teamTot.blueCount > 0 ? 1 : 0);
   var W = 1200;
   var pad = 36;
@@ -1672,8 +1718,9 @@ function generateBetCardCanvas() {
   var tableHeadH = 48;
   var halfTableH = sectionTitleH + tableHeadH + (players.length * rowH) + 22;
   var summaryH = 44 + (players.length * 56) + (teamRowsCount > 0 ? (teamRowsCount * 56 + 10) : 0) + 26;
+  var memoSectionH = betMemos.length > 0 ? (44 + betMemos.length * 46 + 16) : 0;
   var footerH = 44;
-  var H = headerH + (halfTableH * 2) + summaryH + footerH + pad;
+  var H = headerH + (halfTableH * 2) + summaryH + memoSectionH + footerH + pad;
 
   var canvas = document.createElement("canvas");
   canvas.width = W;
@@ -1864,6 +1911,37 @@ function generateBetCardCanvas() {
       ctx.fillText(formatSignedBet(teamTot.blueSum), W - pad - 20, curY + 24);
       curY += 56;
     }
+  }
+
+  if (betMemos.length > 0) {
+    curY += 16;
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("홀별 메모", pad, curY + 18);
+    curY += 38;
+    betMemos.forEach(function (m) {
+      ctx.fillStyle = "#fffdf5";
+      ctx.fillRect(pad, curY, W - pad * 2, 40);
+      ctx.strokeStyle = "#ffe066";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad, curY, W - pad * 2, 40);
+      ctx.fillStyle = "#92400e";
+      ctx.font = "900 19px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(m.hole + "H", pad + 16, curY + 20);
+      ctx.fillStyle = "#212529";
+      ctx.font = "600 19px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      var memoText = m.text;
+      var maxMemoW = W - pad * 2 - 104;
+      while (memoText.length > 1 && ctx.measureText(memoText).width > maxMemoW) {
+        memoText = memoText.slice(0, -1);
+      }
+      if (memoText.length < m.text.length) memoText = memoText.slice(0, -1) + "…";
+      ctx.fillText(memoText, pad + 78, curY + 20);
+      curY += 46;
+    });
   }
 
   ctx.fillStyle = "#868e96";

@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261230l">
+  <meta name="app-version" content="20261230m">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261230l">
+  <link rel="manifest" href="manifest.json?v=20261230m">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261230l">
-  <link rel="stylesheet" href="css/round.css?v=20261230l">
+  <link rel="stylesheet" href="css/app.css?v=20261230m">
+  <link rel="stylesheet" href="css/round.css?v=20261230m">
 </head>
 
 <body>
@@ -291,6 +291,11 @@
         <button type="button" class="bk-key bk-key-sign" onclick="pressBetKey('SIGN')">+/-</button>
         <button type="button" class="bk-key" onclick="pressBetKey('0')">0</button>
         <button type="button" class="bk-key bk-key-bs" onclick="pressBetKey('BS')">⌫</button>
+      </div>
+      <div class="bk-memo-wrap">
+        <label class="bk-memo-lbl" for="bkHoleMemoInput" id="bkHoleMemoLbl">📝 1H 메모</label>
+        <input type="text" id="bkHoleMemoInput" class="bk-memo-input" maxlength="80"
+          placeholder="니어, 롱기 우승자, 상금 등 적으세요" oninput="onBetHoleMemoInput(this.value)">
       </div>
       <div class="bk-footer">
         <button type="button" class="bk-btn-close" onclick="closeBetKeypadModal()">닫기</button>
@@ -598,8 +603,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261230l"></script>
-  <script src="js/gps-map.js?v=20261230l"></script>
+  <script src="js/round-app.js?v=20261230m"></script>
+  <script src="js/gps-map.js?v=20261230m"></script>
 </body>
 
 </html>
