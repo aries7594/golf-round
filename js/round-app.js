@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ax";
+var APP_BUILD_VERSION = "20261231ay";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1938,6 +1938,12 @@ function hasAnyRoundInput(rs) {
       if (hb && ((Number(hb.near) >= 0) || (Number(hb.long) >= 0))) return true;
     }
   }
+  if (Array.isArray(rs.holeDraws)) {
+    for (var d = 0; d < 18; d++) {
+      if (Array.isArray(rs.holeDraws[d]) && rs.holeDraws[d].length > 0) return true;
+    }
+  }
+  if (rs.liveRoomId && rs.liveHostKey) return true;
   return false;
 }
 
@@ -4245,6 +4251,7 @@ function resetToFreshDayRound(showNotice) {
     livePushTimer = null;
   }
   try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) { }
+  if (typeof closeBetResultPopup === "function") closeBetResultPopup();
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
   if (typeof closeHdcpKeypadModal === "function") closeHdcpKeypadModal();
   if (typeof closeSkinsKeypadModal === "function") closeSkinsKeypadModal();
@@ -4285,14 +4292,17 @@ function bootNormalRound(saved) {
   if (saved && !isRoundFromAnotherDay(saved)) {
     roundState = saved;
     ensureGameConfig(roundState);
-    clearRoundScoresOnly(roundState);
-    roundState.gameConfig.mode = "none";
-    roundState.gameConfig.teamUseHdcp = false;
-    recalcGameBetsIfAuto();
-    currentHole = 1;
-    saveActiveRoundToStorage();
+    var resumingActive = hasAnyRoundInput(roundState);
+    currentHole = resumingActive
+      ? Math.max(1, Math.min(18, Number(roundState.currentHole) || 1))
+      : 1;
     selectCourse(roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY, false);
-    showLandingScreen("start");
+    if (resumingActive) {
+      showScorecardScreen();
+      renderHole(currentHole, true);
+    } else {
+      showLandingScreen("start");
+    }
     // Quietly fetch GPS in background so course picker can sort by distance
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
