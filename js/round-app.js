@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ar";
+var APP_BUILD_VERSION = "20261231as";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -246,8 +246,8 @@ function buildMiniBlackStickSvg(w, h) {
 
 var JOKER_PRESETS = {
   birdie: { label: "버디", diff: -1 },
-  par:    { label: "파",   diff: 0 },
-  bogey:  { label: "보기", diff: 1 },
+  par: { label: "파", diff: 0 },
+  bogey: { label: "보기", diff: 1 },
   double: { label: "더블", diff: 2 }
 };
 
@@ -261,7 +261,7 @@ var TEAM_TYPE_LABELS = {
 
 var TEAM_TYPE_DESCS = {
   mul: "팀 타수 곱으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, A팀 승)",
-  add: "팀 타수 합으로 홀별 승부",
+  add: "팀 타수 합으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, 비김)",
   fourball: "팀 내 더 잘 친 사람 1명의 스코어로 홀별 승부",
   highlow: "매 홀 팀 내 최고타(잘 친 사람)끼리 1점 + 최저타(못 친 사람)끼리 1점으로 총 2점 승부",
   draw: "뽑기통으로 매 홀(또는 매 구간) 2:2 팀 랜덤 결성해 승부"
@@ -690,7 +690,7 @@ function saveActiveRoundToStorage() {
   try {
     roundState.currentHole = currentHole;
     localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState));
-  } catch (e) {}
+  } catch (e) { }
   if (roundState.liveRoomId && roundState.liveHostKey) {
     scheduleLiveRoomPush(false);
   }
@@ -3437,7 +3437,7 @@ function generateRandomCode(len, alphabet) {
       }
       return out;
     }
-  } catch (e) {}
+  } catch (e) { }
   for (var j = 0; j < len; j++) {
     out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
   }
@@ -3601,7 +3601,7 @@ function startLiveRoomShare() {
     roundState.liveHostKey = generateRandomCode(16, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
     createdNew = true;
   }
-  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) { }
 
   pushLiveRoomNow(function (ok, errMsg) {
     if (startBtn) {
@@ -3612,7 +3612,7 @@ function startLiveRoomShare() {
       if (createdNew) {
         roundState.liveRoomId = "";
         roundState.liveHostKey = "";
-        try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+        try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) { }
       }
       updateLiveShareButtonUi();
       showToast("⚠️ 공유 서버 연결에 실패했습니다 (" + (errMsg || "네트워크 확인") + ")", 3200);
@@ -3686,7 +3686,7 @@ function stopLiveRoomShare() {
   }
   roundState.liveRoomId = "";
   roundState.liveHostKey = "";
-  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) {}
+  try { localStorage.setItem(ROUND_STORAGE_KEY, JSON.stringify(roundState)); } catch (e) { }
   updateLiveShareButtonUi();
   closeLiveShareModal();
   showToast("⏹ 실시간 공유를 종료했습니다.", 2200);
@@ -3856,7 +3856,7 @@ function connectLiveEventSource() {
     return;
   }
   if (liveEventSource) {
-    try { liveEventSource.close(); } catch (e) {}
+    try { liveEventSource.close(); } catch (e) { }
     liveEventSource = null;
   }
   var url = FIREBASE_RTDB_URL + "/rooms/" + encodeURIComponent(liveViewerRoomId) + ".json";
@@ -3889,7 +3889,7 @@ function connectLiveEventSource() {
     });
 
     es.onerror = function () {
-      try { es.close(); } catch (e) {}
+      try { es.close(); } catch (e) { }
       if (liveEventSource === es) liveEventSource = null;
       if (!isLiveViewerMode) return;
       startFallbackPolling();
@@ -3915,7 +3915,7 @@ function disconnectLiveViewer() {
     liveReconnectTimer = null;
   }
   if (liveEventSource) {
-    try { liveEventSource.close(); } catch (e) {}
+    try { liveEventSource.close(); } catch (e) { }
     liveEventSource = null;
   }
 }
@@ -3953,7 +3953,7 @@ function exitLiveViewerMode() {
   liveViewerLocalTeeSet = false;
   try {
     window.history.replaceState({}, "", window.location.pathname);
-  } catch (e) {}
+  } catch (e) { }
   applyLiveViewerUiChrome(false);
   var saved = loadActiveRoundFromStorage();
   bootNormalRound(saved);
@@ -3974,7 +3974,7 @@ function resetToFreshDayRound(showNotice) {
     clearTimeout(livePushTimer);
     livePushTimer = null;
   }
-  try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) {}
+  try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) { }
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();
   if (typeof closeHdcpKeypadModal === "function") closeHdcpKeypadModal();
   if (typeof closeSkinsKeypadModal === "function") closeSkinsKeypadModal();
@@ -4029,7 +4029,7 @@ function bootNormalRound(saved) {
           userGpsPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
           updateTopCourseHeader();
         },
-        function () {},
+        function () { },
         { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
       );
     }
@@ -4090,21 +4090,21 @@ function checkForAppUpdate() {
         try {
           if (sessionStorage.getItem("golf_round_reloaded_ver") === serverVer) return;
           sessionStorage.setItem("golf_round_reloaded_ver", serverVer);
-        } catch (e) {}
+        } catch (e) { }
         showToast("🔄 새 버전으로 자동 업데이트합니다...", 1800);
         setTimeout(function () {
           window.location.reload();
         }, 500);
       }
     })
-    .catch(function () {});
+    .catch(function () { });
 }
 
 function isRunningStandalonePwa() {
   try {
     if (window.navigator && window.navigator.standalone === true) return true;
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-  } catch (e) {}
+  } catch (e) { }
   return false;
 }
 
@@ -4186,10 +4186,10 @@ function initPwaInstallSupport() {
       .then(function (reg) {
         swReg = reg;
         if (reg && typeof reg.update === "function") {
-          reg.update().catch(function () {});
+          reg.update().catch(function () { });
         }
       })
-      .catch(function () {});
+      .catch(function () { });
   }
 
   setTimeout(checkForAppUpdate, 1500);
@@ -4205,7 +4205,7 @@ function initPwaInstallSupport() {
       }
       checkForAppUpdate();
       if (swReg && typeof swReg.update === "function") {
-        swReg.update().catch(function () {});
+        swReg.update().catch(function () { });
       }
     } else if (!isLiveViewerMode && livePushTimer) {
       pushLiveRoomNow();
@@ -4241,7 +4241,7 @@ function loadDrawTubeSoundPref() {
   try {
     var v = localStorage.getItem(DT_SOUND_STORAGE_KEY);
     if (v === "0") return false;
-  } catch (e) {}
+  } catch (e) { }
   return true;
 }
 
@@ -4259,7 +4259,7 @@ function getDrawAudioCtx() {
       dtAudioCtx = new AC();
     }
     if (dtAudioCtx.state === "suspended" && typeof dtAudioCtx.resume === "function") {
-      dtAudioCtx.resume().catch(function () {});
+      dtAudioCtx.resume().catch(function () { });
     }
     return dtAudioCtx;
   } catch (e) {
@@ -4278,7 +4278,7 @@ function toggleDrawTubeSound() {
   dtState.soundOn = !dtState.soundOn;
   try {
     localStorage.setItem(DT_SOUND_STORAGE_KEY, dtState.soundOn ? "1" : "0");
-  } catch (e) {}
+  } catch (e) { }
   syncDrawTubeSoundBtn();
   if (dtState.soundOn) {
     playDrawRevealChime();
@@ -4348,7 +4348,7 @@ function playDrawTubeShakeSound() {
       osc.start(t);
       osc.stop(t + 0.029);
     });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function playDrawRevealChime() {
@@ -4375,11 +4375,11 @@ function playDrawRevealChime() {
       osc.start(now + n.start);
       osc.stop(now + n.start + n.dur + 0.02);
     });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 var DT_STICK_META = {
-  red:   { label: "빨강", dot: "🔴", fill: "#e03131" },
+  red: { label: "빨강", dot: "🔴", fill: "#e03131" },
   green: { label: "녹색", dot: "🟢", fill: "#2f9e44" },
   black: { label: "검정", dot: "⚫", fill: "#1c1e21" }
 };
@@ -4514,7 +4514,7 @@ function runDrawTubeShake() {
     if (navigator && typeof navigator.vibrate === "function") {
       navigator.vibrate([40, 40, 40, 40, 60]);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   var statusEl = document.getElementById("dtStatusText");
   if (statusEl) statusEl.textContent = "뽑기통을 흔드는 중...";
