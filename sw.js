@@ -1,4 +1,4 @@
-/* Pass-through Service Worker (v=20261231c)
+/* Pass-through Service Worker (v=20261231d)
  * - Enables Android Chrome one-tap PWA install
  * - Fetches app shell resources with cache: "no-store" so updates appear immediately
  * - Lets cross-origin requests (Firebase RTDB PUT / SSE EventSource) bypass directly
