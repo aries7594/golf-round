@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231a";
+var APP_BUILD_VERSION = "20261231b";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -192,10 +192,10 @@ function createDefaultRoundState(courseKey) {
     teeKey: "white",
     currentHole: 1,
     players: [
-      { name: "A", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "B", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "C", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
-      { name: "D", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") }
+      { name: "선수1", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "선수2", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "선수3", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") },
+      { name: "선수4", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") }
     ],
     notes: new Array(18).fill(""),
     betManualHoles: new Array(18).fill(false),
@@ -428,6 +428,15 @@ function loadActiveRoundFromStorage() {
     }
     ensurePlayerArrays(parsed);
     ensureGameConfig(parsed);
+    var legacyNames = ["A", "B", "C", "D"];
+    var newDefaultNames = ["선수1", "선수2", "선수3", "선수4"];
+    if (parsed.players.length <= 4 && parsed.players.every(function (p, idx) {
+      return p && p.name === legacyNames[idx];
+    })) {
+      parsed.players.forEach(function (p, idx) {
+        p.name = newDefaultNames[idx];
+      });
+    }
     return parsed;
   } catch (e) {
     return null;
@@ -3071,7 +3080,7 @@ function applyRemoteRoomData(data) {
 
   var players = rawPlayers.filter(Boolean).slice(0, 4).map(function (p, idx) {
     return {
-      name: String(p.name || ["A", "B", "C", "D"][idx] || "A"),
+      name: String(p.name || ["선수1", "선수2", "선수3", "선수4"][idx] || "선수1"),
       team: (p.team === "red" || p.team === "blue") ? p.team : "",
       hdcp: Math.max(0, Math.min(54, Math.round(Number(p.hdcp) || 0))),
       scores: normalizeFixed18(p.scores, normalizeScoreVal),
@@ -3079,7 +3088,7 @@ function applyRemoteRoomData(data) {
     };
   });
   if (players.length === 0) {
-    players = [{ name: "A", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") }];
+    players = [{ name: "선수1", team: "", hdcp: 0, scores: new Array(18).fill(""), bets: new Array(18).fill("") }];
   }
 
   var notes = normalizeFixed18(data.notes, function (v) {
