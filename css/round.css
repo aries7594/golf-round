@@ -932,6 +932,12 @@
   color: #1e3a8a;
 }
 
+.rs-draw-tube-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .rs-joker-btn-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
