@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231bc";
+var APP_BUILD_VERSION = "20261231bd";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -440,8 +440,19 @@ function recalcSkinsBets(state) {
   var carry = 0;
   for (var h = 0; h < 18; h++) {
     if (manualHoles[h]) {
-      results.push({ status: "manual", carryBefore: carry, carryAfter: 0, reason: "✏️ 수동 수정됨" });
-      carry = 0;
+      var bonusM = calcHoleBonusDeltas(state, h);
+      var manualAwarded = false;
+      for (var mIdx = 0; mIdx < N; mIdx++) {
+        var mv = normalizeBetVal(state.players[mIdx].bets[h]);
+        var skinOnly = (typeof mv === "number") ? (mv - bonusM.deltas[mIdx]) : 0;
+        if (skinOnly > 0) {
+          manualAwarded = true;
+          break;
+        }
+      }
+      var carryBeforeM = carry;
+      if (manualAwarded) carry = 0;
+      results.push({ status: "manual", carryBefore: carryBeforeM, carryAfter: carry, reason: "✏️ 수동 수정됨" });
       continue;
     }
 
@@ -563,10 +574,20 @@ function recalcTeamBets(state) {
 
   for (var h = 0; h < 18; h++) {
     if (manualHoles[h]) {
+      var teamManualAwarded = false;
+      for (var tmIdx = 0; tmIdx < N; tmIdx++) {
+        var tmv = normalizeBetVal(state.players[tmIdx].bets[h]);
+        if (typeof tmv === "number" && tmv > 0) {
+          teamManualAwarded = true;
+          break;
+        }
+      }
+      if (teamManualAwarded) {
+        carry = 0;
+        carryBest = 0;
+        carryWorst = 0;
+      }
       results.push({ status: "manual", reason: "✏️ 수동 수정됨" });
-      carry = 0;
-      carryBest = 0;
-      carryWorst = 0;
       continue;
     }
 
@@ -2673,6 +2694,9 @@ function toggleHoleBonusWinner(kind, pIdx) {
       roundState.players[nextWinner].bets[h0] = nextNum;
       bkState.drafts[nextWinner] = String(nextNum);
     }
+    if (cfg.mode === "skins") {
+      recalcSkinsBets(roundState);
+    }
   }
 
   saveActiveRoundToStorage();
@@ -2728,6 +2752,7 @@ function commitBetDraftToState(idx) {
   var raw = bkState.drafts[idx];
   var norm = normalizeBetVal(raw);
   roundState.players[idx].bets[bkState.hole - 1] = norm;
+  recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
 }
@@ -2787,6 +2812,7 @@ function clearAllBetPlayers() {
     bkState.drafts[i] = "";
     roundState.players[i].bets[bkState.hole - 1] = "";
   }
+  recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
   renderBetKeypadModal();
