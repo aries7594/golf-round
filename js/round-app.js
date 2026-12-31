@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231o";
+var APP_BUILD_VERSION = "20261231p";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1822,20 +1822,6 @@ function clearAllBetPlayers() {
   showToast("🗑 " + bkState.hole + "H 내기 입력을 모두 지웠습니다.", 1500);
 }
 
-function resetHoleBetToAuto() {
-  if (!roundState) return;
-  ensureBetManualHoles(roundState)[bkState.hole - 1] = false;
-  recalcSkinsBets(roundState);
-  bkState.drafts = roundState.players.map(function (p) {
-    var v = normalizeBetVal(p.bets[bkState.hole - 1]);
-    return v === "" ? "" : String(v);
-  });
-  saveActiveRoundToStorage();
-  renderHole(currentHole, false);
-  renderBetKeypadModal();
-  showToast("🔄 " + bkState.hole + "H 스킨스 자동 계산으로 복원했습니다.", 1800);
-}
-
 function betKeypadNextOrDone() {
   if (!roundState) {
     closeBetKeypadModal();
@@ -1855,8 +1841,8 @@ function renderBetKeypadModal() {
   var isAutoSkins = (cfg.mode === "skins");
   var manualHoles = ensureBetManualHoles(roundState);
   var isHoleManual = isAutoSkins && !!manualHoles[bkState.hole - 1];
-  var autoResults = isAutoSkins ? recalcSkinsBets(roundState) : null;
   if (isAutoSkins && !isHoleManual) {
+    recalcSkinsBets(roundState);
     bkState.drafts = roundState.players.map(function (p) {
       var v = normalizeBetVal(p.bets[bkState.hole - 1]);
       return v === "" ? "" : String(v);
@@ -1865,58 +1851,15 @@ function renderBetKeypadModal() {
 
   var titleEl = document.getElementById("bkModalTitle");
   if (titleEl) {
-    if (isAutoSkins) {
-      titleEl.textContent = isHoleManual ? ("✏️ " + bkState.hole + "H 스킨스 (수동 수정)") : ("🏆 " + bkState.hole + "H 스킨스 자동 계산");
-    } else {
-      titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
-    }
+    titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
   }
   var memoLblEl = document.getElementById("bkHoleMemoLbl");
   if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
 
-  var bannerEl = document.getElementById("bkAutoBanner");
   var quickRowEl = document.getElementById("bkQuickRow");
   var keypadGridEl = document.getElementById("bkKeypadGrid");
   var nextBtn = document.getElementById("bkNextBtn");
 
-  if (bannerEl) {
-    if (isAutoSkins) {
-      var hbInfo = ensureHoleBonuses(roundState)[bkState.hole - 1] || { near: -1, long: -1 };
-      var bonusBadges = [];
-      if (cfg.nearBonus > 0 && hbInfo.near >= 0 && roundState.players[hbInfo.near]) {
-        bonusBadges.push("🎯니어 " + escapeHtmlText(roundState.players[hbInfo.near].name));
-      }
-      if (cfg.longBonus > 0 && hbInfo.long >= 0 && roundState.players[hbInfo.long]) {
-        bonusBadges.push("🚀롱기 " + escapeHtmlText(roundState.players[hbInfo.long].name));
-      }
-      var bonusTail = bonusBadges.length > 0 ? (" · " + bonusBadges.join(" · ")) : "";
-      var cfgLine = '홀당 <b>' + cfg.skinsUnit + '</b> · ' + (cfg.skinsCarryOver ? '이월 ON' : '이월 OFF') + ' · ' + (cfg.skinsUseHdcp ? '핸디 ON' : '핸디 OFF');
-      if (isHoleManual) {
-        bannerEl.innerHTML = '<div class="bk-ab-top"><span class="bk-ab-cfg">' + cfgLine + '</span>' +
-          '<button type="button" class="bk-ab-reset-btn" onclick="resetHoleBetToAuto()">🔄 자동 복원</button></div>' +
-          '<div class="bk-ab-msg">✏️ 이 홀은 수동으로 수정되었습니다' + bonusTail + '</div>';
-      } else {
-        var hr = (autoResults && autoResults[bkState.hole - 1]) ? autoResults[bkState.hole - 1] : { status: "incomplete", carryBefore: 0, carryAfter: 0 };
-        var statusMsg = "";
-        if (hr.status === "win" && roundState.players[hr.winnerIdx]) {
-          statusMsg = "🎉 단독 최저타: <b>" + escapeHtmlText(roundState.players[hr.winnerIdx].name) + "</b> (" + formatSignedBet(hr.potWin) + (hr.skinsWon > 1 ? ", " + hr.skinsWon + "스킨" : "") + ")";
-        } else if (hr.status === "tie") {
-          statusMsg = cfg.skinsCarryOver
-            ? ("🤝 동타 → 다음 홀 이월 (누적 <b>" + hr.carryAfter + "스킨</b>)")
-            : "🤝 동타 (무승부)";
-        } else {
-          var waitExtra = (cfg.skinsCarryOver && hr.carryBefore > 0) ? (" · 이월 대기 <b>" + hr.carryBefore + "스킨</b>") : "";
-          statusMsg = "전원 점수를 입력하면 자동 정산됩니다" + waitExtra;
-        }
-        bannerEl.innerHTML = '<div class="bk-ab-cfg">' + cfgLine + ' · <span style="font-weight:600;">눌러서 수동 수정 가능</span></div>' +
-          '<div class="bk-ab-msg">' + statusMsg + bonusTail + '</div>';
-      }
-      bannerEl.style.display = "block";
-    } else {
-      bannerEl.style.display = "none";
-      bannerEl.innerHTML = "";
-    }
-  }
   var bonusBarEl = document.getElementById("bkBonusBar");
   if (bonusBarEl) {
     var N = roundState.players.length;
@@ -1967,13 +1910,8 @@ function renderBetKeypadModal() {
 
   var sumEl = document.getElementById("bkHoleSumBadge");
   if (sumEl) {
-    if (isAutoSkins) {
-      sumEl.textContent = "홀 상금: " + formatSignedBet(holeSum);
-      sumEl.className = "bk-sum-badge balanced";
-    } else {
-      sumEl.textContent = "합계: " + formatSignedBet(holeSum);
-      sumEl.className = "bk-sum-badge " + (holeSum === 0 ? "balanced" : "unbalanced");
-    }
+    sumEl.textContent = "합계: " + formatSignedBet(holeSum);
+    sumEl.className = "bk-sum-badge " + ((isAutoSkins || holeSum === 0) ? "balanced" : "unbalanced");
   }
 
   var rowEl = document.getElementById("bkPlayersRow");
