@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231e";
+var APP_BUILD_VERSION = "20261231f";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1337,11 +1337,11 @@ function updateSkinsTotalPreview() {
   var totalEl = document.getElementById("rsSkinsTotalVal");
   var perEl = document.getElementById("rsSkinsPerPlayerVal");
   var formulaEl = document.getElementById("rsSkinsTotalFormula");
-  if (totalEl) totalEl.textContent = formatPotNum(totalPot);
-  if (perEl) perEl.textContent = "1인 " + formatPotNum(perPlayer) + " (" + N + "명)";
+  if (totalEl) totalEl.textContent = formatPotNum(totalPot) + "불";
+  if (perEl) perEl.textContent = "1인 " + formatPotNum(perPlayer) + "불 (" + N + "명)";
   if (formulaEl) {
     formulaEl.textContent =
-      "18홀(" + formatPotNum(holesPot) + ") + 니어(" + formatPotNum(nearAmt) + "×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "×" + longCnt + ")";
+      "18홀(" + formatPotNum(holesPot) + "불) + 니어(" + formatPotNum(nearAmt) + "불×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "불×" + longCnt + ")";
   }
 }
 

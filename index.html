@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231e">
+  <meta name="app-version" content="20261231f">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231e">
+  <link rel="manifest" href="manifest.json?v=20261231f">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231e">
-  <link rel="stylesheet" href="css/round.css?v=20261231e">
+  <link rel="stylesheet" href="css/app.css?v=20261231f">
+  <link rel="stylesheet" href="css/round.css?v=20261231f">
 </head>
 
 <body>
@@ -122,12 +122,16 @@
           <div class="rs-skins-opts" id="rsSkinsOptsBox" style="display:none;">
             <div class="rs-skins-row">
               <span class="rs-skins-lbl">홀당 상금</span>
-              <input type="number" id="rsSkinsUnitInput" class="rs-skins-unit-input" min="0.5" max="10000" step="any" inputmode="decimal" placeholder="상금" value="10" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+              <div class="rs-skins-pair-wrap">
+                <input type="number" id="rsSkinsUnitInput" class="rs-skins-unit-input" min="0.5" max="10000" step="any" inputmode="decimal" placeholder="상금" value="10" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <span class="rs-skins-sep">불</span>
+              </div>
             </div>
             <div class="rs-skins-row" style="margin-top:6px;">
               <span class="rs-skins-lbl">🎯 니어 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
                 <input type="number" id="rsNearBonusInput" class="rs-skins-unit-input" min="0" max="10000" step="any" inputmode="decimal" placeholder="상금" value="0" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
                 <input type="number" id="rsNearCountInput" class="rs-skins-count-input" min="0" max="18" step="1" inputmode="numeric" value="1" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
                 <span class="rs-skins-sep">개</span>
@@ -137,6 +141,7 @@
               <span class="rs-skins-lbl">🚀 롱기 상금 / 갯수</span>
               <div class="rs-skins-pair-wrap">
                 <input type="number" id="rsLongBonusInput" class="rs-skins-unit-input" min="0" max="10000" step="any" inputmode="decimal" placeholder="상금" value="0" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
+                <span class="rs-skins-sep">불</span>
                 <span class="rs-skins-sep">×</span>
                 <input type="number" id="rsLongCountInput" class="rs-skins-count-input" min="0" max="18" step="1" inputmode="numeric" value="1" onfocus="this.select()" oninput="updateSkinsTotalPreview()">
                 <span class="rs-skins-sep">개</span>
@@ -144,10 +149,10 @@
             </div>
             <div class="rs-skins-total-box" id="rsSkinsTotalBox">
               <div class="rs-skins-total-top">
-                <span class="rs-skins-total-lbl">💰 총 상금 <strong class="rs-skins-total-val" id="rsSkinsTotalVal">180</strong></span>
-                <span class="rs-skins-per-player" id="rsSkinsPerPlayerVal">1인 45 (4명)</span>
+                <span class="rs-skins-total-lbl">💰 총 상금 <strong class="rs-skins-total-val" id="rsSkinsTotalVal">180불</strong></span>
+                <span class="rs-skins-per-player" id="rsSkinsPerPlayerVal">1인 45불 (4명)</span>
               </div>
-              <div class="rs-skins-total-formula" id="rsSkinsTotalFormula">18홀(180) + 니어(0×1) + 롱기(0×1)</div>
+              <div class="rs-skins-total-formula" id="rsSkinsTotalFormula">18홀(180불) + 니어(0불×1) + 롱기(0불×1)</div>
             </div>
             <div class="rs-skins-row" style="margin-top:8px;">
               <span class="rs-skins-lbl">동타 시 다음 홀 이월</span>
@@ -733,8 +738,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231e"></script>
-  <script src="js/gps-map.js?v=20261231e"></script>
+  <script src="js/round-app.js?v=20261231f"></script>
+  <script src="js/gps-map.js?v=20261231f"></script>
 </body>
 
 </html>
