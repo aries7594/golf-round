@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ad";
+var APP_BUILD_VERSION = "20261231ae";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1762,7 +1762,7 @@ function renderHdcpKeypadModal() {
       var parts = group.map(function (gi) {
         return escapeHtmlText(names[gi]) + " " + (vals[gi] - minH) + "개";
       });
-      diffBar.innerHTML = "보정: " + parts.join(" / ");
+      diffBar.innerHTML = "자동 보정(최저 대비): " + parts.join(" / ");
       diffBar.style.display = "block";
     } else {
       diffBar.style.display = "none";
