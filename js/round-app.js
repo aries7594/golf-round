@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dl";
+var APP_BUILD_VERSION = "20261231dm";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -326,7 +326,7 @@ function getHoleTeamGroups(state, hIdx) {
   var jokerGross = Math.max(1, hPar + jokerInfo.diff);
 
   var isDraw = (cfg.teamType === "draw");
-  var drawRow = isDraw ? ensureHoleDraws(state)[hIdx] : null;
+  var drawRow = isDraw ? getEffectiveHoleDrawInfo(state, hIdx).draw : null;
   if (isDraw && !Array.isArray(drawRow)) return null;
   var jokerTeamCol = isDraw ? getDrawJokerTeamColor(drawRow) : "";
 
@@ -731,7 +731,7 @@ function recalcSkinsBets(state) {
   return results;
 }
 
-function recalcTeamBets(state) {
+function recalcTeamBets(state, dryRun) {
   if (!state || !Array.isArray(state.players)) return [];
   ensurePlayerArrays(state);
   var manualHoles = ensureBetManualHoles(state);
@@ -745,10 +745,17 @@ function recalcTeamBets(state) {
   var N = state.players.length;
   var results = [];
   var carry = 0;
+  var carryDraw = null;
+  var carryFromHole = 0;
   var carryBest = 0;
   var carryWorst = 0;
 
   for (var h = 0; h < 18; h++) {
+    var carryBeforeHole = carry;
+    var isCarriedDraw = (type === "draw" && carryOver && carry > 0 && Array.isArray(carryDraw) && carryDraw.length >= 2);
+    var holeCarryFrom = isCarriedDraw ? carryFromHole : 0;
+    var d = (type === "draw") ? (isCarriedDraw ? carryDraw : draws[h]) : null;
+
     if (manualHoles[h]) {
       var teamManualAwarded = false;
       for (var tmIdx = 0; tmIdx < N; tmIdx++) {
@@ -760,10 +767,19 @@ function recalcTeamBets(state) {
       }
       if (teamManualAwarded) {
         carry = 0;
+        carryDraw = null;
+        carryFromHole = 0;
         carryBest = 0;
         carryWorst = 0;
       }
-      results.push({ status: "manual", reason: "✏️ 수동 수정됨" });
+      results.push({
+        status: "manual",
+        reason: "✏️ 수동 수정됨",
+        effectiveDraw: Array.isArray(d) ? d : null,
+        carriedDraw: isCarriedDraw,
+        carryFromHole: holeCarryFrom,
+        carryBefore: carryBeforeHole
+      });
       continue;
     }
 
@@ -771,10 +787,18 @@ function recalcTeamBets(state) {
     var teamB = [];
     var jokerIdx = -1;
     if (type === "draw") {
-      var d = draws[h];
       if (!Array.isArray(d) || d.length < 2) {
-        for (var c0 = 0; c0 < N; c0++) state.players[c0].bets[h] = "";
-        results.push({ status: "nodraw", reason: "뽑기통을 흔들어 이 홀의 팀을 정해주세요" });
+        if (!dryRun) {
+          for (var c0 = 0; c0 < N; c0++) state.players[c0].bets[h] = "";
+        }
+        results.push({
+          status: "nodraw",
+          reason: "뽑기통을 흔들어 이 홀의 팀을 정해주세요",
+          effectiveDraw: null,
+          carriedDraw: false,
+          carryFromHole: 0,
+          carryBefore: carryBeforeHole
+        });
         continue;
       }
       var reds = [];
@@ -802,8 +826,17 @@ function recalcTeamBets(state) {
     }
 
     if (teamA.length === 0 || teamB.length === 0) {
-      for (var c1 = 0; c1 < N; c1++) state.players[c1].bets[h] = "";
-      results.push({ status: "incomplete", reason: "A팀·B팀에 각각 최소 1명씩 선택해 주세요" });
+      if (!dryRun) {
+        for (var c1 = 0; c1 < N; c1++) state.players[c1].bets[h] = "";
+      }
+      results.push({
+        status: "incomplete",
+        reason: "A팀·B팀에 각각 최소 1명씩 선택해 주세요",
+        effectiveDraw: Array.isArray(d) ? d : null,
+        carriedDraw: isCarriedDraw,
+        carryFromHole: holeCarryFrom,
+        carryBefore: carryBeforeHole
+      });
       continue;
     }
 
@@ -832,7 +865,9 @@ function recalcTeamBets(state) {
     }
 
     if (!allFilled) {
-      for (var c2 = 0; c2 < N; c2++) state.players[c2].bets[h] = "";
+      if (!dryRun) {
+        for (var c2 = 0; c2 < N; c2++) state.players[c2].bets[h] = "";
+      }
       var waitCarryTxt = "";
       if (carryOver) {
         if (type === "highlow") {
@@ -846,8 +881,11 @@ function recalcTeamBets(state) {
       }
       results.push({
         status: "incomplete",
-        carryBefore: carry,
-        reason: "⏳ 전원 스코어 입력 대기" + waitCarryTxt
+        carryBefore: carryBeforeHole,
+        reason: "⏳ 전원 스코어 입력 대기" + waitCarryTxt,
+        effectiveDraw: Array.isArray(d) ? d : null,
+        carriedDraw: isCarriedDraw,
+        carryFromHole: holeCarryFrom
       });
       continue;
     }
@@ -919,14 +957,25 @@ function recalcTeamBets(state) {
           ? ("무승부 종료" + (carryOver && carryWorst > 0 ? (" (누적 " + carryWorst + "점 · 내기수정 가능)") : ""))
           : (carryOver ? ("이월 " + carryWorst) : "무승부");
       }
-      for (var r0 = 0; r0 < N; r0++) {
-        if (inA[r0]) state.players[r0].bets[h] = ptsA;
-        else if (inB[r0]) state.players[r0].bets[h] = ptsB;
-        else state.players[r0].bets[h] = "";
+      if (!dryRun) {
+        for (var r0 = 0; r0 < N; r0++) {
+          if (inA[r0]) state.players[r0].bets[h] = ptsA;
+          else if (inB[r0]) state.players[r0].bets[h] = ptsB;
+          else state.players[r0].bets[h] = "";
+        }
       }
       var hlReason = "최저타 A(" + fmtTStroke(bestAIdx) + ") vs B(" + fmtTStroke(bestBIdx) + ") → " + bestMsg +
         " · 최고타 A(" + fmtTStroke(worstAIdx) + ") vs B(" + fmtTStroke(worstBIdx) + ") → " + worstMsg;
-      results.push({ status: "highlow", ptsA: ptsA, ptsB: ptsB, reason: hlReason });
+      results.push({
+        status: "highlow",
+        ptsA: ptsA,
+        ptsB: ptsB,
+        reason: hlReason,
+        effectiveDraw: null,
+        carriedDraw: false,
+        carryFromHole: 0,
+        carryBefore: carryBeforeHole
+      });
     } else {
       var scoreA, scoreB;
       var isMul = (type === "mul" || (type === "draw" && cfg.drawCalc === "mul"));
@@ -964,33 +1013,83 @@ function recalcTeamBets(state) {
         var carryBeforeT = carry;
         var winPts = 1 + carry;
         carry = 0;
-        for (var r1 = 0; r1 < N; r1++) {
-          var isWinner = (winIsA && inA[r1]) || (!winIsA && inB[r1]);
-          var isLoser = (winIsA && inB[r1]) || (!winIsA && inA[r1]);
-          if (isWinner) {
-            state.players[r1].bets[h] = winPts;
-          } else if (isLoser) {
-            state.players[r1].bets[h] = 0;
-          } else {
-            state.players[r1].bets[h] = "";
+        carryDraw = null;
+        carryFromHole = 0;
+        if (!dryRun) {
+          for (var r1 = 0; r1 < N; r1++) {
+            var isWinner = (winIsA && inA[r1]) || (!winIsA && inB[r1]);
+            var isLoser = (winIsA && inB[r1]) || (!winIsA && inA[r1]);
+            if (isWinner) {
+              state.players[r1].bets[h] = winPts;
+            } else if (isLoser) {
+              state.players[r1].bets[h] = 0;
+            } else {
+              state.players[r1].bets[h] = "";
+            }
           }
         }
         var winName = winIsA ? (type === "draw" ? "🔴팀 승" : "A팀 승") : (type === "draw" ? "🟢팀 승" : "B팀 승");
         var outcomeText = winName + " (+" + winPts + "점" + (carryBeforeT > 0 ? (", 이월 " + carryBeforeT + " 포함") : "") + ")";
-        results.push({ status: winIsA ? "winA" : "winB", winPts: winPts, reason: matchupText + " → " + outcomeText });
+        results.push({
+          status: winIsA ? "winA" : "winB",
+          winPts: winPts,
+          reason: matchupText + " → " + outcomeText,
+          effectiveDraw: Array.isArray(d) ? d : null,
+          carriedDraw: isCarriedDraw,
+          carryFromHole: holeCarryFrom,
+          carryBefore: carryBeforeHole
+        });
       } else {
-        for (var r2 = 0; r2 < N; r2++) {
-          state.players[r2].bets[h] = (inA[r2] || inB[r2]) ? 0 : "";
+        if (!dryRun) {
+          for (var r2 = 0; r2 < N; r2++) {
+            state.players[r2].bets[h] = (inA[r2] || inB[r2]) ? 0 : "";
+          }
         }
-        if (carryOver) carry += 1;
+        if (carryOver) {
+          carry += 1;
+          if (type === "draw" && !carryDraw && Array.isArray(d) && d.length >= 2) {
+            carryDraw = d.slice();
+            carryFromHole = h + 1;
+          }
+        }
         var tieOutcome = (h === 17)
           ? ("동타 → 18H 무승부 종료" + (carryOver && carry > 0 ? (" (누적 +" + carry + "점 미배정 · 필요 시 내기수정)") : ""))
-          : (carryOver ? ("동타 → 다음 홀 이월 · 누적 +" + carry + "점") : "동타 → 무승부 (0점)");
-        results.push({ status: "tie", carryAfter: carry, reason: matchupText + " → " + tieOutcome });
+          : (carryOver
+            ? (type === "draw"
+              ? ("동타 → 같은 팀으로 다음 홀 이월 · 누적 +" + carry + "점")
+              : ("동타 → 다음 홀 이월 · 누적 +" + carry + "점"))
+            : "동타 → 무승부 (0점)");
+        results.push({
+          status: "tie",
+          carryAfter: carry,
+          reason: matchupText + " → " + tieOutcome,
+          effectiveDraw: Array.isArray(d) ? d : null,
+          carriedDraw: isCarriedDraw,
+          carryFromHole: holeCarryFrom,
+          carryBefore: carryBeforeHole
+        });
       }
     }
   }
   return results;
+}
+
+function getEffectiveHoleDrawInfo(state, hIdx) {
+  var st = state || roundState;
+  if (!st) return { draw: null, carried: false, carryFromHole: 0, carryBefore: 0 };
+  var cfg = ensureGameConfig(st);
+  if (cfg.mode !== "team" || cfg.teamType !== "draw") {
+    var rawD = ensureHoleDraws(st)[hIdx];
+    return { draw: Array.isArray(rawD) ? rawD : null, carried: false, carryFromHole: 0, carryBefore: 0 };
+  }
+  var resArr = recalcTeamBets(st, true);
+  var r = resArr && resArr[hIdx];
+  return {
+    draw: (r && Array.isArray(r.effectiveDraw)) ? r.effectiveDraw : null,
+    carried: !!(r && r.carriedDraw),
+    carryFromHole: (r && r.carryFromHole) || 0,
+    carryBefore: (r && r.carryBefore) || 0
+  };
 }
 
 function recalcGameBetsIfAuto() {
@@ -1563,10 +1662,20 @@ function isDrawTubeAllowed(state) {
 function updateDrawTubeBtn() {
   var btn = document.getElementById("drawTubeBtn");
   var allowed = !!roundState && isDrawTubeAllowed(roundState);
-  if (btn) btn.style.display = allowed ? "inline-flex" : "none";
+  var hIdx = Math.max(0, Math.min(17, (Number(currentHole) || 1) - 1));
+  var drawInfo = (allowed && roundState) ? getEffectiveHoleDrawInfo(roundState, hIdx) : null;
+  var isCarriedLocked = !!(drawInfo && drawInfo.carried);
+  if (btn) {
+    btn.style.display = allowed ? "inline-flex" : "none";
+    btn.disabled = isCarriedLocked;
+    btn.classList.toggle("is-disabled", isCarriedLocked);
+    btn.title = isCarriedLocked
+      ? ((drawInfo.carryFromHole ? (drawInfo.carryFromHole + "H ") : "전 홀 ") + "동점 이월로 팀 유지 중 (뽑기 불가)")
+      : "골프 뽑기통";
+  }
   var splitRow = btn ? btn.closest(".round-split-row") : document.querySelector(".round-split-row");
   if (splitRow) splitRow.classList.toggle("no-draw-tube", !allowed);
-  if (!allowed && typeof closeDrawTubeModal === "function") {
+  if ((!allowed || isCarriedLocked) && typeof closeDrawTubeModal === "function") {
     closeDrawTubeModal();
   }
 }
@@ -1594,6 +1703,8 @@ function renderHole(holeNum, scrollMiniSc) {
     var pars = getOfficialPars();
 
     var showFixedTeam = isFixedTeamDisplayActive(roundState);
+    var hCfgAll = ensureGameConfig(roundState);
+    var hDrawInfo = (hCfgAll.mode === "team" && hCfgAll.teamType === "draw") ? getEffectiveHoleDrawInfo(roundState, h - 1) : null;
     roundState.players.forEach(function (p, pIdx) {
       var card = document.createElement("div");
       var teamCls = showFixedTeam ? (p.team === "red" ? " team-red" : (p.team === "blue" ? " team-blue" : "")) : "";
@@ -1601,10 +1712,10 @@ function renderHole(holeNum, scrollMiniSc) {
       var val = normalizeScoreVal(p.scores[h - 1]);
       var hdcpGive = getPlayerHoleHdcpStrokes(roundState, pIdx, h - 1);
       var drawBadgeHtml = "";
-      var hCfg = ensureGameConfig(roundState);
+      var hCfg = hCfgAll;
       var isDrawJoker = false;
       if (hCfg.mode === "team" && hCfg.teamType === "draw") {
-        var hDraw = ensureHoleDraws(roundState)[h - 1];
+        var hDraw = hDrawInfo ? hDrawInfo.draw : null;
         var dStick = (Array.isArray(hDraw) && hDraw[pIdx]) ? hDraw[pIdx] : "";
         if (dStick === "red") drawBadgeHtml = '<span class="draw-stick-pill">🔴</span>';
         else if (dStick === "green") drawBadgeHtml = '<span class="draw-stick-pill">🟢</span>';
@@ -1886,7 +1997,9 @@ function openBetResultPopup(holeNum, res) {
             : "🤝 18H 무승부 종료";
         } else {
           headlineTxt = cfg.teamCarryOver
-            ? ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)")
+            ? (cfg.teamType === "draw"
+              ? ("🤝 동타 · 같은 팀 이월 (누적 +" + res.carryAfter + "점)")
+              : ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)"))
             : "🤝 동타 (무승부)";
         }
       } else if (res.status === "highlow") {
@@ -1929,7 +2042,7 @@ function openBetResultPopup(holeNum, res) {
             '</div>';
         }).join("");
       } else {
-        var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
+        var drawRow = (isTeam && cfg.teamType === "draw") ? getEffectiveHoleDrawInfo(roundState, hIdx).draw : null;
         var brJokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
         var brJokerGross = Math.max(1, brHPar + brJokerInfo.diff);
         playersRow.innerHTML = roundState.players.map(function (p, idx) {
@@ -6131,6 +6244,7 @@ function renderDrawTubeMarkup(names, drawnSticks) {
 function onDrawTubeTrigger() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   if (!isDrawTubeAllowed(roundState)) return;
+  if (getEffectiveHoleDrawInfo(roundState, currentHole - 1).carried) return;
   if (dtState.shaking) return;
   if (getCurrentHoleSavedDraw()) {
     if (!confirm("이미 " + currentHole + "H 뽑기 결과가 있습니다. 다시 뽑을까요?")) return;
@@ -6141,6 +6255,7 @@ function onDrawTubeTrigger() {
 function openDrawTubeModal() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
   if (!isDrawTubeAllowed(roundState)) return;
+  if (getEffectiveHoleDrawInfo(roundState, currentHole - 1).carried) return;
   if (dtState.timer) {
     clearTimeout(dtState.timer);
     dtState.timer = null;

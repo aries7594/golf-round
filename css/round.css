@@ -2535,6 +2535,30 @@
   flex-shrink: 0;
 }
 
+.draw-tube-btn:disabled,
+.draw-tube-btn.is-disabled {
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  border-color: #dee2e6;
+  border-bottom-color: #ced4da;
+  color: #adb5bd;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none;
+}
+
+.draw-tube-btn:disabled .draw-tube-icon,
+.draw-tube-btn.is-disabled .draw-tube-icon {
+  opacity: 0.42;
+  filter: grayscale(0.8);
+}
+
+.draw-tube-btn:disabled:active,
+.draw-tube-btn.is-disabled:active {
+  transform: none;
+  box-shadow: none;
+}
+
 /* Golf Draw Tube Modal */
 .dt-modal-card {
   width: 92%;
