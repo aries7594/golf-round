@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231da";
+var APP_BUILD_VERSION = "20261231db";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1530,7 +1530,7 @@ function setScore(pIdx, scoreVal) {
     } else {
       var modeNow = ensureGameConfig(roundState).mode;
       if (modeNow === "manual" && isHoleFilled(currentHole)) {
-        openBetResultPopup(currentHole, buildScoreSummaryResult(currentHole));
+        openBetKeypadModal(0);
       }
     }
   }
@@ -3507,6 +3507,11 @@ function betKeypadNextOrDone() {
   }
 }
 
+function nextHoleFromBetKeypad() {
+  closeBetKeypadModal();
+  saveAndNextHole();
+}
+
 function renderBetKeypadModal() {
   if (!roundState) return;
   var cfg = ensureGameConfig(roundState);
@@ -3529,6 +3534,7 @@ function renderBetKeypadModal() {
   var quickRowEl = document.getElementById("bkQuickRow");
   var keypadGridEl = document.getElementById("bkKeypadGrid");
   var nextBtn = document.getElementById("bkNextBtn");
+  var nextHoleBtn = document.getElementById("bkNextHoleBtn");
   var closeBtn = document.getElementById("bkCloseBtn");
   var sumEl = document.getElementById("bkHoleSumBadge");
   var rowEl = document.getElementById("bkPlayersRow");
@@ -3547,12 +3553,15 @@ function renderBetKeypadModal() {
     if (quickRowEl) quickRowEl.style.display = "none";
     if (keypadGridEl) keypadGridEl.style.display = "none";
     if (nextBtn) nextBtn.style.display = "none";
+    if (nextHoleBtn) nextHoleBtn.style.display = "none";
     if (closeBtn) {
       closeBtn.textContent = "확인";
       closeBtn.classList.add("is-confirm-only");
     }
     return;
   }
+
+  var scoreSummary = buildScoreSummaryResult(bkState.hole);
 
   if (titleEl) {
     titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
@@ -3587,8 +3596,17 @@ function renderBetKeypadModal() {
         }
       }
     } else {
-      reasonEl.style.display = "none";
-      reasonEl.textContent = "";
+      var manualSummaryTxt = "";
+      if (scoreSummary.winners.length === 1) {
+        manualSummaryTxt = "⛳ " + bkState.hole + "H (Par " + scoreSummary.par + ") · 단독 최저 " + scoreSummary.minGross + "타 (" + scoreSummary.winners[0].name + ")";
+      } else if (scoreSummary.winners.length > 1) {
+        manualSummaryTxt = "⛳ " + bkState.hole + "H (Par " + scoreSummary.par + ") · 공동 최저 " + scoreSummary.minGross + "타 (" + scoreSummary.winners.map(function (w) { return w.name; }).join(", ") + ")";
+      } else {
+        manualSummaryTxt = "⛳ " + bkState.hole + "H (Par " + scoreSummary.par + ") · 스코어 미입력";
+      }
+      reasonEl.textContent = manualSummaryTxt;
+      reasonEl.className = "bk-reason-box is-score-summary";
+      reasonEl.style.display = "block";
     }
   }
 
@@ -3664,9 +3682,15 @@ function renderBetKeypadModal() {
           else if (n < 0) valCls += " neg";
         }
       }
+      var sRow = (scoreSummary && Array.isArray(scoreSummary.rows)) ? scoreSummary.rows[i] : null;
+      var pcScoreHtml = "";
+      if (sRow && sRow.gross !== null) {
+        var isLow = (sRow.gross === scoreSummary.minGross);
+        pcScoreHtml = '<span class="bk-pc-score' + (isLow ? ' is-low' : '') + '">(' + sRow.gross + ')</span>';
+      }
       var chipCls = "bk-player-chip" + (i === bkState.activeIdx ? " active" : "");
       html += '<button type="button" class="' + chipCls + '" onclick="selectBetKeypadPlayer(' + i + ')">' +
-        '<span class="bk-pc-name">' + (isFixedTeamDisplayActive(roundState) ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</span>' +
+        '<span class="bk-pc-name-wrap"><span class="bk-pc-name">' + (isFixedTeamDisplayActive(roundState) ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</span>' + pcScoreHtml + '</span>' +
         '<span class="' + valCls + '">' + escapeHtmlText(displayVal) + '</span>' +
         '</button>';
     });
@@ -3677,6 +3701,15 @@ function renderBetKeypadModal() {
     var isLast = (bkState.activeIdx >= roundState.players.length - 1);
     nextBtn.textContent = isLast ? "완료 ✓" : "다음 사람 ▶";
     nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
+  }
+
+  if (nextHoleBtn) {
+    if (cfg.mode === "manual") {
+      nextHoleBtn.textContent = (bkState.hole >= 18) ? "카드 보기" : "다음 홀 ▶";
+      nextHoleBtn.style.display = "";
+    } else {
+      nextHoleBtn.style.display = "none";
+    }
   }
 
   var signKeyEl = document.getElementById("bkSignKey");
