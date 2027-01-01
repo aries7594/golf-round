@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cq";
+var APP_BUILD_VERSION = "20261231cr";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2347,10 +2347,6 @@ function showLandingScreen(mode, focusPlayerIdx) {
   if (isLiveViewerMode || !roundState) return;
   landingScreenMode = (mode === "edit") ? "edit" : "start";
   populateSetupFormFromState();
-  if (landingScreenMode === "start") {
-    rsGameModeDraft = "none";
-    syncSetupGameUi();
-  }
   var startBtn = document.getElementById("landingStartBtn");
   if (startBtn) {
     startBtn.textContent = (landingScreenMode === "edit") ? "⛳ 경기 계속진행 ▶" : "⛳ 경기 시작 ▶";
@@ -3324,8 +3320,45 @@ function renderBetKeypadModal() {
 
   var sumEl = document.getElementById("bkHoleSumBadge");
   if (sumEl) {
-    sumEl.textContent = "합계: " + formatSignedBet(holeSum);
-    sumEl.className = "bk-sum-badge " + ((isAutoMode || holeSum === 0) ? "balanced" : "unbalanced");
+    if (cfg.mode === "team") {
+      var tAVal = null;
+      var tBVal = null;
+      var isDrawTeam = (cfg.teamType === "draw");
+      var drawRowSum = isDrawTeam ? ensureHoleDraws(roundState)[bkState.hole - 1] : null;
+      if (isDrawTeam && !Array.isArray(drawRowSum)) {
+        sumEl.textContent = "합계: 0점";
+      } else {
+        var jokerColSum = isDrawTeam ? getDrawJokerTeamColor(drawRowSum) : "";
+        for (var ti = 0; ti < roundState.players.length; ti++) {
+          var tv = normalizeBetVal(bkState.drafts[ti]);
+          if (tv === "") continue;
+          var pTeamKey = "";
+          if (isDrawTeam) {
+            var tipSum = drawRowSum[ti];
+            if (tipSum === "red") pTeamKey = "A";
+            else if (tipSum === "green") pTeamKey = "B";
+            else if (tipSum === "black") pTeamKey = (jokerColSum === "red") ? "A" : "B";
+          } else {
+            if (roundState.players[ti].team === "red") pTeamKey = "A";
+            else if (roundState.players[ti].team === "blue") pTeamKey = "B";
+          }
+          if (pTeamKey === "A" && (tAVal === null || Math.abs(tv) > Math.abs(tAVal))) tAVal = tv;
+          if (pTeamKey === "B" && (tBVal === null || Math.abs(tv) > Math.abs(tBVal))) tBVal = tv;
+        }
+        var aPtsDisp = (tAVal === null) ? 0 : tAVal;
+        var bPtsDisp = (tBVal === null) ? 0 : tBVal;
+        sumEl.textContent = isDrawTeam
+          ? ("🔴 " + formatSignedBet(aPtsDisp) + " · 🟢 " + formatSignedBet(bPtsDisp) + "점")
+          : ("A " + formatSignedBet(aPtsDisp) + " · B " + formatSignedBet(bPtsDisp) + "점");
+      }
+      sumEl.className = "bk-sum-badge balanced";
+    } else if (cfg.mode === "skins") {
+      sumEl.textContent = "합계: " + formatSignedBet(holeSum) + "불";
+      sumEl.className = "bk-sum-badge balanced";
+    } else {
+      sumEl.textContent = "합계: " + formatSignedBet(holeSum);
+      sumEl.className = "bk-sum-badge " + (holeSum === 0 ? "balanced" : "unbalanced");
+    }
   }
 
   var rowEl = document.getElementById("bkPlayersRow");
