@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231cc">
+  <meta name="app-version" content="20261231cd">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231cc">
+  <link rel="manifest" href="manifest.json?v=20261231cd">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231cc">
-  <link rel="stylesheet" href="css/round.css?v=20261231cc">
+  <link rel="stylesheet" href="css/app.css?v=20261231cd">
+  <link rel="stylesheet" href="css/round.css?v=20261231cd">
 </head>
 
 <body>
@@ -201,8 +201,7 @@
               </div>
             </div>
             <div class="rs-skins-hint">
-              • 점수 입력 시 단독 최저타가 상금 획득. <span class="rs-inline-pill">이월 OFF</span> 일 때는 공동 1등이 나눠 가짐<br>
-              • 니어·롱기는 각 홀 💰 내기 팝업에서 우승자 터치로 지급
+              • 점수 입력 시 단독 최저타가 상금 획득. <span class="rs-inline-pill">이월 OFF</span> 일 때는 공동 1등이 나눠 가짐
             </div>
             <div class="rs-hdcp-holes-box" id="rsSkinsHdcpHolesBox" style="display:none;"></div>
           </div>
@@ -525,6 +524,12 @@
         <div class="br-headline" id="brHeadline"></div>
         <div class="br-players-grid" id="brPlayersRow"></div>
         <div class="br-reason-box" id="brReasonBox"></div>
+        <div class="bk-bonus-bar br-bonus-bar" id="brBonusBar" style="display:none;"></div>
+        <div class="br-memo-wrap">
+          <label class="bk-memo-lbl" for="brHoleMemoInput" id="brHoleMemoLbl">📝 1H 메모</label>
+          <input type="text" id="brHoleMemoInput" class="bk-memo-input br-memo-input" maxlength="80" placeholder="입력"
+            oninput="onResultPopupMemoInput(this.value)">
+        </div>
       </div>
       <div class="br-footer">
         <button type="button" class="br-btn br-btn-edit" onclick="editBetFromResultPopup()">✏️ 내기수정</button>
@@ -962,8 +967,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231cc"></script>
-  <script src="js/gps-map.js?v=20261231cc"></script>
+  <script src="js/round-app.js?v=20261231cd"></script>
+  <script src="js/gps-map.js?v=20261231cd"></script>
 </body>
 
 </html>

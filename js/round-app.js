@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cc";
+var APP_BUILD_VERSION = "20261231cd";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1533,8 +1533,49 @@ function isFinalizedAutoResult(r) {
   return !!(r && (r.status === "win" || r.status === "split" || r.status === "tie" || r.status === "winA" || r.status === "winB" || r.status === "highlow"));
 }
 
+var brState = { hole: 1 };
+
+function renderBonusBarInto(el, holeNum) {
+  if (!el || !roundState) return;
+  var cfg = ensureGameConfig(roundState);
+  var N = Array.isArray(roundState.players) ? roundState.players.length : 0;
+  var showNearBar = (cfg.nearBonus > 0 && cfg.nearCount > 0);
+  var showLongBar = (cfg.longBonus > 0 && cfg.longCount > 0);
+  if (cfg.mode === "skins" && N >= 2 && (showNearBar || showLongBar)) {
+    var allHb = ensureHoleBonuses(roundState);
+    var nearUsed = 0;
+    var longUsed = 0;
+    for (var bi = 0; bi < 18; bi++) {
+      if (allHb[bi] && allHb[bi].near >= 0 && allHb[bi].near < N) nearUsed++;
+      if (allHb[bi] && allHb[bi].long >= 0 && allHb[bi].long < N) longUsed++;
+    }
+    var hbRow = allHb[holeNum - 1] || { near: -1, long: -1 };
+    var bHtml = '<div class="bk-bonus-hint">니어·롱기 홀이면 우승자 선택하세요</div>';
+    if (showNearBar) {
+      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + cfg.nearBonus + ' · ' + nearUsed + '/' + cfg.nearCount + ')</span><div class="bk-bonus-pills">';
+      roundState.players.forEach(function (pl, pi) {
+        bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.near === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
+      });
+      bHtml += '</div></div>';
+    }
+    if (showLongBar) {
+      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + cfg.longBonus + ' · ' + longUsed + '/' + cfg.longCount + ')</span><div class="bk-bonus-pills">';
+      roundState.players.forEach(function (pl, pi) {
+        bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.long === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
+      });
+      bHtml += '</div></div>';
+    }
+    el.innerHTML = bHtml;
+    el.style.display = "flex";
+  } else {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
 function openBetResultPopup(holeNum, res) {
   if (!roundState || !res || !isFinalizedAutoResult(res)) return;
+  brState.hole = holeNum;
   var cfg = ensureGameConfig(roundState);
   var isTeam = (cfg.mode === "team");
   var isTie = (res.status === "tie");
@@ -1620,6 +1661,17 @@ function openBetResultPopup(holeNum, res) {
     reasonEl.textContent = res.reason || "";
     reasonEl.className = "br-reason-box" + (isTeam ? " is-team" : "");
     reasonEl.style.display = res.reason ? "block" : "none";
+  }
+
+  renderBonusBarInto(document.getElementById("brBonusBar"), holeNum);
+  var brMemoLbl = document.getElementById("brHoleMemoLbl");
+  if (brMemoLbl) brMemoLbl.textContent = "📝 " + holeNum + "H 메모";
+  var brMemoInp = document.getElementById("brHoleMemoInput");
+  if (brMemoInp) {
+    var noteVal = ensureNotesArray(roundState)[hIdx] || "";
+    if (document.activeElement !== brMemoInp || brMemoInp.value !== noteVal) {
+      brMemoInp.value = noteVal;
+    }
   }
 
   var nextBtn = document.getElementById("brNextHoleBtn");
@@ -2798,7 +2850,18 @@ function getFilledHoleMemos() {
   return list;
 }
 
-function toggleHoleBonusWinner(kind, pIdx) {
+function onResultPopupMemoInput(val) {
+  if (!roundState) return;
+  ensureNotesArray(roundState);
+  roundState.notes[brState.hole - 1] = String(val || "").slice(0, 80);
+  saveActiveRoundToStorage();
+  if (brState.hole === currentHole) {
+    updateHoleBetBtn(currentHole);
+  }
+  renderMiniBetMemoBar();
+}
+
+function toggleHoleBonusWinner(kind, pIdx, holeNumOpt) {
   if (!roundState || isLiveViewerMode || !Array.isArray(roundState.players)) return;
   var N = roundState.players.length;
   if (N < 2 || pIdx < 0 || pIdx >= N) return;
@@ -2808,7 +2871,8 @@ function toggleHoleBonusWinner(kind, pIdx) {
   var maxCount = (kind === "long") ? cfg.longCount : cfg.nearCount;
   if (amt <= 0 || maxCount <= 0) return;
 
-  var h0 = bkState.hole - 1;
+  var targetHole = (typeof holeNumOpt === "number" && holeNumOpt >= 1 && holeNumOpt <= 18) ? holeNumOpt : bkState.hole;
+  var h0 = targetHole - 1;
   var allBonuses = ensureHoleBonuses(roundState);
   var hb = allBonuses[h0];
   var prevWinner = hb[kind];
@@ -2825,36 +2889,45 @@ function toggleHoleBonusWinner(kind, pIdx) {
   }
   hb[kind] = nextWinner;
 
+  var bkModal = document.getElementById("betKeypadModal");
+  var isBkOpenForHole = !!(bkModal && bkModal.style.display === "flex" && bkState.hole === targetHole);
   var isAutoSkinsHole = (cfg.mode === "skins" && !ensureBetManualHoles(roundState)[h0]);
+  var skinsRes = null;
   if (isAutoSkinsHole) {
-    recalcSkinsBets(roundState);
-    bkState.drafts = roundState.players.map(function (p) {
-      var v = normalizeBetVal(p.bets[h0]);
-      return v === "" ? "" : String(v);
-    });
+    skinsRes = recalcSkinsBets(roundState);
+    if (isBkOpenForHole) {
+      bkState.drafts = roundState.players.map(function (p) {
+        var v = normalizeBetVal(p.bets[h0]);
+        return v === "" ? "" : String(v);
+      });
+    }
   } else {
     if (prevWinner >= 0 && prevWinner < N) {
       var prevCur = normalizeBetVal(roundState.players[prevWinner].bets[h0]);
       var prevNum = Math.round((((prevCur === "") ? 0 : prevCur) - amt) * 100) / 100;
       if (Object.is(prevNum, -0)) prevNum = 0;
       roundState.players[prevWinner].bets[h0] = prevNum;
-      bkState.drafts[prevWinner] = String(prevNum);
+      if (isBkOpenForHole) bkState.drafts[prevWinner] = String(prevNum);
     }
     if (nextWinner >= 0 && nextWinner < N) {
       var nextCur = normalizeBetVal(roundState.players[nextWinner].bets[h0]);
       var nextNum = Math.round((((nextCur === "") ? 0 : nextCur) + amt) * 100) / 100;
       if (Object.is(nextNum, -0)) nextNum = 0;
       roundState.players[nextWinner].bets[h0] = nextNum;
-      bkState.drafts[nextWinner] = String(nextNum);
+      if (isBkOpenForHole) bkState.drafts[nextWinner] = String(nextNum);
     }
     if (cfg.mode === "skins") {
-      recalcSkinsBets(roundState);
+      skinsRes = recalcSkinsBets(roundState);
     }
   }
 
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
-  renderBetKeypadModal();
+  if (isBkOpenForHole) renderBetKeypadModal();
+  var brModal = document.getElementById("betResultPopup");
+  if (brModal && brModal.style.display === "flex" && brState.hole === targetHole && skinsRes && skinsRes[h0] && isFinalizedAutoResult(skinsRes[h0])) {
+    openBetResultPopup(targetHole, skinsRes[h0]);
+  }
   if (nextWinner >= 0 && roundState.players[nextWinner]) {
     showToast(label + " 우승: " + roundState.players[nextWinner].name + " (" + formatSignedBet(amt) + ")", 1800);
   } else {
@@ -3056,42 +3129,7 @@ function renderBetKeypadModal() {
   var keypadGridEl = document.getElementById("bkKeypadGrid");
   var nextBtn = document.getElementById("bkNextBtn");
 
-  var bonusBarEl = document.getElementById("bkBonusBar");
-  if (bonusBarEl) {
-    var N = roundState.players.length;
-    var showNearBar = (cfg.nearBonus > 0 && cfg.nearCount > 0);
-    var showLongBar = (cfg.longBonus > 0 && cfg.longCount > 0);
-    if (isAutoSkins && N >= 2 && (showNearBar || showLongBar)) {
-      var allHb = ensureHoleBonuses(roundState);
-      var nearUsed = 0;
-      var longUsed = 0;
-      for (var bi = 0; bi < 18; bi++) {
-        if (allHb[bi] && allHb[bi].near >= 0 && allHb[bi].near < N) nearUsed++;
-        if (allHb[bi] && allHb[bi].long >= 0 && allHb[bi].long < N) longUsed++;
-      }
-      var hbRow = allHb[bkState.hole - 1] || { near: -1, long: -1 };
-      var bHtml = '<div class="bk-bonus-hint">니어·롱기 홀이면 우승자 선택하세요</div>';
-      if (showNearBar) {
-        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + cfg.nearBonus + ' · ' + nearUsed + '/' + cfg.nearCount + ')</span><div class="bk-bonus-pills">';
-        roundState.players.forEach(function (pl, pi) {
-          bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.near === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
-        });
-        bHtml += '</div></div>';
-      }
-      if (showLongBar) {
-        bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + cfg.longBonus + ' · ' + longUsed + '/' + cfg.longCount + ')</span><div class="bk-bonus-pills">';
-        roundState.players.forEach(function (pl, pi) {
-          bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.long === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ')">' + escapeHtmlText(pl.name) + '</button>';
-        });
-        bHtml += '</div></div>';
-      }
-      bonusBarEl.innerHTML = bHtml;
-      bonusBarEl.style.display = "flex";
-    } else {
-      bonusBarEl.style.display = "none";
-      bonusBarEl.innerHTML = "";
-    }
-  }
+  renderBonusBarInto(document.getElementById("bkBonusBar"), bkState.hole);
   if (quickRowEl) quickRowEl.style.display = "";
   if (keypadGridEl) keypadGridEl.style.display = "";
   if (nextBtn) nextBtn.style.display = "";
