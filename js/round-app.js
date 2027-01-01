@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ds";
+var APP_BUILD_VERSION = "20261231dt";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -2436,7 +2436,9 @@ function renderMiniScorecard(scrollToActive) {
     '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + nameLabel + '</th>';
   for (var h = 1; h <= 18; h++) {
     var curThCls = (h === currentHole) ? " msc-cur-hole" : "";
-    html += '<th class="msc-col-hole' + curThCls + '" id="mscHoleTh_' + h + '" onclick="goToHole(' + h + ')">' + h + '</th>';
+    var mscMult = useTeamBetBoard ? getHoleMultiplier(roundState, h - 1) : 1;
+    var mscMultHtml = (mscMult > 1) ? ('<span class="msc-mult-tag">×' + mscMult + '</span>') : '';
+    html += '<th class="msc-col-hole' + curThCls + '" id="mscHoleTh_' + h + '" onclick="goToHole(' + h + ')">' + h + mscMultHtml + '</th>';
   }
   html += '<th class="msc-col-sum" onclick="openScorecardModal(\'' + openTab + '\')">' + sumLabel + '</th></tr></thead><tbody>';
 
@@ -4450,7 +4452,9 @@ function buildBetHalfTableHtml(startHole, endHole, sumLabel) {
   var useTeamBoard = isFixedTeamBetBoard(roundState);
   var html = '<table class="sc-table' + (useTeamBoard ? ' is-team-bet' : '') + '"><thead><tr><th class="sc-col-name">' + (useTeamBoard ? '팀' : '이름') + '</th>';
   for (var h = startHole; h <= endHole; h++) {
-    html += '<th>' + h + '</th>';
+    var scMult = useTeamBoard ? getHoleMultiplier(roundState, h - 1) : 1;
+    var scMultHtml = (scMult > 1) ? ('<span class="sc-mult-tag">×' + scMult + '</span>') : '';
+    html += '<th>' + h + scMultHtml + '</th>';
   }
   html += '<th class="sc-col-sum">' + sumLabel + '</th></tr></thead><tbody>';
 
@@ -5140,7 +5144,35 @@ function generateBetCardCanvas() {
     ctx.textAlign = "center";
     ctx.fillText(useTeamBoard ? "팀" : "이름", pad + nameColW / 2, y + tableHeadH / 2);
     for (var i = 0; i < 9; i++) {
-      ctx.fillText(String(startHole + i), pad + nameColW + i * holeColW + holeColW / 2, y + tableHeadH / 2);
+      var holeN = startHole + i;
+      var hx = pad + nameColW + i * holeColW + holeColW / 2;
+      var hMultC = useTeamBoard ? getHoleMultiplier(roundState, holeN - 1) : 1;
+      if (hMultC > 1) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 17px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.fillText(String(holeN), hx, y + 14);
+        var pw = (hMultC >= 10) ? 46 : 40;
+        var ph = 17;
+        var px = hx - pw / 2;
+        var py = y + 25.5;
+        var pr = ph / 2;
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath();
+        ctx.moveTo(px + pr, py);
+        ctx.lineTo(px + pw - pr, py);
+        ctx.arc(px + pw - pr, py + pr, pr, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(px + pr, py + ph);
+        ctx.arc(px + pr, py + pr, pr, Math.PI / 2, -Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 12.5px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.fillText("×" + hMultC, hx, py + ph / 2 + 0.5);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      } else {
+        ctx.fillText(String(holeN), hx, y + tableHeadH / 2);
+      }
     }
     ctx.fillText(sumLabel, pad + nameColW + 9 * holeColW + sumColW / 2, y + tableHeadH / 2);
     y += tableHeadH;
