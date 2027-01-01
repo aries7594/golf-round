@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cz";
+var APP_BUILD_VERSION = "20261231da";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -5585,7 +5585,7 @@ function renderDrawTubeMarkup(names, drawnSticks) {
         var rawSc = normalizeScoreVal(roundState.players[item.idx].scores[hIdx]);
         if (rawSc !== "") {
           if (item.tip === "black") {
-            scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')→<b>(' + jokerGross + ')</b></span>';
+            scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + '→<b>' + jokerGross + '</b>)</span>';
           } else {
             scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')</span>';
           }
