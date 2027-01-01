@@ -1385,6 +1385,10 @@
   margin-bottom: 6px !important;
 }
 
+.round-split-row.no-draw-tube {
+  grid-template-columns: 1fr !important;
+}
+
 .round-hm-compact-btn {
   position: relative;
   width: 100% !important;

@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dk";
+var APP_BUILD_VERSION = "20261231dl";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1553,6 +1553,24 @@ function updateHoleBetBtn(h) {
   }
 }
 
+function isDrawTubeAllowed(state) {
+  var cfg = ensureGameConfig(state || roundState);
+  if (cfg.mode === "skins") return false;
+  if (cfg.mode === "team" && cfg.teamType !== "draw") return false;
+  return true;
+}
+
+function updateDrawTubeBtn() {
+  var btn = document.getElementById("drawTubeBtn");
+  var allowed = !!roundState && isDrawTubeAllowed(roundState);
+  if (btn) btn.style.display = allowed ? "inline-flex" : "none";
+  var splitRow = btn ? btn.closest(".round-split-row") : document.querySelector(".round-split-row");
+  if (splitRow) splitRow.classList.toggle("no-draw-tube", !allowed);
+  if (!allowed && typeof closeDrawTubeModal === "function") {
+    closeDrawTubeModal();
+  }
+}
+
 function renderHole(holeNum, scrollMiniSc) {
   if (!roundState) return;
   var h = Math.max(1, Math.min(18, Number(holeNum) || 1));
@@ -1567,6 +1585,7 @@ function renderHole(holeNum, scrollMiniSc) {
   renderHoleBar(holeChanged);
 
   updateHoleBetBtn(h);
+  updateDrawTubeBtn();
 
   var container = document.getElementById("playersList");
   if (container) {
@@ -2610,6 +2629,7 @@ function showScorecardScreen() {
   if (landing) landing.style.display = "none";
   if (topBar) topBar.style.display = "flex";
   if (content) content.style.display = "flex";
+  updateDrawTubeBtn();
 }
 
 function openRoundSetupModal(focusPlayerIdx) {
@@ -6110,6 +6130,7 @@ function renderDrawTubeMarkup(names, drawnSticks) {
 
 function onDrawTubeTrigger() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  if (!isDrawTubeAllowed(roundState)) return;
   if (dtState.shaking) return;
   if (getCurrentHoleSavedDraw()) {
     if (!confirm("이미 " + currentHole + "H 뽑기 결과가 있습니다. 다시 뽑을까요?")) return;
@@ -6119,6 +6140,7 @@ function onDrawTubeTrigger() {
 
 function openDrawTubeModal() {
   if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  if (!isDrawTubeAllowed(roundState)) return;
   if (dtState.timer) {
     clearTimeout(dtState.timer);
     dtState.timer = null;
