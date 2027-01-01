@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cl";
+var APP_BUILD_VERSION = "20261231cm";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2519,6 +2519,14 @@ function applyPlayerNamesFromModal() {
       alert("팀을 선택하세요.\n\n위 플레이어 목록에서 A팀과 B팀에 각각 최소 1명씩 선택해 주세요.");
       var landingEl = document.getElementById("landingArea");
       if (landingEl) landingEl.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    var unassignedPlayers = newPlayers.filter(function (p) { return p.team !== "red" && p.team !== "blue"; });
+    if (unassignedPlayers.length > 0) {
+      var unassignedNames = unassignedPlayers.map(function (p) { return p.name; }).join(", ");
+      alert("팀이 지정되지 않은 선수(" + unassignedNames + ")가 있습니다.\n\n모든 선수의 A팀/B팀을 선택하거나, '직접입력'으로 시작해 주세요.");
+      var landingEl2 = document.getElementById("landingArea");
+      if (landingEl2) landingEl2.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
   }
