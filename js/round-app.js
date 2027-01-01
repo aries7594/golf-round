@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231db";
+var APP_BUILD_VERSION = "20261231dc";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1742,16 +1742,22 @@ function openBetResultPopup(holeNum, res) {
 
     if (playersRow) {
       var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
+      var brPars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
+      var brHPar = Number(brPars[hIdx]) || 4;
+      var brJokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
+      var brJokerGross = Math.max(1, brHPar + brJokerInfo.diff);
       playersRow.innerHTML = roundState.players.map(function (p, idx) {
         var val = normalizeBetVal(Array.isArray(p.bets) ? p.bets[hIdx] : "");
         var isWinChip = (typeof val === "number" && val > 0);
         var prefixHtml = "";
+        var isDrawJokerChip = false;
         if (isTeam) {
           if (cfg.teamType === "draw" && Array.isArray(drawRow)) {
             var tip = drawRow[idx];
             if (tip === "red") prefixHtml = "<span>🔴</span>";
             else if (tip === "green") prefixHtml = "<span>🟢</span>";
             else if (tip === "black") {
+              isDrawJokerChip = true;
               var jDotPop = (getDrawJokerTeamColor(drawRow) === "red") ? "🔴" : "🟢";
               prefixHtml = '<span>' + jDotPop + '</span>' + buildMiniBlackStickSvg(24, 9);
             }
@@ -1760,9 +1766,18 @@ function openBetResultPopup(holeNum, res) {
             else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
           }
         }
+        var brRawSc = normalizeScoreVal(Array.isArray(p.scores) ? p.scores[hIdx] : "");
+        var brScoreHtml = "";
+        if (brRawSc !== "") {
+          if (isDrawJokerChip) {
+            brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + '→<b>' + brJokerGross + '</b>)</span>';
+          } else {
+            brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + ')</span>';
+          }
+        }
         var valStr = (val === "") ? "-" : (val > 0 ? (formatSignedBet(val) + unitSuffix) : ("0" + unitSuffix));
         return '<div class="br-player-chip' + (isWinChip ? ' is-win' : '') + '">' +
-          '<span class="br-pc-name">' + prefixHtml + escapeHtmlText(p.name) + '</span>' +
+          '<span class="br-pc-name-wrap"><span class="br-pc-name">' + prefixHtml + escapeHtmlText(p.name) + '</span>' + brScoreHtml + '</span>' +
           '<span class="br-pc-val' + (isWinChip ? ' pos' : '') + '">' + valStr + '</span>' +
           '</div>';
       }).join("");
