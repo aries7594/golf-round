@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cd";
+var APP_BUILD_VERSION = "20261231ce";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1668,7 +1668,8 @@ function openBetResultPopup(holeNum, res) {
   if (brMemoLbl) brMemoLbl.textContent = "📝 " + holeNum + "H 메모";
   var brMemoInp = document.getElementById("brHoleMemoInput");
   if (brMemoInp) {
-    var noteVal = ensureNotesArray(roundState)[hIdx] || "";
+    ensureNotesArray(roundState);
+    var noteVal = (roundState.notes && roundState.notes[hIdx]) ? roundState.notes[hIdx] : "";
     if (document.activeElement !== brMemoInp || brMemoInp.value !== noteVal) {
       brMemoInp.value = noteVal;
     }
@@ -2820,10 +2821,11 @@ var bkState = {
 };
 
 function ensureNotesArray(state) {
-  if (!state) return;
+  if (!state) return new Array(18).fill("");
   if (!Array.isArray(state.notes) || state.notes.length !== 18) {
     state.notes = new Array(18).fill("");
   }
+  return state.notes;
 }
 
 function getFilledHoleMemos() {
