@@ -8,16 +8,16 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231dr">
+  <meta name="app-version" content="20261231ds">
   <title>Golf Mate · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Mate">
-  <link rel="manifest" href="manifest.json?v=20261231dr">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231dr">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231dr">
+  <link rel="manifest" href="manifest.json?v=20261231ds">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231ds">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231ds">
   <script>
     try {
       if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231dr">
-  <link rel="stylesheet" href="css/round.css?v=20261231dr">
+  <link rel="stylesheet" href="css/app.css?v=20261231ds">
+  <link rel="stylesheet" href="css/round.css?v=20261231ds">
 </head>
 
 <body>
@@ -392,16 +392,19 @@
       <div class="hole-bar" id="holeBar"></div>
 
       <!-- Current Hole Header -->
-      <div class="hole-header-card">
-        <div class="hole-left-group">
-          <div class="hole-title" id="holeTitle">
-            <span class="hole-label">HOLE</span><span class="hole-num">1</span>
-          </div>
+      <div class="hole-header-card" id="holeHeaderCard">
+        <div class="hole-title" id="holeTitle">
+          <span class="hole-label">HOLE</span><span class="hole-num">1</span>
+        </div>
+        <div class="hole-btn-group" id="holeBtnGroup">
           <button type="button" class="hole-bet-btn" id="holeBetBtn" onclick="openBetKeypadModal(0)" title="현재 홀 내기 입력">
             <span id="holeBetBtnIcon">💰</span><span id="holeBetBtnText">내기입력</span>
           </button>
           <button type="button" class="hole-bet-btn hole-bonus-btn" id="holeBonusBtn" onclick="openBonusPickerModal()" title="현재 홀 니어·롱기 입력">
             <span id="holeBonusBtnText">니어 롱기 입력</span>
+          </button>
+          <button type="button" class="hole-bet-btn hole-mult-btn" id="holeMultBtn" onclick="openMultPickerModal()" title="현재 홀 배판 설정" style="display:none;">
+            <span id="holeMultBtnText">배판</span>
           </button>
         </div>
         <div class="hole-meta">
@@ -693,6 +696,37 @@
     </div>
   </div>
 
+  <!-- Team Hole Multiplier ("배판") Picker Modal -->
+  <div id="multPickerModal" class="mode-modal-backdrop" style="z-index:10460;"
+    onclick="if(event.target===this) closeMultPickerModal()">
+    <div class="mult-modal-card">
+      <div class="mult-modal-head">
+        <span class="mult-modal-title" id="multModalTitle">🔥 배판 설정</span>
+        <button type="button" class="sc-close-btn" onclick="closeMultPickerModal()">✕ 닫기</button>
+      </div>
+      <div class="mult-modal-desc">이 홀의 팀전 승부 점수를 선택한 배수만큼 적용합니다.</div>
+      <div class="mult-preset-grid" id="multPresetGrid">
+        <button type="button" class="mult-preset-btn" data-mult="2" onclick="selectMultDraft(2)">2배</button>
+        <button type="button" class="mult-preset-btn" data-mult="3" onclick="selectMultDraft(3)">3배</button>
+        <button type="button" class="mult-preset-btn" data-mult="4" onclick="selectMultDraft(4)">4배</button>
+        <button type="button" class="mult-preset-btn" data-mult="5" onclick="selectMultDraft(5)">5배</button>
+      </div>
+      <div class="mult-stepper-row">
+        <span class="mult-stepper-lbl">직접 조절 (2~10배)</span>
+        <div class="mult-stepper-ctrl">
+          <button type="button" class="mult-step-btn" onclick="stepMultDraft(-1)">−</button>
+          <span class="mult-step-val" id="multDraftVal">2배</span>
+          <button type="button" class="mult-step-btn" onclick="stepMultDraft(1)">+</button>
+        </div>
+      </div>
+      <div class="mult-modal-actions">
+        <button type="button" class="mult-btn-clear" id="multClearBtn" onclick="clearHoleMult()">배판 해제</button>
+        <button type="button" class="mult-btn-cancel" onclick="closeMultPickerModal()">취소</button>
+        <button type="button" class="mult-btn-apply" id="multApplyBtn" onclick="applyHoleMult()">2배 적용 ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Golf Draw Tube Modal (Order Draw & 2:2 Team Draw with Shake Animation) -->
   <div id="drawTubeModal" class="mode-modal-backdrop" style="z-index:10450;"
     onclick="if(event.target===this) closeDrawTubeModal()">
@@ -964,7 +998,7 @@
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
       <div class="gg-title" style="color:#1b5e20;">📲 Golf Mate 앱 설치</div>
       <div class="pwa-icon-preview-wrap">
-        <img src="icons/icon-192.png?v=20261231dr" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
+        <img src="icons/icon-192.png?v=20261231ds" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
         <div class="pwa-icon-preview-name">Golf Mate</div>
       </div>
       <div id="pwaGuideAndroidBox" style="display:none;">
@@ -1010,8 +1044,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231dr"></script>
-  <script src="js/gps-map.js?v=20261231dr"></script>
+  <script src="js/round-app.js?v=20261231ds"></script>
+  <script src="js/gps-map.js?v=20261231ds"></script>
 </body>
 
 </html>

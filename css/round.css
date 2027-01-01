@@ -2483,10 +2483,14 @@
 .hole-header-card {
   padding: 3px 7px !important;
   gap: 4px;
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 
 .hole-title {
   gap: 3px !important;
+  order: 1;
+  flex-shrink: 0;
 }
 
 .hole-label {
@@ -2499,12 +2503,42 @@
   font-size: clamp(12px, 3.3vw, 14px);
 }
 
-.hole-left-group {
+.hole-btn-group {
   display: flex;
   align-items: center;
   gap: 4px;
+  order: 2;
   min-width: 0;
   flex-shrink: 0;
+}
+
+.hole-header-card .hole-meta {
+  order: 3;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.hole-header-card.has-mult-row {
+  padding: 4px 8px 6px !important;
+  row-gap: 5px;
+}
+
+.hole-header-card.has-mult-row .hole-meta {
+  order: 2;
+}
+
+.hole-header-card.has-mult-row .hole-btn-group {
+  order: 3;
+  flex: 1 0 100%;
+  gap: 6px;
+}
+
+.hole-header-card.has-mult-row .hole-bet-btn {
+  flex: 1 1 0;
+  justify-content: center;
+  height: 34px;
+  font-size: 11.5px;
+  padding: 3px 4px;
 }
 
 .hole-bet-btn {
@@ -2535,6 +2569,172 @@
   color: #166534;
   padding: 3px 7px;
   box-shadow: 0 2px 4px rgba(22, 163, 74, 0.16);
+}
+
+.hole-mult-btn {
+  border-color: #e11d48;
+  border-bottom-color: #be123c;
+  background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+  color: #9f1239;
+  padding: 3px 7px;
+  box-shadow: 0 2px 4px rgba(225, 29, 72, 0.16);
+}
+
+.hole-mult-btn.is-active {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: #be123c;
+  border-bottom-color: #881337;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+
+.hole-mult-btn:disabled {
+  cursor: default;
+  opacity: 0.95;
+}
+
+/* Team Hole Multiplier ("배판") Picker Modal */
+.mult-modal-card {
+  width: min(336px, calc(100vw - 24px));
+  background: #ffffff;
+  border-radius: 16px;
+  border-top: 5px solid #e11d48;
+  padding: 14px 14px 13px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+}
+
+.mult-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mult-modal-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #881337;
+}
+
+.mult-modal-desc {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.mult-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.mult-preset-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid #fecdd3;
+  border-bottom: 3px solid #fda4af;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mult-preset-btn.active {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  border-color: #be123c;
+  border-bottom-color: #881337;
+  color: #ffffff;
+}
+
+.mult-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.mult-stepper-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.mult-stepper-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mult-step-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  border-bottom: 3px solid #94a3b8;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mult-step-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #be123c;
+}
+
+.mult-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.mult-btn-clear,
+.mult-btn-cancel,
+.mult-btn-apply {
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mult-btn-clear {
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 1.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.mult-btn-cancel {
+  flex: 1;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+}
+
+.mult-btn-apply {
+  flex: 1.3;
+  border: 1.5px solid #be123c;
+  border-bottom: 3px solid #881337;
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
 }
 
 .hole-bonus-btn.has-bet {
