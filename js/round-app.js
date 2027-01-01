@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dc";
+var APP_BUILD_VERSION = "20261231dd";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1635,13 +1635,15 @@ function openBetResultPopup(holeNum, res) {
   var isTie = (res.status === "tie");
   var hIdx = holeNum - 1;
   var unitSuffix = isTeam ? "점" : "불";
+  var brPars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
+  var brHPar = Number(brPars[hIdx]) || 4;
 
   var titleEl = document.getElementById("brModalTitle");
   if (titleEl) {
     if (isScoreSummary) {
-      titleEl.textContent = (cfg.mode === "manual" ? "✏️ " : "⛳ ") + holeNum + "H 스코어 결과";
+      titleEl.textContent = (cfg.mode === "manual" ? "✏️ " : "⛳ ") + holeNum + "H (Par " + brHPar + ") 스코어 결과";
     } else {
-      titleEl.textContent = (isTeam ? "👥 " : "🏆 ") + holeNum + "H " + (isTeam ? "팀전" : "스킨스") + " 결과";
+      titleEl.textContent = (isTeam ? "👥 " : "🏆 ") + holeNum + "H (Par " + brHPar + ") " + (isTeam ? "팀전" : "스킨스") + " 결과";
     }
   }
 
@@ -1742,8 +1744,6 @@ function openBetResultPopup(holeNum, res) {
 
     if (playersRow) {
       var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
-      var brPars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
-      var brHPar = Number(brPars[hIdx]) || 4;
       var brJokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
       var brJokerGross = Math.max(1, brHPar + brJokerInfo.diff);
       playersRow.innerHTML = roundState.players.map(function (p, idx) {
@@ -3543,6 +3543,8 @@ function renderBetKeypadModal() {
   }
 
   var isBonusOnly = (cfg.mode === "none");
+  var bkPars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
+  var bkHPar = Number(bkPars[bkState.hole - 1]) || 4;
   var titleEl = document.getElementById("bkModalTitle");
   var memoLblEl = document.getElementById("bkHoleMemoLbl");
   var reasonEl = document.getElementById("bkReasonBox");
@@ -3558,7 +3560,7 @@ function renderBetKeypadModal() {
   renderBonusBarInto(document.getElementById("bkBonusBar"), bkState.hole);
 
   if (isBonusOnly) {
-    if (titleEl) titleEl.textContent = "🎯 " + bkState.hole + "H 니어 · 롱기";
+    if (titleEl) titleEl.textContent = "🎯 " + bkState.hole + "H (Par " + bkHPar + ") 니어 · 롱기";
     if (reasonEl) {
       reasonEl.style.display = "none";
       reasonEl.textContent = "";
@@ -3579,7 +3581,7 @@ function renderBetKeypadModal() {
   var scoreSummary = buildScoreSummaryResult(bkState.hole);
 
   if (titleEl) {
-    titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
+    titleEl.textContent = "💰 " + bkState.hole + "H (Par " + bkHPar + ") 내기 입력";
   }
   if (sumEl) sumEl.style.display = "";
   if (rowEl) rowEl.style.display = "";
@@ -5710,7 +5712,8 @@ function openDrawTubeModal() {
   if (savedDraw) {
     var names = roundState.players.map(function (p) { return p.name; });
     renderDrawTubeMarkup(names, savedDraw);
-    if (statusEl) statusEl.textContent = currentHole + "H 저장된 뽑기 결과입니다.";
+    var dtParSaved = Number(((typeof getOfficialPars === "function") ? getOfficialPars() : [])[currentHole - 1]) || 4;
+    if (statusEl) statusEl.textContent = currentHole + "H (Par " + dtParSaved + ") 저장된 뽑기 결과입니다.";
     if (redrawBtn) redrawBtn.textContent = "🔄 다시 뽑기";
   } else {
     if (statusEl) statusEl.textContent = "뽑기통을 누르거나 아래 [뽑기] 버튼을 눌러 시작하세요";
@@ -5803,7 +5806,8 @@ function runDrawTubeShake() {
     playDrawRevealChime();
     var redrawBtn = document.getElementById("dtRedrawBtn");
     if (redrawBtn) redrawBtn.textContent = "🔄 다시 뽑기";
-    if (statusEl) statusEl.textContent = currentHole + "H 결과 공개! (다시 뽑으려면 통이나 [다시 뽑기]를 누르세요)";
+    var dtParReveal = Number(((typeof getOfficialPars === "function") ? getOfficialPars() : [])[currentHole - 1]) || 4;
+    if (statusEl) statusEl.textContent = currentHole + "H (Par " + dtParReveal + ") 결과 공개! (다시 뽑으려면 통이나 [다시 뽑기]를 누르세요)";
   }, 950);
 }
 
