@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cy";
+var APP_BUILD_VERSION = "20261231cz";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1393,6 +1393,14 @@ function updateHoleBetBtn(h) {
   var hasHoleBet = hasHoleBonus || hasHoleMemo || roundState.players.some(function (p) {
     return normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "") !== "";
   });
+  if (hbCfg.mode === "none") {
+    var hasHoleBonusOrMemo = hasHoleBonus || hasHoleMemo;
+    if (hbIcon) hbIcon.textContent = "🎯";
+    if (hbText) hbText.textContent = "니어·롱기";
+    holeBetBtn.title = hasHoleBonusOrMemo ? "현재 홀 니어·롱기·메모 수정" : "현재 홀 니어·롱기 입력";
+    holeBetBtn.classList.toggle("has-bet", hasHoleBonusOrMemo);
+    return;
+  }
   if (hbIcon) hbIcon.textContent = "💰";
   if (hbText) hbText.textContent = hasHoleBet ? "내기수정" : "내기입력";
   holeBetBtn.title = hasHoleBet ? "현재 홀 내기 수정" : "현재 홀 내기 입력";
@@ -1521,7 +1529,7 @@ function setScore(pIdx, scoreVal) {
       openBetResultPopup(currentHole, autoRes[currentHole - 1]);
     } else {
       var modeNow = ensureGameConfig(roundState).mode;
-      if ((modeNow === "none" || modeNow === "manual") && isHoleFilled(currentHole)) {
+      if (modeNow === "manual" && isHoleFilled(currentHole)) {
         openBetResultPopup(currentHole, buildScoreSummaryResult(currentHole));
       }
     }
@@ -3514,14 +3522,48 @@ function renderBetKeypadModal() {
     });
   }
 
+  var isBonusOnly = (cfg.mode === "none");
   var titleEl = document.getElementById("bkModalTitle");
+  var memoLblEl = document.getElementById("bkHoleMemoLbl");
+  var reasonEl = document.getElementById("bkReasonBox");
+  var quickRowEl = document.getElementById("bkQuickRow");
+  var keypadGridEl = document.getElementById("bkKeypadGrid");
+  var nextBtn = document.getElementById("bkNextBtn");
+  var closeBtn = document.getElementById("bkCloseBtn");
+  var sumEl = document.getElementById("bkHoleSumBadge");
+  var rowEl = document.getElementById("bkPlayersRow");
+
+  if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
+  renderBonusBarInto(document.getElementById("bkBonusBar"), bkState.hole);
+
+  if (isBonusOnly) {
+    if (titleEl) titleEl.textContent = "🎯 " + bkState.hole + "H 니어 · 롱기";
+    if (reasonEl) {
+      reasonEl.style.display = "none";
+      reasonEl.textContent = "";
+    }
+    if (sumEl) sumEl.style.display = "none";
+    if (rowEl) rowEl.style.display = "none";
+    if (quickRowEl) quickRowEl.style.display = "none";
+    if (keypadGridEl) keypadGridEl.style.display = "none";
+    if (nextBtn) nextBtn.style.display = "none";
+    if (closeBtn) {
+      closeBtn.textContent = "확인";
+      closeBtn.classList.add("is-confirm-only");
+    }
+    return;
+  }
+
   if (titleEl) {
     titleEl.textContent = "💰 " + bkState.hole + "H 내기 입력";
   }
-  var memoLblEl = document.getElementById("bkHoleMemoLbl");
-  if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
+  if (sumEl) sumEl.style.display = "";
+  if (rowEl) rowEl.style.display = "";
+  if (closeBtn) {
+    closeBtn.textContent = "닫기";
+    closeBtn.classList.remove("is-confirm-only");
+  }
 
-  var reasonEl = document.getElementById("bkReasonBox");
   if (reasonEl) {
     if (isAutoMode) {
       if (isHoleManual) {
@@ -3550,11 +3592,6 @@ function renderBetKeypadModal() {
     }
   }
 
-  var quickRowEl = document.getElementById("bkQuickRow");
-  var keypadGridEl = document.getElementById("bkKeypadGrid");
-  var nextBtn = document.getElementById("bkNextBtn");
-
-  renderBonusBarInto(document.getElementById("bkBonusBar"), bkState.hole);
   if (quickRowEl) quickRowEl.style.display = "";
   if (keypadGridEl) keypadGridEl.style.display = "";
   if (nextBtn) nextBtn.style.display = "";
@@ -3567,7 +3604,6 @@ function renderBetKeypadModal() {
   holeSum = Math.round(holeSum * 100) / 100;
   if (Object.is(holeSum, -0)) holeSum = 0;
 
-  var sumEl = document.getElementById("bkHoleSumBadge");
   if (sumEl) {
     if (cfg.mode === "team") {
       var tAVal = null;
@@ -3610,7 +3646,6 @@ function renderBetKeypadModal() {
     }
   }
 
-  var rowEl = document.getElementById("bkPlayersRow");
   if (rowEl) {
     var html = "";
     roundState.players.forEach(function (p, i) {
