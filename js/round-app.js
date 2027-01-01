@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dp";
+var APP_BUILD_VERSION = "20261231dq";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -192,15 +192,31 @@ function getGameBetUnitSuffix(state) {
   return "";
 }
 
+function buildMiniDrawTubeSvg(w, h) {
+  w = w || 10;
+  h = h || 17;
+  return '<svg class="draw-tube-mini-svg" width="' + w + '" height="' + h + '" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#c2410c" stroke-width="1.6"/>' +
+    '<rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#c2410c" stroke-width="1.6"/>' +
+    '<path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#c2410c" stroke-width="1.6"/>' +
+    '<rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.38)"/>' +
+    '<polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<rect x="9.6" y="53.5" width="20.8" height="2.8" fill="#111111"/>' +
+    '<rect x="9.9" y="58" width="20.2" height="2.8" fill="#111111"/>' +
+    '</svg>';
+}
+
 function getBetModeDisplayInfo(state) {
   var cfg = state ? ensureGameConfig(state) : null;
   var m = cfg ? cfg.mode : "none";
   if (m === "team") {
-    if (cfg.teamType === "draw") return { name: "뽑기", icon: "🎲", sumLabel: "뽑기합" };
-    return { name: "팀전", icon: "👥", sumLabel: "팀전합" };
+    if (cfg.teamType === "draw") {
+      return { name: "뽑기", icon: "", iconHtml: buildMiniDrawTubeSvg(10, 17), isDraw: true, sumLabel: "뽑기합" };
+    }
+    return { name: "팀전", icon: "👥", iconHtml: "👥", isDraw: false, sumLabel: "팀전합" };
   }
-  if (m === "skins") return { name: "스킨스", icon: "🏆", sumLabel: "스킨스합" };
-  return { name: "내기", icon: "💰", sumLabel: "내기합" };
+  if (m === "skins") return { name: "스킨스", icon: "🏆", iconHtml: "🏆", isDraw: false, sumLabel: "스킨스합" };
+  return { name: "내기", icon: "💰", iconHtml: "💰", isDraw: false, sumLabel: "내기합" };
 }
 
 function isNoneScoreBetMirror(state) {
@@ -462,7 +478,7 @@ var TEAM_TYPE_DESCS = {
   add: "팀 타수 합으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, 비김)",
   fourball: "팀 내 더 잘 친 사람 1명의 스코어로 홀별 승부",
   highlow: "매 홀 팀 내 최저타(잘 친 사람)끼리 1점 + 최고타(못 친 사람)끼리 1점으로 총 2점 승부",
-  draw: "뽑기통으로 매 홀(또는 매 구간) 2:2 팀 랜덤 결성해 승부"
+  draw: "매 홀 뽑기통으로 2:2 팀을 랜덤 결성해 승부 (이월 ON 시 팀 유지)"
 };
 
 function ensureGameConfig(state) {
@@ -1654,7 +1670,7 @@ function updateHoleBetBtn(h) {
     } else {
       holeBetBtn.style.display = "inline-flex";
       var bm = getBetModeDisplayInfo(roundState);
-      if (hbIcon) hbIcon.textContent = bm.icon;
+      if (hbIcon) hbIcon.innerHTML = bm.iconHtml;
       if (hbText) hbText.textContent = hasHoleBet ? (bm.name + "수정") : (bm.name + "입력");
       holeBetBtn.title = "현재 홀 " + bm.name + (hasHoleBet ? " 수정" : " 입력");
       holeBetBtn.classList.toggle("has-bet", hasHoleBet);
@@ -1766,7 +1782,8 @@ function renderHole(holeNum, scrollMiniSc) {
         var betPillHtml = "";
         if (bs.filled > 0) {
           var bpCls = bs.sum > 0 ? " pos" : (bs.sum < 0 ? " neg" : "");
-          betPillHtml = '<span class="vc-bet-pill' + bpCls + '">💰 ' + formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState) + '</span>';
+          var bmVc = getBetModeDisplayInfo(roundState);
+          betPillHtml = '<span class="vc-bet-pill' + bpCls + '">' + bmVc.iconHtml + ' ' + formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState) + '</span>';
         }
         card.innerHTML = '<div class="vc-row">' +
           '<div class="vc-name-wrap">' + fixedDotHtml + '<span class="vc-name">' + escapeHtmlText(p.name) + '</span>' + drawBadgeHtml + hdcpBadgeHtml + '</div>' +
@@ -1945,7 +1962,7 @@ function openBetResultPopup(holeNum, res) {
       titleEl.textContent = (cfg.mode === "manual" ? "✏️ " : "⛳ ") + holeNum + "H (Par " + brHPar + ") 스코어 결과";
     } else {
       var bmTitle = getBetModeDisplayInfo(roundState);
-      titleEl.textContent = bmTitle.icon + " " + holeNum + "H (Par " + brHPar + ") " + bmTitle.name + " 결과";
+      titleEl.innerHTML = bmTitle.iconHtml + " " + holeNum + "H (Par " + brHPar + ") " + bmTitle.name + " 결과";
     }
   }
 
@@ -2243,9 +2260,9 @@ function renderMiniScorecard(scrollToActive) {
   }
   var bmMsc = getBetModeDisplayInfo(roundState);
   var miniModeBetBtnEl = document.getElementById("miniModeBetBtn");
-  if (miniModeBetBtnEl) miniModeBetBtnEl.textContent = bmMsc.icon + " " + bmMsc.name + " 보기";
+  if (miniModeBetBtnEl) miniModeBetBtnEl.innerHTML = bmMsc.iconHtml + " " + bmMsc.name + " 보기";
   var openTab = isBet ? "bet" : "score";
-  var nameLabel = useTeamBetBoard ? (bmMsc.icon + " 팀") : (isBet ? (bmMsc.icon + " " + bmMsc.name) : "⛳ 스코어");
+  var nameLabel = useTeamBetBoard ? (bmMsc.iconHtml + " 팀") : (isBet ? (bmMsc.iconHtml + " " + bmMsc.name) : "⛳ 스코어");
   var sumLabel = isBet ? bmMsc.sumLabel : "총점";
 
   var html = '<table class="mini-sc-table' + (useTeamBetBoard ? ' is-team-bet' : '') + '"><thead><tr>' +
@@ -2623,7 +2640,10 @@ function syncSetupGameUi() {
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
   if (teamBtn) teamBtn.classList.toggle("active", isTeamDraft);
   if (optsBox) optsBox.style.display = (rsGameModeDraft === "skins") ? "block" : "none";
-  if (teamOptsBox) teamOptsBox.style.display = (isTeamDraft || isDrawDraft) ? "block" : "none";
+  if (teamOptsBox) {
+    teamOptsBox.style.display = (isTeamDraft || isDrawDraft) ? "block" : "none";
+    teamOptsBox.classList.toggle("is-draw", isDrawDraft);
+  }
   if (teamIntro) {
     teamIntro.textContent = isDrawDraft
       ? "뽑기통으로 매 홀 팀을 정하고 개인별 점수가 자동 계산됩니다(수정가능)"
@@ -4053,7 +4073,7 @@ function renderBetKeypadModal() {
 
   var bmBk = getBetModeDisplayInfo(roundState);
   if (titleEl) {
-    titleEl.textContent = bmBk.icon + " " + bkState.hole + "H (Par " + bkHPar + ") " + bmBk.name + " 입력";
+    titleEl.innerHTML = bmBk.iconHtml + " " + bkState.hole + "H (Par " + bkHPar + ") " + bmBk.name + " 입력";
   }
   if (sumEl) sumEl.style.display = "";
   if (rowEl) rowEl.style.display = "";
@@ -4380,9 +4400,9 @@ function renderScorecardModalBody() {
   var isBet = (scModalTab === "bet");
   var bmSc = getBetModeDisplayInfo(roundState);
   var betBtnElTop = document.getElementById("scTabBetBtn");
-  if (betBtnElTop) betBtnElTop.textContent = bmSc.icon + " " + bmSc.name + " 기록표";
+  if (betBtnElTop) betBtnElTop.innerHTML = bmSc.iconHtml + " " + bmSc.name + " 기록표";
   var titleEl = document.getElementById("scorecardModalTitle");
-  if (titleEl) titleEl.textContent = isBet ? (bmSc.icon + " " + bmSc.name + " 기록표") : "📋 전체 스코어카드";
+  if (titleEl) titleEl.innerHTML = isBet ? (bmSc.iconHtml + " " + bmSc.name + " 기록표") : "📋 전체 스코어카드";
 
   var metaEl = document.getElementById("scorecardCourseMeta");
   if (metaEl) {
@@ -4414,7 +4434,7 @@ function renderScorecardModalBody() {
     } else if (scCfg.mode === "team") {
       if (scCfg.teamType === "draw") {
         bodyHtml += '<div class="sc-pot-summary">' +
-          '<span>🎲 뽑기: <b>' + (scCfg.drawCalc === "mul" ? "곱하기" : "더하기") + '</b></span>' +
+          '<span style="display:inline-flex;align-items:center;gap:4px;">' + buildMiniDrawTubeSvg(10, 17) + '뽑기: <b>' + (scCfg.drawCalc === "mul" ? "곱하기" : "더하기") + '</b></span>' +
           '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
           '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
           '<span style="display:inline-flex;align-items:center;gap:4px;">' + buildMiniBlackStickSvg(28, 10) + '조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' +
@@ -4795,6 +4815,52 @@ function generateScorecardCanvas() {
   return canvas;
 }
 
+function drawMiniDrawTubeOnCanvas(ctx, x, y, w, h) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w / 40, h / 70);
+  ctx.fillStyle = "#ffb703";
+  ctx.strokeStyle = "#c2410c";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(11, 11);
+  ctx.bezierCurveTo(11, 4.5, 29, 4.5, 29, 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#ff922b";
+  ctx.fillRect(6, 10, 28, 6.5);
+  ctx.strokeRect(6, 10, 28, 6.5);
+
+  ctx.fillStyle = "#ff7b00";
+  ctx.beginPath();
+  ctx.moveTo(8.5, 16.5);
+  ctx.lineTo(31.5, 16.5);
+  ctx.lineTo(30, 62.5);
+  ctx.bezierCurveTo(30, 65.5, 10, 65.5, 10, 62.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(255,255,255,0.38)";
+  ctx.fillRect(11.5, 17.5, 3.2, 44);
+
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(15.5, 31);
+  ctx.lineTo(24.5, 31);
+  ctx.lineTo(20, 41);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = "#111111";
+  ctx.fillRect(9.6, 53.5, 20.8, 2.8);
+  ctx.fillRect(9.9, 58, 20.2, 2.8);
+  ctx.restore();
+}
+
 // Render high-resolution (1200px wide) PNG Bet / Side-Game Card for KakaoTalk sharing
 function generateBetCardCanvas() {
   var players = (roundState && roundState.players) ? roundState.players : [];
@@ -4841,7 +4907,13 @@ function generateBetCardCanvas() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   var bmCard = getBetModeDisplayInfo(roundState);
-  ctx.fillText(bmCard.icon + " " + (roundState.courseName || "Golf Mate") + " · " + bmCard.name + " 기록표", pad, 48);
+  if (bmCard.isDraw) {
+    drawMiniDrawTubeOnCanvas(ctx, pad, 30, 20, 35);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText((roundState.courseName || "Golf Mate") + " · " + bmCard.name + " 기록표", pad + 28, 48);
+  } else {
+    ctx.fillText(bmCard.icon + " " + (roundState.courseName || "Golf Mate") + " · " + bmCard.name + " 기록표", pad, 48);
+  }
 
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
