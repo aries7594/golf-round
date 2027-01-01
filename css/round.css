@@ -2631,21 +2631,36 @@
   margin-top: 6px;
 }
 
+.dt-stick-name-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 46px;
+  max-width: 116px;
+  flex-shrink: 0;
+}
+
 .dt-stick-name {
   font-size: 14.5px;
   font-weight: 900;
   color: #212529;
-  min-width: 46px;
-  max-width: 82px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.dt-stick-score {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #495057;
+  margin-left: 2px;
+}
+
 .dt-stick-svg {
   flex: 1 1 auto;
   display: block;
-  max-width: 148px;
+  min-width: 48px;
+  max-width: 128px;
   height: auto;
   filter: drop-shadow(0 2px 3px rgba(217, 72, 15, 0.2));
 }

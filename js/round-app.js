@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cw";
+var APP_BUILD_VERSION = "20261231cx";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -5522,6 +5522,10 @@ function renderDrawTubeMarkup(names, drawnSticks) {
     if (groupedByTeam[it.effectiveTeam]) groupedByTeam[it.effectiveTeam].push(it);
   });
 
+  var pars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
+  var hIdx = Math.max(0, (Number(currentHole) || 1) - 1);
+  var hPar = Number(pars[hIdx]) || 4;
+
   var rowsHtml = '<div class="dt-stick-list">';
   var prevTeam = "";
   teamOrder.forEach(function (teamKey) {
@@ -5538,8 +5542,15 @@ function renderDrawTubeMarkup(names, drawnSticks) {
         rowCls += " is-team-break";
       }
       prevTeam = item.effectiveTeam;
+      var scoreHtml = "";
+      if (roundState && Array.isArray(roundState.players) && roundState.players[item.idx] && Array.isArray(roundState.players[item.idx].scores)) {
+        var rawSc = normalizeScoreVal(roundState.players[item.idx].scores[hIdx]);
+        if (rawSc !== "") {
+          scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')</span>';
+        }
+      }
       rowsHtml += '<div class="' + rowCls + '">' +
-        '<span class="dt-stick-name">' + escapeHtmlText(item.name) + '</span>' +
+        '<span class="dt-stick-name-wrap"><span class="dt-stick-name">' + escapeHtmlText(item.name) + '</span>' + scoreHtml + '</span>' +
         buildOrangeStickSvg(item.tip, false) +
         '<span class="dt-stick-badge tip-' + item.tip + '">' + badgeTxt + '</span>' +
         '</div>';
