@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cn";
+var APP_BUILD_VERSION = "20261231co";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2480,12 +2480,8 @@ function applyPlayerNamesFromModal() {
     alert("스킨스는 2명 이상일 때만 시작할 수 있습니다.\n1명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
-  if (rsGameModeDraft === "team" && rsTeamTypeDraft === "draw" && newPlayers.length !== 4) {
-    alert("팀전 뽑기는 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
-    return;
-  }
-  if (rsGameModeDraft === "team" && rsTeamTypeDraft !== "draw" && newPlayers.length < 2) {
-    alert("팀전은 2명 이상일 때만 시작할 수 있습니다.\n1명 경기는 '직접입력'으로 시작해 주세요.");
+  if (rsGameModeDraft === "team" && newPlayers.length !== 4) {
+    alert("팀전은 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
 
