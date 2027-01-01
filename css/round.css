@@ -1131,7 +1131,7 @@
 .bk-bonus-bar {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
   padding: 7px 10px;
   background: #f0fdf4;
   border-top: 1px solid #bbf7d0;
@@ -1147,9 +1147,9 @@
 
 .bk-bonus-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
 }
 
 .bk-bonus-lbl {
@@ -1163,14 +1163,15 @@
 .bk-bonus-pills {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
 .bk-bonus-pill {
-  padding: 5px 10px;
-  min-height: 28px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 4px;
+  min-height: 29px;
   touch-action: manipulation;
   border-radius: 999px;
   border: 1px solid #86efac;
@@ -1179,6 +1180,9 @@
   color: #166534;
   font-size: 11.5px;
   font-weight: 800;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   white-space: nowrap;
 }

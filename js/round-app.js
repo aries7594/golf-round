@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ct";
+var APP_BUILD_VERSION = "20261231cu";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1580,7 +1580,7 @@ function renderBonusBarInto(el, holeNum) {
       var nearLbl = "";
       if (isSkins) {
         var nearDoneTxt = (nearFullHere && nearHoles.length > 0) ? (" · " + nearHoles.join(",") + " 완료") : "";
-        nearLbl = "🎯 니어 (+" + cfg.nearBonus + " · " + nearUsed + "/" + cfg.nearCount + nearDoneTxt + ")";
+        nearLbl = "🎯 니어 (" + cfg.nearBonus + "불" + nearDoneTxt + ")";
       } else {
         var nearRecTxt = nearHoles.length > 0 ? (" (" + (nearHoles.length <= 2 ? nearHoles.join(",") : (nearHoles.length + "회")) + ")") : "";
         nearLbl = "🎯 니어" + nearRecTxt;
@@ -1596,7 +1596,7 @@ function renderBonusBarInto(el, holeNum) {
       var longLbl = "";
       if (isSkins) {
         var longDoneTxt = (longFullHere && longHoles.length > 0) ? (" · " + longHoles.join(",") + " 완료") : "";
-        longLbl = "🚀 롱기 (+" + cfg.longBonus + " · " + longUsed + "/" + cfg.longCount + longDoneTxt + ")";
+        longLbl = "🚀 롱기 (" + cfg.longBonus + "불" + longDoneTxt + ")";
       } else {
         var longRecTxt = longHoles.length > 0 ? (" (" + (longHoles.length <= 2 ? longHoles.join(",") : (longHoles.length + "회")) + ")") : "";
         longLbl = "🚀 롱기" + longRecTxt;
