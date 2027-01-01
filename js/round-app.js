@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231du";
+var APP_BUILD_VERSION = "20261231dv";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -2785,6 +2785,8 @@ function syncSetupGameUi() {
   var manualBtn = document.getElementById("rsGameBtn_manual");
   var skinsBtn = document.getElementById("rsGameBtn_skins");
   var teamBtn = document.getElementById("rsGameBtn_team");
+  var noneOptsBox = document.getElementById("rsNoneOptsBox");
+  var manualOptsBox = document.getElementById("rsManualOptsBox");
   var optsBox = document.getElementById("rsSkinsOptsBox");
   var teamOptsBox = document.getElementById("rsTeamOptsBox");
   var teamIntro = document.getElementById("rsTeamIntro");
@@ -2807,6 +2809,8 @@ function syncSetupGameUi() {
   if (manualBtn) manualBtn.classList.toggle("active", rsGameModeDraft === "manual");
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
   if (teamBtn) teamBtn.classList.toggle("active", isTeamDraft);
+  if (noneOptsBox) noneOptsBox.style.display = (rsGameModeDraft === "none") ? "block" : "none";
+  if (manualOptsBox) manualOptsBox.style.display = (rsGameModeDraft === "manual") ? "block" : "none";
   if (optsBox) optsBox.style.display = (rsGameModeDraft === "skins") ? "block" : "none";
   if (teamOptsBox) {
     teamOptsBox.style.display = (isTeamDraft || isDrawDraft) ? "block" : "none";
