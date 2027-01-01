@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dv";
+var APP_BUILD_VERSION = "20261231dw";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1670,22 +1670,10 @@ function renderHoleHeaderMeta(holeNum) {
     parBadge.innerHTML = '<span class="par-main">Par ' + par + '</span>' +
       (hdcp ? ('<span class="par-hdcp">HDCP ' + hdcp + '</span>') : '');
   }
-
-  var ydsBadge = document.getElementById("holeYdsBadge");
-  if (ydsBadge) {
-    var teeObj = getActiveTeeObj();
-    if (teeObj && Array.isArray(teeObj.yds) && teeObj.yds[holeNum - 1]) {
-      ydsBadge.textContent = teeObj.label + " " + teeObj.yds[holeNum - 1] + "y";
-      ydsBadge.style.display = "inline-flex";
-    } else {
-      ydsBadge.style.display = "none";
-    }
-  }
 }
 
 function updateHoleBetBtn(h) {
   if (!roundState) return;
-  var holeHeaderCard = document.getElementById("holeHeaderCard");
   var holeBetBtn = document.getElementById("holeBetBtn");
   var holeBonusBtn = document.getElementById("holeBonusBtn");
   var holeMultBtn = document.getElementById("holeMultBtn");
@@ -1693,9 +1681,6 @@ function updateHoleBetBtn(h) {
   var hbCfg = ensureGameConfig(roundState);
   var isFixedTeamMode = (hbCfg.mode === "team" && hbCfg.teamType !== "draw");
   var curMult = ensureHoleMultipliers(roundState)[h - 1] || 1;
-  if (holeHeaderCard) {
-    holeHeaderCard.classList.toggle("has-mult-row", isFixedTeamMode && !isLiveViewerMode);
-  }
   if (isLiveViewerMode) {
     if (holeBetBtn) holeBetBtn.style.display = "none";
     if (holeBonusBtn) holeBonusBtn.style.display = "none";

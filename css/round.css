@@ -275,20 +275,6 @@
   box-shadow: none;
 }
 
-.hole-yds-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: #f1f3f5;
-  border: 1px solid #ced4da;
-  color: #343a40;
-  font-size: 11.5px;
-  font-weight: 800;
-  cursor: default;
-  white-space: nowrap;
-}
-
 .player-name-btn {
   display: inline-flex;
   align-items: center;
@@ -2501,23 +2487,26 @@
   box-shadow: none;
 }
 
-/* Hole Header Bet & Draw Tube Buttons (compact 3D row) */
+/* Hole Header Bet & Draw Tube Buttons (single compact 3D row) */
 .hole-header-card {
-  padding: 3px 7px !important;
+  padding: 3px 6px !important;
   gap: 4px;
-  flex-wrap: wrap;
-  row-gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .hole-title {
-  gap: 3px !important;
-  order: 1;
+  gap: 2px !important;
   flex-shrink: 0;
 }
 
-.hole-label {
+.hole-header-card .hole-label {
   font-size: 10.5px !important;
   letter-spacing: 0.4px !important;
+  color: #495057 !important;
+}
+
+.hole-header-card .hole-num {
+  font-size: clamp(22px, 6.4vw, 29px);
 }
 
 .hole-header-card .par-badge {
@@ -2529,38 +2518,13 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  order: 2;
   min-width: 0;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
 .hole-header-card .hole-meta {
-  order: 3;
   margin-left: auto;
   flex-shrink: 0;
-}
-
-.hole-header-card.has-mult-row {
-  padding: 4px 8px 6px !important;
-  row-gap: 5px;
-}
-
-.hole-header-card.has-mult-row .hole-meta {
-  order: 2;
-}
-
-.hole-header-card.has-mult-row .hole-btn-group {
-  order: 3;
-  flex: 1 0 100%;
-  gap: 6px;
-}
-
-.hole-header-card.has-mult-row .hole-bet-btn {
-  flex: 1 1 0;
-  justify-content: center;
-  height: 34px;
-  font-size: 11.5px;
-  padding: 3px 4px;
 }
 
 .hole-bet-btn {
@@ -2578,6 +2542,7 @@
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   box-shadow: 0 2px 4px rgba(217, 119, 6, 0.18);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
@@ -2589,7 +2554,7 @@
   border-bottom-color: #15803d;
   background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
   color: #166534;
-  padding: 3px 7px;
+  padding: 3px 6px;
   box-shadow: 0 2px 4px rgba(22, 163, 74, 0.16);
 }
 
@@ -2598,7 +2563,7 @@
   border-bottom-color: #be123c;
   background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
   color: #9f1239;
-  padding: 3px 7px;
+  padding: 3px 6px;
   box-shadow: 0 2px 4px rgba(225, 29, 72, 0.16);
 }
 
@@ -2613,6 +2578,91 @@
 .hole-mult-btn:disabled {
   cursor: default;
   opacity: 0.95;
+}
+
+@media (max-width: 395px) {
+  .hole-header-card {
+    padding: 3px 5px !important;
+    gap: 3px;
+  }
+
+  .hole-header-card .hole-label {
+    font-size: 9.5px !important;
+    letter-spacing: 0.2px !important;
+  }
+
+  .hole-btn-group {
+    gap: 4px;
+  }
+
+  .hole-bet-btn {
+    padding: 3px 5.5px;
+    font-size: 10.5px;
+    gap: 2px;
+    height: 32px;
+  }
+
+  .hole-bonus-btn,
+  .hole-mult-btn {
+    padding: 3px 5.5px;
+  }
+
+  .hole-header-card .par-badge {
+    padding: 3px 6px;
+  }
+
+  .hole-header-card .par-main {
+    font-size: 11px;
+  }
+
+  .hole-header-card .par-hdcp {
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 345px) {
+  .hole-header-card {
+    padding: 3px 4px !important;
+    gap: 2px;
+  }
+
+  .hole-header-card .hole-label {
+    font-size: 8.5px !important;
+    letter-spacing: 0 !important;
+  }
+
+  .hole-header-card .hole-num {
+    font-size: 20px;
+  }
+
+  .hole-btn-group {
+    gap: 2px;
+  }
+
+  .hole-bet-btn {
+    padding: 2px 3.5px;
+    font-size: 9.2px;
+    gap: 1px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .hole-bonus-btn,
+  .hole-mult-btn {
+    padding: 2px 3.5px;
+  }
+
+  .hole-header-card .par-badge {
+    padding: 2px 5px;
+  }
+
+  .hole-header-card .par-main {
+    font-size: 10px;
+  }
+
+  .hole-header-card .par-hdcp {
+    font-size: 8px;
+  }
 }
 
 /* Team Hole Multiplier ("배판") Picker Modal */
