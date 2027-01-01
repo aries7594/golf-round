@@ -8,16 +8,16 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231dn">
+  <meta name="app-version" content="20261231do">
   <title>Golf Mate · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Mate">
-  <link rel="manifest" href="manifest.json?v=20261231dn">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231dn">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231dn">
+  <link rel="manifest" href="manifest.json?v=20261231do">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231do">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231do">
   <script>
     try {
       if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231dn">
-  <link rel="stylesheet" href="css/round.css?v=20261231dn">
+  <link rel="stylesheet" href="css/app.css?v=20261231do">
+  <link rel="stylesheet" href="css/round.css?v=20261231do">
 </head>
 
 <body>
@@ -263,7 +263,7 @@
                   <line x1="30" y1="3.4" x2="30" y2="20.6" stroke="#c2410c" stroke-width="1.3" opacity="0.55" />
                   <ellipse cx="11.5" cy="12" rx="9" ry="9.5" fill="#ff922b" stroke="#c2410c" stroke-width="1.3" />
                   <ellipse cx="11.5" cy="12" rx="5.8" ry="6.2" fill="#1c1e21" />
-                </svg><span>조커 점수 (검은색 뽑은 선수 매치 고정 적용)</span></div>
+                </svg><span>조커 점수 (뽑은 홀만 적용 · 이월 시 실제 타수)</span></div>
               <div class="rs-joker-btn-grid">
                 <button type="button" class="rs-joker-btn" id="rsJokerBtn_birdie"
                   onclick="selectSetupJokerPreset('birdie')">버디</button>
@@ -384,7 +384,7 @@
             <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111" />
             <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111" />
           </svg>
-          <span>뽑기통</span>
+          <span class="dt-btn-lbl" id="drawTubeBtnLabel">뽑기통</span>
         </button>
       </div>
 
@@ -964,7 +964,7 @@
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
       <div class="gg-title" style="color:#1b5e20;">📲 Golf Mate 앱 설치</div>
       <div class="pwa-icon-preview-wrap">
-        <img src="icons/icon-192.png?v=20261231dn" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
+        <img src="icons/icon-192.png?v=20261231do" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
         <div class="pwa-icon-preview-name">Golf Mate</div>
       </div>
       <div id="pwaGuideAndroidBox" style="display:none;">
@@ -1010,8 +1010,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231dn"></script>
-  <script src="js/gps-map.js?v=20261231dn"></script>
+  <script src="js/round-app.js?v=20261231do"></script>
+  <script src="js/gps-map.js?v=20261231do"></script>
 </body>
 
 </html>

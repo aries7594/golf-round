@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dn";
+var APP_BUILD_VERSION = "20261231do";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -415,6 +415,14 @@ function getDrawJokerTeamColor(drawnSticks) {
     }
   }
   return (r <= g) ? "red" : "green";
+}
+
+function flattenDrawForCarry(drawnSticks) {
+  if (!Array.isArray(drawnSticks)) return null;
+  var joinCol = getDrawJokerTeamColor(drawnSticks);
+  return drawnSticks.map(function (tip) {
+    return (tip === "black") ? joinCol : tip;
+  });
 }
 
 function buildMiniBlackStickSvg(w, h) {
@@ -1054,20 +1062,22 @@ function recalcTeamBets(state, dryRun) {
         if (carryOver) {
           carry += 1;
           if (type === "draw" && !carryDraw && Array.isArray(d) && d.length >= 2) {
-            carryDraw = d.slice();
+            carryDraw = flattenDrawForCarry(d.slice(0, N));
             carryFromHole = h + 1;
           }
         }
+        var hadJokerTie = (type === "draw" && jokerIdx >= 0);
         var tieOutcome = (h === 17)
           ? ("동타 → 18H 무승부 종료" + (carryOver && carry > 0 ? (" (누적 +" + carry + "점 미배정 · 필요 시 내기수정)") : ""))
           : (carryOver
             ? (type === "draw"
-              ? ("동타 → 같은 팀으로 다음 홀 이월 · 누적 +" + carry + "점")
+              ? ("동타 → 같은 팀으로 다음 홀 이월 · 누적 +" + carry + "점" + (hadJokerTie ? " (이월 홀은 조커 해제 · 실제 타수)" : ""))
               : ("동타 → 다음 홀 이월 · 누적 +" + carry + "점"))
             : "동타 → 무승부 (0점)");
         results.push({
           status: "tie",
           carryAfter: carry,
+          hadJoker: hadJokerTie,
           reason: matchupText + " → " + tieOutcome,
           effectiveDraw: Array.isArray(d) ? d : null,
           carriedDraw: isCarriedDraw,
@@ -1678,6 +1688,10 @@ function updateDrawTubeBtn() {
     btn.title = isCarriedLocked
       ? ((drawInfo.carryFromHole ? (drawInfo.carryFromHole + "H ") : "전 홀 ") + "동점 이월로 팀 유지 중 (뽑기 불가)")
       : "골프 뽑기통";
+    var btnLbl = document.getElementById("drawTubeBtnLabel");
+    if (btnLbl) {
+      btnLbl.innerHTML = isCarriedLocked ? '뽑기통<small class="dt-btn-sub">이월유지</small>' : '뽑기통';
+    }
   }
   var splitRow = btn ? btn.closest(".round-split-row") : document.querySelector(".round-split-row");
   if (splitRow) splitRow.classList.toggle("no-draw-tube", !allowed);
@@ -2004,7 +2018,7 @@ function openBetResultPopup(holeNum, res) {
         } else {
           headlineTxt = cfg.teamCarryOver
             ? (cfg.teamType === "draw"
-              ? ("🤝 동타 · 같은 팀 이월 (누적 +" + res.carryAfter + "점)")
+              ? ("🤝 동타 · 같은 팀 이월 (누적 +" + res.carryAfter + "점" + (res.hadJoker ? " · 조커 해제" : "") + ")")
               : ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)"))
             : "🤝 동타 (무승부)";
         }
