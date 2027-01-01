@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cp";
+var APP_BUILD_VERSION = "20261231cq";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -770,7 +770,9 @@ function recalcTeamBets(state) {
         carryBest = 0;
       } else {
         if (carryOver) carryBest += 1;
-        bestMsg = carryOver ? ("이월 " + carryBest) : "무승부";
+        bestMsg = (h === 17)
+          ? ("무승부 종료" + (carryOver && carryBest > 0 ? (" (누적 " + carryBest + "점 · 내기수정 가능)") : ""))
+          : (carryOver ? ("이월 " + carryBest) : "무승부");
       }
       var worstMsg = "";
       if (worstA < worstB) {
@@ -785,7 +787,9 @@ function recalcTeamBets(state) {
         carryWorst = 0;
       } else {
         if (carryOver) carryWorst += 1;
-        worstMsg = carryOver ? ("이월 " + carryWorst) : "무승부";
+        worstMsg = (h === 17)
+          ? ("무승부 종료" + (carryOver && carryWorst > 0 ? (" (누적 " + carryWorst + "점 · 내기수정 가능)") : ""))
+          : (carryOver ? ("이월 " + carryWorst) : "무승부");
       }
       for (var r0 = 0; r0 < N; r0++) {
         if (inA[r0]) state.players[r0].bets[h] = ptsA;
@@ -851,7 +855,9 @@ function recalcTeamBets(state) {
           state.players[r2].bets[h] = (inA[r2] || inB[r2]) ? 0 : "";
         }
         if (carryOver) carry += 1;
-        var tieOutcome = carryOver ? ("동타 → 다음 홀 이월 · 누적 +" + carry + "점") : "동타 → 무승부 (0점)";
+        var tieOutcome = (h === 17)
+          ? ("동타 → 18H 무승부 종료" + (carryOver && carry > 0 ? (" (누적 +" + carry + "점 미배정 · 필요 시 내기수정)") : ""))
+          : (carryOver ? ("동타 → 다음 홀 이월 · 누적 +" + carry + "점") : "동타 → 무승부 (0점)");
         results.push({ status: "tie", carryAfter: carry, reason: matchupText + " → " + tieOutcome });
       }
     }
@@ -1698,9 +1704,15 @@ function openBetResultPopup(holeNum, res) {
           : (cfg.teamType === "draw" ? "🟢팀" : "🔵 B팀");
         headlineTxt = "🏆 " + wTeamName + " 승! (+" + res.winPts + "점" + (res.winPts > 1 ? ", 이월 포함" : "") + ")";
       } else if (res.status === "tie") {
-        headlineTxt = cfg.teamCarryOver
-          ? ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)")
-          : "🤝 동타 (무승부)";
+        if (holeNum === 18) {
+          headlineTxt = (cfg.teamCarryOver && res.carryAfter > 0)
+            ? ("🤝 18H 무승부 종료 (누적 +" + res.carryAfter + "점 · 필요 시 내기수정)")
+            : "🤝 18H 무승부 종료";
+        } else {
+          headlineTxt = cfg.teamCarryOver
+            ? ("🤝 동타 · 다음 홀 이월 (누적 +" + res.carryAfter + "점)")
+            : "🤝 동타 (무승부)";
+        }
       } else if (res.status === "highlow") {
         if (res.ptsA > res.ptsB) {
           headlineTxt = "🏆 🔴 A팀 우세 (A +" + res.ptsA + "점 · B +" + res.ptsB + "점)";
@@ -3582,6 +3594,7 @@ function closeScorecardModal() {
 function generateScorecardCanvas() {
   var pars = getOfficialPars();
   var players = (roundState && roundState.players) ? roundState.players : [];
+  var scoreMemos = getFilledHoleMemos();
   var teeObj = getActiveTeeObj();
   var parOut = pars.slice(0, 9).reduce(function (a, b) { return a + b; }, 0);
   var parIn = pars.slice(9, 18).reduce(function (a, b) { return a + b; }, 0);
@@ -3596,8 +3609,9 @@ function generateScorecardCanvas() {
   var tableParH = 46;
   var halfTableH = sectionTitleH + tableHeadH + tableParH + (players.length * rowH) + 22;
   var summaryH = 44 + (players.length * 56) + 26;
+  var memoSectionH = scoreMemos.length > 0 ? (44 + scoreMemos.length * 46 + 16) : 0;
   var footerH = 44;
-  var H = headerH + (halfTableH * 2) + summaryH + footerH + pad;
+  var H = headerH + (halfTableH * 2) + summaryH + memoSectionH + footerH + pad;
 
   var canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3813,6 +3827,37 @@ function generateScorecardCanvas() {
     }
     curY += 56;
   });
+
+  if (scoreMemos.length > 0) {
+    curY += 16;
+    ctx.fillStyle = "#1b4332";
+    ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("홀별 메모", pad, curY + 18);
+    curY += 38;
+    scoreMemos.forEach(function (m) {
+      ctx.fillStyle = "#fffdf5";
+      ctx.fillRect(pad, curY, W - pad * 2, 40);
+      ctx.strokeStyle = "#ffe066";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad, curY, W - pad * 2, 40);
+      ctx.fillStyle = "#92400e";
+      ctx.font = "900 19px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(m.hole + "H", pad + 16, curY + 20);
+      ctx.fillStyle = "#212529";
+      ctx.font = "600 19px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      var memoText = m.text;
+      var maxMemoW = W - pad * 2 - 104;
+      while (memoText.length > 1 && ctx.measureText(memoText).width > maxMemoW) {
+        memoText = memoText.slice(0, -1);
+      }
+      if (memoText.length < m.text.length) memoText = memoText.slice(0, -1) + "…";
+      ctx.fillText(memoText, pad + 78, curY + 20);
+      curY += 46;
+    });
+  }
 
   // Subtle Footer
   ctx.fillStyle = "#868e96";
