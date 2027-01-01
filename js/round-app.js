@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ch";
+var APP_BUILD_VERSION = "20261231ci";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -1545,23 +1545,37 @@ function renderBonusBarInto(el, holeNum) {
     var allHb = ensureHoleBonuses(roundState);
     var nearUsed = 0;
     var longUsed = 0;
+    var nearHoles = [];
+    var longHoles = [];
     for (var bi = 0; bi < 18; bi++) {
-      if (allHb[bi] && allHb[bi].near >= 0 && allHb[bi].near < N) nearUsed++;
-      if (allHb[bi] && allHb[bi].long >= 0 && allHb[bi].long < N) longUsed++;
+      if (allHb[bi] && allHb[bi].near >= 0 && allHb[bi].near < N) {
+        nearUsed++;
+        nearHoles.push((bi + 1) + "H");
+      }
+      if (allHb[bi] && allHb[bi].long >= 0 && allHb[bi].long < N) {
+        longUsed++;
+        longHoles.push((bi + 1) + "H");
+      }
     }
     var hbRow = allHb[holeNum - 1] || { near: -1, long: -1 };
+    var nearFullHere = (nearUsed >= cfg.nearCount && hbRow.near < 0);
+    var longFullHere = (longUsed >= cfg.longCount && hbRow.long < 0);
     var bHtml = '<div class="bk-bonus-hint">니어·롱기 홀이면 우승자 선택하세요</div>';
     if (showNearBar) {
-      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + cfg.nearBonus + ' · ' + nearUsed + '/' + cfg.nearCount + ')</span><div class="bk-bonus-pills">';
+      var nearDoneTxt = (nearFullHere && nearHoles.length > 0) ? (" · " + nearHoles.join(",") + " 완료") : "";
+      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🎯 니어 (+' + cfg.nearBonus + ' · ' + nearUsed + '/' + cfg.nearCount + nearDoneTxt + ')</span><div class="bk-bonus-pills">';
       roundState.players.forEach(function (pl, pi) {
-        bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.near === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
+        var pCls = "bk-bonus-pill" + (hbRow.near === pi ? " active" : (nearFullHere ? " is-full" : ""));
+        bHtml += '<button type="button" class="' + pCls + '" onclick="toggleHoleBonusWinner(\'near\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
       });
       bHtml += '</div></div>';
     }
     if (showLongBar) {
-      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + cfg.longBonus + ' · ' + longUsed + '/' + cfg.longCount + ')</span><div class="bk-bonus-pills">';
+      var longDoneTxt = (longFullHere && longHoles.length > 0) ? (" · " + longHoles.join(",") + " 완료") : "";
+      bHtml += '<div class="bk-bonus-row"><span class="bk-bonus-lbl">🚀 롱기 (+' + cfg.longBonus + ' · ' + longUsed + '/' + cfg.longCount + longDoneTxt + ')</span><div class="bk-bonus-pills">';
       roundState.players.forEach(function (pl, pi) {
-        bHtml += '<button type="button" class="bk-bonus-pill' + (hbRow.long === pi ? ' active' : '') + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
+        var pClsL = "bk-bonus-pill" + (hbRow.long === pi ? " active" : (longFullHere ? " is-full" : ""));
+        bHtml += '<button type="button" class="' + pClsL + '" onclick="toggleHoleBonusWinner(\'long\', ' + pi + ', ' + holeNum + ')">' + escapeHtmlText(pl.name) + '</button>';
       });
       bHtml += '</div></div>';
     }
@@ -2885,7 +2899,14 @@ function toggleHoleBonusWinner(kind, pIdx, holeNumOpt) {
       if (allBonuses[bh] && allBonuses[bh][kind] >= 0 && allBonuses[bh][kind] < N) usedCount++;
     }
     if (usedCount >= maxCount) {
-      showToast("⚠️ " + label + "은(는) 설정된 " + maxCount + "개를 모두 사용했습니다. 기존 홀을 해제하거나 경기수정에서 갯수를 늘려주세요.", 2800);
+      var usedList = [];
+      for (var bh2 = 0; bh2 < 18; bh2++) {
+        if (allBonuses[bh2] && allBonuses[bh2][kind] >= 0 && allBonuses[bh2][kind] < N) {
+          var uName = roundState.players[allBonuses[bh2][kind]] ? roundState.players[allBonuses[bh2][kind]].name : "";
+          usedList.push((bh2 + 1) + "H" + (uName ? (":" + uName) : ""));
+        }
+      }
+      showToast("⚠️ " + label + " " + maxCount + "개를 모두 사용했습니다 (" + usedList.join(", ") + ").\n해당 홀에서 해제하거나 ⚙️ 경기수정에서 갯수를 늘려주세요.", 3400);
       return;
     }
   }

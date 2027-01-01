@@ -1169,7 +1169,9 @@
 }
 
 .bk-bonus-pill {
-  padding: 3px 8px;
+  padding: 5px 10px;
+  min-height: 28px;
+  touch-action: manipulation;
   border-radius: 999px;
   border: 1px solid #86efac;
   border-bottom: 2px solid #22c55e;
@@ -1179,6 +1181,11 @@
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.bk-bonus-pill.is-full {
+  opacity: 0.55;
+  border-style: dashed;
 }
 
 .bk-bonus-pill.active {
@@ -1822,6 +1829,10 @@
   gap: 8px;
   overflow-y: auto;
   min-height: 0;
+}
+
+.br-body > * {
+  flex-shrink: 0;
 }
 
 .br-headline {
@@ -3058,4 +3069,8 @@
 
 #toast {
   z-index: 12000 !important;
+}
+
+#toast.show {
+  display: block !important;
 }
