@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dx";
+var APP_BUILD_VERSION = "20261231dy";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -971,6 +971,20 @@ function recalcTeamBets(state, dryRun) {
     teamB.forEach(function (x) { inB[x] = true; });
 
     if (type === "highlow") {
+      if (teamA.length < 2 || teamB.length < 2) {
+        if (!dryRun) {
+          for (var hl0 = 0; hl0 < N; hl0++) state.players[hl0].bets[h] = "";
+        }
+        results.push({
+          status: "incomplete",
+          reason: "하이-로우는 각 팀 2명 이상 필요합니다",
+          effectiveDraw: null,
+          carriedDraw: false,
+          carryFromHole: 0,
+          carryBefore: carryBeforeHole
+        });
+        continue;
+      }
       var bestAIdx = teamA[0];
       var worstAIdx = teamA[0];
       teamA.forEach(function (x) {
@@ -1065,7 +1079,9 @@ function recalcTeamBets(state, dryRun) {
         teamA.forEach(function (x) { if (netMap[x] < netMap[fbAIdx]) fbAIdx = x; });
         var fbBIdx = teamB[0];
         teamB.forEach(function (x) { if (netMap[x] < netMap[fbBIdx]) fbBIdx = x; });
-        matchupText = "🔴 A팀 최저 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 최저 " + fmtTStroke(fbBIdx);
+        matchupText = (teamA.length === 1 && teamB.length === 1)
+          ? ("🔴 A팀 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 " + fmtTStroke(fbBIdx))
+          : ("🔴 A팀 최저 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 최저 " + fmtTStroke(fbBIdx));
       } else if (type === "draw") {
         var rParts = teamA.map(function (x) { return state.players[x].name + fmtTStroke(x); });
         var gParts = teamB.map(function (x) { return state.players[x].name + fmtTStroke(x); });
@@ -1073,7 +1089,9 @@ function recalcTeamBets(state, dryRun) {
       } else {
         var aParts = teamA.map(function (x) { return fmtTStroke(x); });
         var bParts = teamB.map(function (x) { return fmtTStroke(x); });
-        matchupText = "🔴 A팀 " + scoreA + "(" + aParts.join(op) + ") vs 🔵 B팀 " + scoreB + "(" + bParts.join(op) + ")";
+        var aExpr = (aParts.length > 1) ? (scoreA + "(" + aParts.join(op) + ")") : aParts[0];
+        var bExpr = (bParts.length > 1) ? (scoreB + "(" + bParts.join(op) + ")") : bParts[0];
+        matchupText = "🔴 A팀 " + aExpr + " vs 🔵 B팀 " + bExpr;
       }
 
       if (scoreA < scoreB || scoreB < scoreA) {
@@ -2093,6 +2111,8 @@ function renderBonusBarInto(el, holeNum) {
 
 function openBetResultPopup(holeNum, res) {
   if (!roundState || !res || !isFinalizedAutoResult(res)) return;
+  var activeToastEl = document.getElementById("toast");
+  if (activeToastEl) activeToastEl.classList.remove("show");
   brState.hole = holeNum;
   brState.lastRes = res;
   var cfg = ensureGameConfig(roundState);
@@ -2763,6 +2783,41 @@ function updateSkinsTotalPreview() {
       "18홀(" + formatPotNum(holesPot) + "불) + 니어(" + formatPotNum(nearAmt) + "불×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "불×" + longCnt + ")";
   }
   updateSetupHdcpHolesPreview();
+  syncSetupTeamRuleDescHint();
+}
+
+function getSetupNamedPlayerCount() {
+  var isEditModePreview = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
+  var cnt = 0;
+  for (var i = 0; i < 4; i++) {
+    var pInp = document.getElementById("rsPlayerInput_" + i);
+    var pNm = pInp ? pInp.value.trim() : "";
+    if (pNm !== "") cnt++;
+    else if (isEditModePreview && roundState && Array.isArray(roundState.players) && roundState.players[i]) cnt++;
+  }
+  return cnt;
+}
+
+function syncSetupTeamRuleDescHint() {
+  var descEl = document.getElementById("rsTeamRuleDesc");
+  var isDrawDraft = (rsGameModeDraft === "draw");
+  var isTeamDraft = (rsGameModeDraft === "team");
+  var namedCnt = getSetupNamedPlayerCount();
+  var hlBtn = document.getElementById("rsTeamType_highlow");
+  var hlUnavailable = (isTeamDraft && namedCnt === 2);
+  if (hlBtn) {
+    hlBtn.classList.toggle("is-unavailable", hlUnavailable);
+    hlBtn.setAttribute("aria-disabled", hlUnavailable ? "true" : "false");
+    hlBtn.title = hlUnavailable ? "하이-로우는 4명(2:2) 전용입니다" : "";
+  }
+  if (!descEl) return;
+  if (isDrawDraft) {
+    descEl.textContent = TEAM_TYPE_DESCS.draw;
+  } else if (hlUnavailable && rsTeamTypeDraft === "highlow") {
+    descEl.textContent = "하이-로우는 4명(2:2) 전용입니다. 2명(1:1)은 곱하기·더하기·포볼을 선택하세요.";
+  } else {
+    descEl.textContent = TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul;
+  }
 }
 
 function updateSetupHdcpHolesPreview() {
@@ -2881,8 +2936,7 @@ function syncSetupGameUi() {
     var tBtn = document.getElementById("rsTeamType_" + k);
     if (tBtn) tBtn.classList.toggle("active", rsTeamTypeDraft === k);
   });
-  var descEl = document.getElementById("rsTeamRuleDesc");
-  if (descEl) descEl.textContent = isDrawDraft ? TEAM_TYPE_DESCS.draw : (TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul);
+  syncSetupTeamRuleDescHint();
   var jokerRow = document.getElementById("rsTeamJokerRow");
   if (jokerRow) jokerRow.style.display = isDrawDraft ? "block" : "none";
   ["birdie", "par", "bogey", "double"].forEach(function (jp) {
@@ -3141,8 +3195,8 @@ function applyPlayerNamesFromModal() {
     alert("뽑기는 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
-  if (rsGameModeDraft === "team" && newPlayers.length !== 4) {
-    alert("팀전은 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
+  if (rsGameModeDraft === "team" && newPlayers.length !== 2 && newPlayers.length !== 4) {
+    alert("팀전은 2명(1:1) 또는 4명(2:2)일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
 
@@ -3184,6 +3238,16 @@ function applyPlayerNamesFromModal() {
       alert("팀이 지정되지 않은 선수(" + unassignedNames + ")가 있습니다.\n\n모든 선수의 A팀/B팀을 선택하거나, '직접입력'으로 시작해 주세요.");
       var landingEl2 = document.getElementById("landingArea");
       if (landingEl2) landingEl2.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    var redCount = newPlayers.filter(function (p) { return p.team === "red"; }).length;
+    var blueCount = newPlayers.filter(function (p) { return p.team === "blue"; }).length;
+    if (rsTeamTypeDraft === "highlow" && (redCount < 2 || blueCount < 2)) {
+      if (newPlayers.length === 2) {
+        alert("하이-로우는 각 팀 2명씩(4명, 2:2)일 때만 진행할 수 있습니다.\n2명(1:1) 경기는 곱하기·더하기·포볼 중 선택해 주세요.");
+      } else {
+        alert("하이-로우는 각 팀 2명씩(2:2) 배정해야 합니다.\nA팀과 B팀에 각각 2명씩 선택해 주세요.");
+      }
       return;
     }
   }
@@ -3554,12 +3618,32 @@ function focusManualPlayerInputFromBuddy() {
  * ============================================================================ */
 var hkState = {
   activeIdx: 0,
+  slots: [0, 1, 2, 3],
   drafts: ["", "", "", ""]
 };
 
+function getHdcpKeypadSlots(startIdx) {
+  var isEdit = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
+  var slots = [];
+  for (var i = 0; i < 4; i++) {
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    var nm = inp ? inp.value.trim() : "";
+    var existingP = (isEdit && roundState && Array.isArray(roundState.players) && roundState.players[i]) ? roundState.players[i] : null;
+    if (nm !== "" || existingP) slots.push(i);
+  }
+  if (slots.length === 0) return [0, 1, 2, 3];
+  if (typeof startIdx === "number" && startIdx >= 0 && startIdx < 4 && slots.indexOf(startIdx) < 0) {
+    slots.push(startIdx);
+    slots.sort(function (a, b) { return a - b; });
+  }
+  return slots;
+}
+
 function openHdcpKeypadModal(startIdx) {
   if (isLiveViewerMode) return;
-  hkState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < 4) ? startIdx : 0;
+  var safeStart = (typeof startIdx === "number" && startIdx >= 0 && startIdx < 4) ? startIdx : 0;
+  hkState.slots = getHdcpKeypadSlots(safeStart);
+  hkState.activeIdx = (hkState.slots.indexOf(safeStart) >= 0) ? safeStart : hkState.slots[0];
   hkState.drafts = [0, 1, 2, 3].map(function (i) {
     var inp = document.getElementById("rsPlayerHdcp_" + i);
     var raw = inp ? String(inp.value || "").trim() : "";
@@ -3579,7 +3663,7 @@ function closeHdcpKeypadModal() {
 }
 
 function selectHdcpKeypadPlayer(idx) {
-  if (idx < 0 || idx > 3) return;
+  if (hkState.slots.indexOf(idx) < 0) return;
   hkState.activeIdx = idx;
   renderHdcpKeypadModal();
 }
@@ -3620,17 +3704,19 @@ function pressHdcpKey(key) {
 }
 
 function clearAllHdcpDrafts() {
-  for (var i = 0; i < 4; i++) {
+  [0, 1, 2, 3].forEach(function (i) {
     hkState.drafts[i] = "";
     syncHdcpDraftToInput(i);
-  }
+  });
   renderHdcpKeypadModal();
   showToast("🗑 모든 핸디 입력을 지웠습니다.", 1500);
 }
 
 function hdcpKeypadNextOrDone() {
-  if (hkState.activeIdx < 3) {
-    hkState.activeIdx++;
+  var slots = (Array.isArray(hkState.slots) && hkState.slots.length > 0) ? hkState.slots : [0, 1, 2, 3];
+  var pos = slots.indexOf(hkState.activeIdx);
+  if (pos >= 0 && pos < slots.length - 1) {
+    hkState.activeIdx = slots[pos + 1];
     renderHdcpKeypadModal();
   } else {
     closeHdcpKeypadModal();
@@ -3639,20 +3725,24 @@ function hdcpKeypadNextOrDone() {
 
 function renderHdcpKeypadModal() {
   var rowEl = document.getElementById("hkPlayersRow");
-  var names = [];
-  var vals = [];
-  for (var i = 0; i < 4; i++) {
+  var slots = (Array.isArray(hkState.slots) && hkState.slots.length > 0) ? hkState.slots : [0, 1, 2, 3];
+  var isEdit = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
+  var names = {};
+  var vals = {};
+  for (var si = 0; si < slots.length; si++) {
+    var i = slots[si];
     var nameInp = document.getElementById("rsPlayerInput_" + i);
-    var nm = (nameInp && nameInp.value.trim()) ? nameInp.value.trim() : ("선수" + (i + 1));
-    names.push(nm);
+    var typedName = nameInp ? nameInp.value.trim() : "";
+    var existingP = (isEdit && roundState && Array.isArray(roundState.players) && roundState.players[i]) ? roundState.players[i] : null;
+    names[i] = typedName || (existingP && existingP.name && existingP.name.trim()) || ("선수" + (i + 1));
     var d = hkState.drafts[i] || "";
-    var n = (d === "") ? 0 : Math.max(0, Math.min(18, parseInt(d, 10) || 0));
-    vals.push(n);
+    vals[i] = (d === "") ? 0 : Math.max(0, Math.min(18, parseInt(d, 10) || 0));
   }
 
   if (rowEl) {
     var html = "";
-    for (var p = 0; p < 4; p++) {
+    for (var s = 0; s < slots.length; s++) {
+      var p = slots[s];
       var dVal = hkState.drafts[p] || "";
       var displayVal = (dVal === "") ? "입력" : dVal;
       var valCls = (dVal === "") ? "bk-pc-val empty" : "bk-pc-val";
@@ -3667,18 +3757,12 @@ function renderHdcpKeypadModal() {
 
   var diffBar = document.getElementById("hkDiffBar");
   if (diffBar) {
-    var activeIdxs = [];
-    for (var k = 0; k < 4; k++) {
-      var nInp = document.getElementById("rsPlayerInput_" + k);
-      if ((nInp && nInp.value.trim() !== "") || vals[k] > 0 || hkState.drafts[k] !== "") activeIdxs.push(k);
-    }
-    var group = activeIdxs.length >= 2 ? activeIdxs : [0, 1, 2, 3];
     var maxH = 0;
-    group.forEach(function (gi) {
+    slots.forEach(function (gi) {
       if (vals[gi] > maxH) maxH = vals[gi];
     });
-    if (maxH > 0) {
-      var parts = group.map(function (gi) {
+    if (slots.length >= 2 && maxH > 0) {
+      var parts = slots.map(function (gi) {
         return escapeHtmlText(names[gi]) + " " + vals[gi] + "홀";
       });
       diffBar.innerHTML = "적용 핸디: " + parts.join(" / ");
@@ -3691,7 +3775,8 @@ function renderHdcpKeypadModal() {
 
   var nextBtn = document.getElementById("hkNextBtn");
   if (nextBtn) {
-    var isLast = (hkState.activeIdx >= 3);
+    var curPos = slots.indexOf(hkState.activeIdx);
+    var isLast = (curPos < 0 || curPos >= slots.length - 1);
     nextBtn.textContent = isLast ? "완료 ✓" : "다음 사람 ▶";
     nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
   }

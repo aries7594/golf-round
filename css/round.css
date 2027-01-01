@@ -1141,6 +1141,11 @@
   color: #ffffff;
 }
 
+.rs-team-type-btn.is-unavailable {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
 .rs-team-type-btn:active {
   transform: translateY(1px);
   box-shadow: none;
