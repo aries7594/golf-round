@@ -770,17 +770,17 @@
   margin-top: 6px;
   padding: 7px 9px;
   border-radius: 10px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
 }
 
 .rs-skins-intro {
   margin-bottom: 5px;
   padding-bottom: 4px;
-  border-bottom: 1px dashed #fcd34d;
+  border-bottom: 1px dashed #6ee7b7;
   font-size: 11px;
   font-weight: 800;
-  color: #92400e;
+  color: #065f46;
   text-align: center;
 }
 
@@ -794,7 +794,7 @@
 .rs-skins-lbl {
   font-size: 12px;
   font-weight: 800;
-  color: #78350f;
+  color: #065f46;
   white-space: nowrap;
 }
 
@@ -802,7 +802,7 @@
   width: 56px;
   padding: 4px 6px;
   border-radius: 7px;
-  border: 1.5px solid #d97706;
+  border: 1.5px solid #059669;
   background: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -838,7 +838,7 @@
   padding: 4px 7px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  border: 1px solid rgba(16, 185, 129, 0.35);
   min-width: 0;
 }
 
@@ -857,7 +857,7 @@
   font-size: 10.5px;
   line-height: 1.35;
   font-weight: 600;
-  color: #92400e;
+  color: #065f46;
 }
 
 .rs-inline-pill {
@@ -885,7 +885,7 @@
   padding: 5px 8px;
   border-radius: 8px;
   background: #ffffff;
-  border: 1px solid #fcd34d;
+  border: 1px solid #6ee7b7;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -898,7 +898,7 @@
 .rshh-title {
   font-size: 11px;
   font-weight: 900;
-  color: #92400e;
+  color: #065f46;
   margin-bottom: 1px;
 }
 
@@ -923,7 +923,7 @@
 }
 
 .rshh-name b {
-  color: #b45309;
+  color: #047857;
   font-weight: 900;
 }
 
@@ -952,7 +952,7 @@
   width: 40px;
   padding: 4px 4px;
   border-radius: 7px;
-  border: 1.5px solid #d97706;
+  border: 1.5px solid #059669;
   background: #ffffff;
   font-size: 12px;
   font-weight: 800;
@@ -964,15 +964,15 @@
 .rs-skins-sep {
   font-size: 12px;
   font-weight: 800;
-  color: #92400e;
+  color: #065f46;
 }
 
 .rs-skins-total-box {
   margin-top: 6px;
   padding: 6px 8px;
   border-radius: 9px;
-  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
-  border: 1.5px solid #f59e0b;
+  background: linear-gradient(180deg, #d1fae5 0%, #a7f3d0 100%);
+  border: 1.5px solid #10b981;
 }
 
 .rs-skins-total-top {
@@ -985,7 +985,7 @@
 .rs-skins-total-lbl {
   font-size: 12px;
   font-weight: 900;
-  color: #78350f;
+  color: #064e3b;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -994,17 +994,17 @@
 .rs-skins-total-val {
   font-size: 16px;
   font-weight: 900;
-  color: #92400e;
+  color: #065f46;
 }
 
 .rs-skins-per-player {
   padding: 2px 8px;
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid #f59e0b;
+  border: 1px solid #10b981;
   font-size: 11.5px;
   font-weight: 800;
-  color: #92400e;
+  color: #065f46;
   white-space: nowrap;
 }
 
@@ -1012,7 +1012,7 @@
   margin-top: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #92400e;
+  color: #065f46;
   word-break: keep-all;
 }
 
