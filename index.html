@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231cu">
+  <meta name="app-version" content="20261231cv">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231cu">
+  <link rel="manifest" href="manifest.json?v=20261231cv">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231cu">
-  <link rel="stylesheet" href="css/round.css?v=20261231cu">
+  <link rel="stylesheet" href="css/app.css?v=20261231cv">
+  <link rel="stylesheet" href="css/round.css?v=20261231cv">
 </head>
 
 <body>
@@ -80,6 +80,8 @@
             <span class="rs-player-num">1</span>
             <input type="text" id="rsPlayerInput_0" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
+            <button type="button" class="rs-buddy-btn" id="rsBuddyBtn_0" onclick="openBuddyPickerModal(0)"
+              title="자주 치는 동반자 선택">👥</button>
             <input type="text" id="rsPlayerHdcp_0" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
               title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(0)">
             <div class="rs-team-toggle">
@@ -93,6 +95,8 @@
             <span class="rs-player-num">2</span>
             <input type="text" id="rsPlayerInput_1" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
+            <button type="button" class="rs-buddy-btn" id="rsBuddyBtn_1" onclick="openBuddyPickerModal(1)"
+              title="자주 치는 동반자 선택">👥</button>
             <input type="text" id="rsPlayerHdcp_1" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
               title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(1)">
             <div class="rs-team-toggle">
@@ -106,6 +110,8 @@
             <span class="rs-player-num">3</span>
             <input type="text" id="rsPlayerInput_2" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
+            <button type="button" class="rs-buddy-btn" id="rsBuddyBtn_2" onclick="openBuddyPickerModal(2)"
+              title="자주 치는 동반자 선택">👥</button>
             <input type="text" id="rsPlayerHdcp_2" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
               title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(2)">
             <div class="rs-team-toggle">
@@ -119,6 +125,8 @@
             <span class="rs-player-num">4</span>
             <input type="text" id="rsPlayerInput_3" class="rs-player-input" maxlength="16" placeholder="입력"
               oninput="updateSkinsTotalPreview()">
+            <button type="button" class="rs-buddy-btn" id="rsBuddyBtn_3" onclick="openBuddyPickerModal(3)"
+              title="자주 치는 동반자 선택">👥</button>
             <input type="text" id="rsPlayerHdcp_3" class="rs-hdcp-input" readonly inputmode="none" placeholder="핸디"
               title="받을 핸디 (0~18)" onclick="openHdcpKeypadModal(3)">
             <div class="rs-team-toggle">
@@ -621,6 +629,29 @@
     </div>
   </div>
 
+  <!-- Frequent Buddy Quick-Picker Modal -->
+  <div id="buddyPickerModal" class="mode-modal-backdrop" style="z-index:10425;"
+    onclick="if(event.target===this) closeBuddyPickerModal()">
+    <div class="bp-modal-card">
+      <div class="bk-head">
+        <div class="bk-title-wrap">
+          <span class="bk-title">👥 동반자 빠른 선택</span>
+        </div>
+        <button type="button" class="sc-close-btn" onclick="closeBuddyPickerModal()">✕</button>
+      </div>
+      <div class="bp-body">
+        <div class="bp-slots-grid" id="bpSlotsRow"></div>
+        <div id="bpLastGroupWrap" style="display:none;"></div>
+        <div class="bp-section-lbl">자주 함께 친 동반자 (탭하면 자동 입력)</div>
+        <div class="bp-buddy-grid" id="bpBuddyList"></div>
+      </div>
+      <div class="bk-footer">
+        <button type="button" class="bk-btn-close" onclick="focusManualPlayerInputFromBuddy()">직접 입력</button>
+        <button type="button" class="bk-btn-next is-done" onclick="closeBuddyPickerModal()">완료 ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5-Field Dedicated Skins Prize & Count Keypad Modal -->
   <div id="skinsKeypadModal" class="mode-modal-backdrop" style="z-index:10430;"
     onclick="if(event.target===this) closeSkinsKeypadModal()">
@@ -970,8 +1001,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231cu"></script>
-  <script src="js/gps-map.js?v=20261231cu"></script>
+  <script src="js/round-app.js?v=20261231cv"></script>
+  <script src="js/gps-map.js?v=20261231cv"></script>
 </body>
 
 </html>

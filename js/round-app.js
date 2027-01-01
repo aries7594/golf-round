@@ -2,8 +2,9 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cu";
+var APP_BUILD_VERSION = "20261231cv";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
+var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
 
@@ -2589,6 +2590,7 @@ function applyPlayerNamesFromModal() {
     teamUseHdcp: !!rsTeamHdcpDraft
   };
   var wasEditMode = (landingScreenMode === "edit");
+  recordFrequentPlayers(newPlayers);
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
@@ -2618,6 +2620,7 @@ function confirmAndExecuteNewRound() {
     clearTimeout(livePushTimer);
     livePushTimer = null;
   }
+  if (typeof closeBuddyPickerModal === "function") closeBuddyPickerModal();
   var curCourseKey = roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY;
   var curTeeKey = roundState.teeKey || "white";
   roundState = createDefaultRoundState(curCourseKey);
@@ -2628,6 +2631,249 @@ function confirmAndExecuteNewRound() {
   renderHole(1, true);
   showLandingScreen("start");
   showToast("🔄 점수 및 설정이 기본값으로 초기화되었습니다.", 2000);
+}
+
+/* ============================================================================
+ * Frequent Buddy Quick-Picker (localStorage auto-history)
+ * ============================================================================ */
+var bpState = {
+  activeIdx: 0,
+  list: [],
+  lastGroup: []
+};
+
+function isAutoDefaultPlayerName(name) {
+  return /^선수[1-4]$/.test(String(name || "").trim());
+}
+
+function loadFrequentPlayersData() {
+  var data = { list: [], lastGroup: [] };
+  try {
+    var raw = localStorage.getItem(FREQUENT_PLAYERS_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.list)) {
+        data.list = parsed.list.filter(function (it) {
+          return it && typeof it.name === "string" && it.name.trim() !== "" && !isAutoDefaultPlayerName(it.name);
+        }).map(function (it) {
+          return {
+            name: it.name.trim().slice(0, 16),
+            count: Math.max(1, Math.round(Number(it.count) || 1)),
+            lastUsed: Number(it.lastUsed) || 0
+          };
+        });
+      }
+      if (parsed && Array.isArray(parsed.lastGroup)) {
+        data.lastGroup = parsed.lastGroup.filter(function (n) {
+          return typeof n === "string" && n.trim() !== "" && !isAutoDefaultPlayerName(n);
+        }).map(function (n) { return n.trim().slice(0, 16); }).slice(0, 4);
+      }
+    }
+  } catch (e) { }
+  if (data.list.length === 0 && roundState && Array.isArray(roundState.players)) {
+    var seeded = [];
+    roundState.players.forEach(function (p) {
+      var nm = (p && typeof p.name === "string") ? p.name.trim() : "";
+      if (nm && !isAutoDefaultPlayerName(nm) && seeded.indexOf(nm) === -1) {
+        seeded.push(nm.slice(0, 16));
+      }
+    });
+    if (seeded.length > 0) {
+      var nowSeed = Date.now();
+      data.list = seeded.map(function (nm) { return { name: nm, count: 1, lastUsed: nowSeed }; });
+      if (seeded.length >= 2) data.lastGroup = seeded.slice(0, 4);
+    }
+  }
+  data.list.sort(function (a, b) {
+    if (b.count !== a.count) return b.count - a.count;
+    return b.lastUsed - a.lastUsed;
+  });
+  return data;
+}
+
+function saveFrequentPlayersData(data) {
+  try {
+    var cleanList = (data && Array.isArray(data.list)) ? data.list.slice(0, 24) : [];
+    var cleanGroup = (data && Array.isArray(data.lastGroup)) ? data.lastGroup.slice(0, 4) : [];
+    localStorage.setItem(FREQUENT_PLAYERS_KEY, JSON.stringify({ list: cleanList, lastGroup: cleanGroup }));
+  } catch (e) { }
+}
+
+function recordFrequentPlayers(players) {
+  if (!Array.isArray(players) || players.length === 0) return;
+  var names = [];
+  players.forEach(function (p) {
+    var nm = (p && typeof p.name === "string") ? p.name.trim().slice(0, 16) : "";
+    if (nm && !isAutoDefaultPlayerName(nm) && names.indexOf(nm) === -1) {
+      names.push(nm);
+    }
+  });
+  if (names.length === 0) return;
+  var data = loadFrequentPlayersData();
+  var now = Date.now();
+  var map = {};
+  data.list.forEach(function (it) { map[it.name] = it; });
+  names.forEach(function (nm) {
+    if (map[nm]) {
+      map[nm].count = (map[nm].count || 1) + 1;
+      map[nm].lastUsed = now;
+    } else {
+      var added = { name: nm, count: 1, lastUsed: now };
+      data.list.push(added);
+      map[nm] = added;
+    }
+  });
+  data.list.sort(function (a, b) {
+    if (b.count !== a.count) return b.count - a.count;
+    return b.lastUsed - a.lastUsed;
+  });
+  data.list = data.list.slice(0, 24);
+  if (names.length >= 2) {
+    data.lastGroup = names.slice(0, 4);
+  }
+  saveFrequentPlayersData(data);
+}
+
+function openBuddyPickerModal(startIdx) {
+  if (isLiveViewerMode) return;
+  bpState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < 4) ? startIdx : 0;
+  renderBuddyPickerModal();
+  var modal = document.getElementById("buddyPickerModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function closeBuddyPickerModal() {
+  var modal = document.getElementById("buddyPickerModal");
+  if (modal) modal.style.display = "none";
+}
+
+function selectBuddySlot(idx) {
+  if (idx < 0 || idx > 3) return;
+  bpState.activeIdx = idx;
+  renderBuddyPickerModal();
+}
+
+function clearBuddySlot(idx, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  if (idx < 0 || idx > 3) return;
+  var inp = document.getElementById("rsPlayerInput_" + idx);
+  if (inp) inp.value = "";
+  bpState.activeIdx = idx;
+  updateSkinsTotalPreview();
+  renderBuddyPickerModal();
+}
+
+function renderBuddyPickerModal() {
+  var data = loadFrequentPlayersData();
+  bpState.list = data.list;
+  bpState.lastGroup = data.lastGroup;
+
+  var currentNames = [];
+  for (var i = 0; i < 4; i++) {
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    currentNames.push(inp ? inp.value.trim() : "");
+  }
+
+  var slotsEl = document.getElementById("bpSlotsRow");
+  if (slotsEl) {
+    slotsEl.innerHTML = currentNames.map(function (nm, idx) {
+      var actCls = (idx === bpState.activeIdx) ? " active" : "";
+      var clearHtml = nm ? '<button type="button" class="bp-slot-clear" onclick="clearBuddySlot(' + idx + ', event)" aria-label="지우기">×</button>' : "";
+      return '<div class="bp-slot-chip' + actCls + '" onclick="selectBuddySlot(' + idx + ')">' +
+        clearHtml +
+        '<span class="bp-slot-num">' + (idx + 1) + '번</span>' +
+        '<span class="bp-slot-name' + (nm ? '' : ' empty') + '">' + (nm ? escapeHtmlText(nm) : '빈칸') + '</span>' +
+        '</div>';
+    }).join("");
+  }
+
+  var lastWrap = document.getElementById("bpLastGroupWrap");
+  if (lastWrap) {
+    if (bpState.lastGroup.length >= 2) {
+      lastWrap.innerHTML = '<button type="button" class="bp-last-group-btn" onclick="applyLastBuddyGroup()">⚡ 직전 동반자 한번에 입력: ' +
+        escapeHtmlText(bpState.lastGroup.join(" · ")) + '</button>';
+      lastWrap.style.display = "block";
+    } else {
+      lastWrap.innerHTML = "";
+      lastWrap.style.display = "none";
+    }
+  }
+
+  var listEl = document.getElementById("bpBuddyList");
+  if (listEl) {
+    if (bpState.list.length === 0) {
+      listEl.innerHTML = '<div class="bp-empty">아직 저장된 동반자가 없습니다.<br>이름을 입력하고 경기를 시작하면 다음부터 자동으로 여기에 표시됩니다.</div>';
+    } else {
+      listEl.innerHTML = bpState.list.map(function (it, idx) {
+        var picked = (currentNames.indexOf(it.name) !== -1);
+        return '<button type="button" class="bp-buddy-chip' + (picked ? ' is-picked' : '') + '" onclick="pickBuddyByIndex(' + idx + ')">' +
+          '<span class="bp-buddy-name">' + escapeHtmlText(it.name) + '</span>' +
+          '<span class="bp-buddy-cnt">' + it.count + '회</span>' +
+          '<span class="bp-buddy-del" onclick="removeFrequentBuddyByIndex(' + idx + ', event)" title="목록에서 삭제">×</span>' +
+          '</button>';
+      }).join("");
+    }
+  }
+}
+
+function pickBuddyByIndex(bIdx) {
+  var item = bpState.list[bIdx];
+  if (!item || !item.name) return;
+  var idx = bpState.activeIdx;
+  if (idx < 0 || idx > 3) idx = 0;
+  var inp = document.getElementById("rsPlayerInput_" + idx);
+  if (inp) inp.value = item.name;
+  updateSkinsTotalPreview();
+
+  var nextEmpty = -1;
+  for (var i = 0; i < 4; i++) {
+    var cand = (idx + 1 + i) % 4;
+    var cInp = document.getElementById("rsPlayerInput_" + cand);
+    if (cInp && cInp.value.trim() === "") {
+      nextEmpty = cand;
+      break;
+    }
+  }
+  if (nextEmpty >= 0) {
+    bpState.activeIdx = nextEmpty;
+    renderBuddyPickerModal();
+  } else {
+    closeBuddyPickerModal();
+  }
+}
+
+function applyLastBuddyGroup() {
+  if (!Array.isArray(bpState.lastGroup) || bpState.lastGroup.length === 0) return;
+  for (var i = 0; i < 4; i++) {
+    var inp = document.getElementById("rsPlayerInput_" + i);
+    if (inp) inp.value = bpState.lastGroup[i] || "";
+  }
+  updateSkinsTotalPreview();
+  closeBuddyPickerModal();
+  showToast("⚡ 직전 동반자 " + bpState.lastGroup.length + "명을 입력했습니다.", 1600);
+}
+
+function removeFrequentBuddyByIndex(bIdx, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var item = bpState.list[bIdx];
+  if (!item) return;
+  var data = loadFrequentPlayersData();
+  data.list = data.list.filter(function (it) { return it.name !== item.name; });
+  data.lastGroup = data.lastGroup.filter(function (nm) { return nm !== item.name; });
+  saveFrequentPlayersData(data);
+  renderBuddyPickerModal();
+}
+
+function focusManualPlayerInputFromBuddy() {
+  var idx = bpState.activeIdx;
+  closeBuddyPickerModal();
+  setTimeout(function () {
+    var target = document.getElementById("rsPlayerInput_" + idx);
+    if (target) {
+      target.focus();
+      target.select();
+    }
+  }, 50);
 }
 
 /* ============================================================================
@@ -4783,6 +5029,7 @@ function resetToFreshDayRound(showNotice) {
     clearTimeout(livePushTimer);
     livePushTimer = null;
   }
+  if (typeof closeBuddyPickerModal === "function") closeBuddyPickerModal();
   try { localStorage.removeItem(ROUND_STORAGE_KEY); } catch (e) { }
   if (typeof closeBetResultPopup === "function") closeBetResultPopup();
   if (typeof closeBetKeypadModal === "function") closeBetKeypadModal();

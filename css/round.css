@@ -518,7 +518,7 @@
 .rs-player-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .rs-player-num {
@@ -548,6 +548,28 @@
 .rs-player-input::placeholder {
   color: #adb5bd;
   font-weight: 600;
+}
+
+.rs-buddy-btn {
+  width: 30px;
+  flex: 0 0 30px;
+  height: 29px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rs-buddy-btn:active {
+  background: #e2e8f0;
+  transform: translateY(1px);
 }
 
 .rs-hdcp-input {
@@ -3081,6 +3103,211 @@
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
+}
+
+.bp-modal-card {
+  width: 100%;
+  max-width: 360px;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+}
+
+.bp-body {
+  padding: 11px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.bp-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.bp-slot-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.bp-slot-chip.active {
+  border-color: #7b1e3a;
+  background: #fff5f7;
+  box-shadow: 0 0 0 2px rgba(123, 30, 58, 0.14);
+}
+
+.bp-slot-num {
+  font-size: 10px;
+  font-weight: 900;
+  color: #64748b;
+  line-height: 1;
+}
+
+.bp-slot-chip.active .bp-slot-num {
+  color: #7b1e3a;
+}
+
+.bp-slot-name {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1e293b;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-slot-name.empty {
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.bp-slot-clear {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bp-last-group-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #74c0fc;
+  border-bottom: 3px solid #228be6;
+  background: #e7f5ff;
+  color: #1864ab;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bp-last-group-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.bp-section-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.bp-buddy-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bp-buddy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  border-bottom: 2px solid #94a3b8;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  max-width: 100%;
+  touch-action: manipulation;
+}
+
+.bp-buddy-chip.is-picked {
+  border-color: #8ce99a;
+  border-bottom-color: #40c057;
+  background: #ebfbee;
+  color: #2b8a3e;
+}
+
+.bp-buddy-chip:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.bp-buddy-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-buddy-cnt {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.bp-buddy-chip.is-picked .bp-buddy-cnt {
+  color: #2f9e44;
+}
+
+.bp-buddy-del {
+  margin-left: 2px;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bp-empty {
+  width: 100%;
+  padding: 16px 10px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
 }
 
 #toast {
