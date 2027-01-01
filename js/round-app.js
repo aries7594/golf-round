@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dh";
+var APP_BUILD_VERSION = "20261231di";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -4305,7 +4305,7 @@ function generateScorecardCanvas() {
   ctx.font = "800 36px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("⛳ " + (roundState.courseName || "Golf Round"), pad, 48);
+  ctx.fillText("⛳ " + (roundState.courseName || "Golf Mate"), pad, 48);
 
   var subInfo = roundState.dateStr + "  ·  Par " + parTot;
   if (teeObj && Array.isArray(teeObj.yds)) {
@@ -4535,7 +4535,7 @@ function generateScorecardCanvas() {
   ctx.fillStyle = "#868e96";
   ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Golf Round Scorecard", W / 2, H - 24);
+  ctx.fillText("Golf Mate Scorecard", W / 2, H - 24);
 
   return canvas;
 }
@@ -4582,7 +4582,7 @@ function generateBetCardCanvas() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   var bmCard = getBetModeDisplayInfo(roundState);
-  ctx.fillText(bmCard.icon + " " + (roundState.courseName || "Golf Round") + " · " + bmCard.name + " 기록표", pad, 48);
+  ctx.fillText(bmCard.icon + " " + (roundState.courseName || "Golf Mate") + " · " + bmCard.name + " 기록표", pad, 48);
 
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
@@ -4880,7 +4880,7 @@ function generateBetCardCanvas() {
   ctx.fillStyle = "#868e96";
   ctx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("Golf Round Bet Record", W / 2, H - 24);
+  ctx.fillText("Golf Mate Bet Record", W / 2, H - 24);
 
   return canvas;
 }
@@ -4929,8 +4929,8 @@ function shareScorecardImage() {
       var label = (scModalTab === "bet") ? (getBetModeDisplayInfo(roundState).name + " 기록표") : "스코어카드";
       if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
         navigator.share({
-          title: (roundState.courseName || "Golf Round") + " " + label,
-          text: (roundState.courseName || "Golf Round") + " (" + roundState.dateStr + ")",
+          title: (roundState.courseName || "Golf Mate") + " " + label,
+          text: (roundState.courseName || "Golf Mate") + " (" + roundState.dateStr + ")",
           files: [file]
         }).catch(function (err) {
           if (err && err.name !== "AbortError") {
@@ -5028,7 +5028,7 @@ function buildLiveRoomPayload() {
     hostKey: roundState.liveHostKey,
     dateStr: roundState.dateStr || getTodayDateStr(),
     courseKey: roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY,
-    courseName: roundState.courseName || "Golf Round",
+    courseName: roundState.courseName || "Golf Mate",
     city: roundState.city || "",
     teeKey: roundState.teeKey || "white",
     hostHole: currentHole,
@@ -5154,7 +5154,7 @@ function shareLiveRoomLink() {
   var url = getLiveShareUrl(roundState.liveRoomId);
   if (navigator.share) {
     navigator.share({
-      title: (roundState.courseName || "Golf Round") + " 실시간 스코어",
+      title: (roundState.courseName || "Golf Mate") + " 실시간 스코어",
       text: "⛳ 실시간 스코어 · 내기 · Range Finder 보기",
       url: url
     }).catch(function (err) {
@@ -5300,7 +5300,7 @@ function applyRemoteRoomData(data) {
   roundState = {
     roundId: liveViewerRoomId,
     courseKey: targetCourseKey,
-    courseName: String(data.courseName || "Golf Round"),
+    courseName: String(data.courseName || "Golf Mate"),
     city: String(data.city || ""),
     dateStr: String(data.dateStr || getTodayDateStr()),
     teeKey: keepLocalTee ? prevTee : String(data.teeKey || "white"),
@@ -5695,7 +5695,7 @@ function triggerDeferredPwaInstall() {
   deferredPwaPrompt.userChoice.then(function (choice) {
     if (choice && choice.outcome === "accepted") {
       closePwaInstallModal();
-      showToast("✅ 설치 완료! 앱 목록에서 Golf Round 아이콘을 찾아보세요.", 4200);
+      showToast("✅ 설치 완료! 앱 목록에서 Golf Mate 아이콘을 찾아보세요.", 4200);
     }
     deferredPwaPrompt = null;
   }).catch(function () {
