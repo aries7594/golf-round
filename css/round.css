@@ -938,61 +938,6 @@
   color: #92400e;
 }
 
-.rs-skins-prize-grid {
-  display: grid;
-  grid-template-columns: 0.82fr 1.09fr 1.09fr;
-  gap: 5px;
-}
-
-.rs-skins-prize-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 5px 4px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  min-width: 0;
-}
-
-.rs-skins-prize-lbl {
-  font-size: 11px;
-  font-weight: 800;
-  color: #78350f;
-  white-space: nowrap;
-  line-height: 1.15;
-}
-
-.rs-skins-prize-card .rs-skins-pair-wrap {
-  gap: 2px;
-  max-width: 100%;
-  justify-content: center;
-}
-
-.rs-skins-prize-card .rs-skins-unit-input {
-  width: 34px;
-  min-width: 0;
-  padding: 3px 2px;
-  font-size: 12px;
-}
-
-.rs-skins-prize-card .rs-skins-unit-input.is-main {
-  width: 42px;
-}
-
-.rs-skins-prize-card .rs-skins-count-input {
-  width: 26px;
-  min-width: 0;
-  padding: 3px 2px;
-  font-size: 12px;
-}
-
-.rs-skins-prize-card .rs-skins-sep {
-  font-size: 11px;
-  white-space: nowrap;
-}
-
 .rs-skins-total-box {
   margin-top: 6px;
   padding: 6px 8px;
