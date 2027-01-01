@@ -604,6 +604,12 @@
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
+  transition: opacity 0.15s ease;
+}
+
+.rs-team-toggle.is-unused {
+  opacity: 0.28;
+  pointer-events: none;
 }
 
 .rs-team-btn {
@@ -729,20 +735,21 @@
 
 .rs-game-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
 }
 
 .rs-game-btn {
-  padding: 7px 2px;
+  min-height: 40px;
+  padding: 8px 1px;
   border-radius: 10px;
   border: 1.5px solid #ced4da;
   border-bottom: 3px solid #adb5bd;
   background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
   color: #495057;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.5px;
   cursor: pointer;
   white-space: nowrap;
 }

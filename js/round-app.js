@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231do";
+var APP_BUILD_VERSION = "20261231dp";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -193,8 +193,12 @@ function getGameBetUnitSuffix(state) {
 }
 
 function getBetModeDisplayInfo(state) {
-  var m = state ? ensureGameConfig(state).mode : "none";
-  if (m === "team") return { name: "팀전", icon: "👥", sumLabel: "팀전합" };
+  var cfg = state ? ensureGameConfig(state) : null;
+  var m = cfg ? cfg.mode : "none";
+  if (m === "team") {
+    if (cfg.teamType === "draw") return { name: "뽑기", icon: "🎲", sumLabel: "뽑기합" };
+    return { name: "팀전", icon: "👥", sumLabel: "팀전합" };
+  }
   if (m === "skins") return { name: "스킨스", icon: "🏆", sumLabel: "스킨스합" };
   return { name: "내기", icon: "💰", sumLabel: "내기합" };
 }
@@ -951,7 +955,7 @@ function recalcTeamBets(state, dryRun) {
       } else {
         if (carryOver) carryBest += 1;
         bestMsg = (h === 17)
-          ? ("무승부 종료" + (carryOver && carryBest > 0 ? (" (누적 " + carryBest + "점 · 내기수정 가능)") : ""))
+          ? ("무승부 종료" + (carryOver && carryBest > 0 ? (" (누적 " + carryBest + "점 · 팀전수정 가능)") : ""))
           : (carryOver ? ("이월 " + carryBest) : "무승부");
       }
       var worstMsg = "";
@@ -968,7 +972,7 @@ function recalcTeamBets(state, dryRun) {
       } else {
         if (carryOver) carryWorst += 1;
         worstMsg = (h === 17)
-          ? ("무승부 종료" + (carryOver && carryWorst > 0 ? (" (누적 " + carryWorst + "점 · 내기수정 가능)") : ""))
+          ? ("무승부 종료" + (carryOver && carryWorst > 0 ? (" (누적 " + carryWorst + "점 · 팀전수정 가능)") : ""))
           : (carryOver ? ("이월 " + carryWorst) : "무승부");
       }
       if (!dryRun) {
@@ -1067,8 +1071,9 @@ function recalcTeamBets(state, dryRun) {
           }
         }
         var hadJokerTie = (type === "draw" && jokerIdx >= 0);
+        var modeEditLbl = (type === "draw") ? "뽑기수정" : "팀전수정";
         var tieOutcome = (h === 17)
-          ? ("동타 → 18H 무승부 종료" + (carryOver && carry > 0 ? (" (누적 +" + carry + "점 미배정 · 필요 시 내기수정)") : ""))
+          ? ("동타 → 18H 무승부 종료" + (carryOver && carry > 0 ? (" (누적 +" + carry + "점 미배정 · 필요 시 " + modeEditLbl + ")") : ""))
           : (carryOver
             ? (type === "draw"
               ? ("동타 → 같은 팀으로 다음 홀 이월 · 누적 +" + carry + "점" + (hadJokerTie ? " (이월 홀은 조커 해제 · 실제 타수)" : ""))
@@ -1939,7 +1944,8 @@ function openBetResultPopup(holeNum, res) {
     if (isScoreSummary) {
       titleEl.textContent = (cfg.mode === "manual" ? "✏️ " : "⛳ ") + holeNum + "H (Par " + brHPar + ") 스코어 결과";
     } else {
-      titleEl.textContent = (isTeam ? "👥 " : "🏆 ") + holeNum + "H (Par " + brHPar + ") " + (isTeam ? "팀전" : "스킨스") + " 결과";
+      var bmTitle = getBetModeDisplayInfo(roundState);
+      titleEl.textContent = bmTitle.icon + " " + holeNum + "H (Par " + brHPar + ") " + bmTitle.name + " 결과";
     }
   }
 
@@ -2013,7 +2019,7 @@ function openBetResultPopup(holeNum, res) {
       } else if (res.status === "tie") {
         if (holeNum === 18) {
           headlineTxt = (cfg.teamCarryOver && res.carryAfter > 0)
-            ? ("🤝 18H 무승부 종료 (누적 +" + res.carryAfter + "점 · 필요 시 내기수정)")
+            ? ("🤝 18H 무승부 종료 (누적 +" + res.carryAfter + "점 · 필요 시 " + (cfg.teamType === "draw" ? "뽑기수정" : "팀전수정") + ")")
             : "🤝 18H 무승부 종료";
         } else {
           headlineTxt = cfg.teamCarryOver
@@ -2418,12 +2424,12 @@ function syncSetupTeamButtons() {
 }
 
 function selectSetupGameMode(mode) {
-  rsGameModeDraft = (mode === "skins" || mode === "team" || mode === "manual") ? mode : "none";
+  rsGameModeDraft = (mode === "skins" || mode === "team" || mode === "draw" || mode === "manual") ? mode : "none";
   syncSetupGameUi();
 }
 
 function selectSetupTeamType(type) {
-  rsTeamTypeDraft = (type && TEAM_TYPE_DESCS[type]) ? type : "mul";
+  rsTeamTypeDraft = (type && type !== "draw" && TEAM_TYPE_DESCS[type]) ? type : "mul";
   syncSetupGameUi();
 }
 
@@ -2526,7 +2532,7 @@ function updateSetupHdcpHolesPreview() {
   if (!skinsBox && !teamBox) return;
 
   var showSkins = (rsGameModeDraft === "skins" && !!rsSkinsHdcpDraft);
-  var showTeam = (rsGameModeDraft === "team" && !!rsTeamHdcpDraft);
+  var showTeam = ((rsGameModeDraft === "team" || rsGameModeDraft === "draw") && !!rsTeamHdcpDraft);
   if (!showSkins && !showTeam) {
     if (skinsBox) { skinsBox.style.display = "none"; skinsBox.innerHTML = ""; }
     if (teamBox) { teamBox.style.display = "none"; teamBox.innerHTML = ""; }
@@ -2590,29 +2596,49 @@ function updateSetupHdcpHolesPreview() {
 
 function syncSetupGameUi() {
   var noneBtn = document.getElementById("rsGameBtn_none");
+  var drawBtn = document.getElementById("rsGameBtn_draw");
   var manualBtn = document.getElementById("rsGameBtn_manual");
   var skinsBtn = document.getElementById("rsGameBtn_skins");
   var teamBtn = document.getElementById("rsGameBtn_team");
   var optsBox = document.getElementById("rsSkinsOptsBox");
   var teamOptsBox = document.getElementById("rsTeamOptsBox");
+  var teamIntro = document.getElementById("rsTeamIntro");
+  var teamTypeTitle = document.getElementById("rsTeamTypeTitle");
+  var teamTypeGrid = document.getElementById("rsTeamTypeGrid");
   var carryBtn = document.getElementById("rsSkinsCarryBtn");
   var hdcpBtn = document.getElementById("rsSkinsHdcpBtn");
   var teamCarryBtn = document.getElementById("rsTeamCarryBtn");
   var teamHdcpBtn = document.getElementById("rsTeamHdcpBtn");
+  var isDrawDraft = (rsGameModeDraft === "draw");
+  var isTeamDraft = (rsGameModeDraft === "team");
+  if (typeof document.querySelectorAll === "function") {
+    var teamToggles = document.querySelectorAll(".rs-team-toggle");
+    for (var ttIdx = 0; ttIdx < teamToggles.length; ttIdx++) {
+      teamToggles[ttIdx].classList.toggle("is-unused", isDrawDraft);
+    }
+  }
   if (noneBtn) noneBtn.classList.toggle("active", rsGameModeDraft === "none");
+  if (drawBtn) drawBtn.classList.toggle("active", isDrawDraft);
   if (manualBtn) manualBtn.classList.toggle("active", rsGameModeDraft === "manual");
   if (skinsBtn) skinsBtn.classList.toggle("active", rsGameModeDraft === "skins");
-  if (teamBtn) teamBtn.classList.toggle("active", rsGameModeDraft === "team");
+  if (teamBtn) teamBtn.classList.toggle("active", isTeamDraft);
   if (optsBox) optsBox.style.display = (rsGameModeDraft === "skins") ? "block" : "none";
-  if (teamOptsBox) teamOptsBox.style.display = (rsGameModeDraft === "team") ? "block" : "none";
-  ["mul", "add", "fourball", "highlow", "draw"].forEach(function (k) {
+  if (teamOptsBox) teamOptsBox.style.display = (isTeamDraft || isDrawDraft) ? "block" : "none";
+  if (teamIntro) {
+    teamIntro.textContent = isDrawDraft
+      ? "뽑기통으로 매 홀 팀을 정하고 개인별 점수가 자동 계산됩니다(수정가능)"
+      : "스코어 입력 시 홀별 팀 승부가 자동 계산됩니다(수정가능)";
+  }
+  if (teamTypeTitle) teamTypeTitle.style.display = isTeamDraft ? "block" : "none";
+  if (teamTypeGrid) teamTypeGrid.style.display = isTeamDraft ? "flex" : "none";
+  ["mul", "add", "fourball", "highlow"].forEach(function (k) {
     var tBtn = document.getElementById("rsTeamType_" + k);
     if (tBtn) tBtn.classList.toggle("active", rsTeamTypeDraft === k);
   });
   var descEl = document.getElementById("rsTeamRuleDesc");
-  if (descEl) descEl.textContent = TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul;
+  if (descEl) descEl.textContent = isDrawDraft ? TEAM_TYPE_DESCS.draw : (TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul);
   var jokerRow = document.getElementById("rsTeamJokerRow");
-  if (jokerRow) jokerRow.style.display = (rsTeamTypeDraft === "draw") ? "block" : "none";
+  if (jokerRow) jokerRow.style.display = isDrawDraft ? "block" : "none";
   ["birdie", "par", "bogey", "double"].forEach(function (jp) {
     var jBtn = document.getElementById("rsJokerBtn_" + jp);
     if (jBtn) jBtn.classList.toggle("active", rsTeamJokerDraft === jp);
@@ -2702,8 +2728,9 @@ function populateSetupFormFromState() {
       ? roundState.players[i].team
       : "";
   }
-  rsGameModeDraft = cfg.mode;
-  rsTeamTypeDraft = cfg.teamType;
+  var isSavedDraw = (cfg.mode === "team" && cfg.teamType === "draw");
+  rsGameModeDraft = isSavedDraw ? "draw" : cfg.mode;
+  rsTeamTypeDraft = (!isSavedDraw && TEAM_TYPE_DESCS[cfg.teamType] && cfg.teamType !== "draw") ? cfg.teamType : "mul";
   rsTeamJokerDraft = cfg.jokerPreset;
   rsDrawCalcDraft = cfg.drawCalc;
   rsSkinsCarryDraft = cfg.skinsCarryOver;
@@ -2794,9 +2821,14 @@ function hasUnsavedSetupChanges() {
   var curNearCnt = parseSetupBonusCount("rsNearCountInput");
   var curLongCnt = parseSetupBonusCount("rsLongCountInput");
   if (curNear !== cfg.nearBonus || curLong !== cfg.longBonus || curNearCnt !== cfg.nearCount || curLongCnt !== cfg.longCount) return true;
-  if (rsGameModeDraft !== cfg.mode) return true;
+  var savedUiMode = (cfg.mode === "team" && cfg.teamType === "draw") ? "draw" : cfg.mode;
+  if (rsGameModeDraft !== savedUiMode) return true;
   if (rsGameModeDraft === "team") {
     if (rsTeamTypeDraft !== cfg.teamType) return true;
+    if (rsTeamCarryDraft !== cfg.teamCarryOver) return true;
+    if (rsTeamHdcpDraft !== cfg.teamUseHdcp) return true;
+  }
+  if (rsGameModeDraft === "draw") {
     if (rsTeamJokerDraft !== cfg.jokerPreset) return true;
     if (rsDrawCalcDraft !== cfg.drawCalc) return true;
     if (rsTeamCarryDraft !== cfg.teamCarryOver) return true;
@@ -2854,6 +2886,10 @@ function applyPlayerNamesFromModal() {
     alert("스킨스는 2명 이상일 때만 시작할 수 있습니다.\n1명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
+  if (rsGameModeDraft === "draw" && newPlayers.length !== 4) {
+    alert("뽑기는 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
+    return;
+  }
   if (rsGameModeDraft === "team" && newPlayers.length !== 4) {
     alert("팀전은 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
     return;
@@ -2882,7 +2918,7 @@ function applyPlayerNamesFromModal() {
     }
     roundState.betManualHoles = new Array(18).fill(false);
   }
-  if (rsGameModeDraft === "team" && rsTeamTypeDraft !== "draw") {
+  if (rsGameModeDraft === "team") {
     var hasRedTeam = newPlayers.some(function (p) { return p.team === "red"; });
     var hasBlueTeam = newPlayers.some(function (p) { return p.team === "blue"; });
     if (!hasRedTeam || !hasBlueTeam) {
@@ -2900,12 +2936,14 @@ function applyPlayerNamesFromModal() {
       return;
     }
   }
-  var switchedToTeam = (prevCfg.mode !== "team" && rsGameModeDraft === "team");
-  if (switchedToTeam) {
+  var prevUiMode = (prevCfg.mode === "team" && prevCfg.teamType === "draw") ? "draw" : prevCfg.mode;
+  var switchedToTeamOrDraw = (prevUiMode !== rsGameModeDraft && (rsGameModeDraft === "team" || rsGameModeDraft === "draw"));
+  if (switchedToTeamOrDraw) {
+    var targetModeLabel = (rsGameModeDraft === "draw") ? "뽑기" : "팀전";
     var hasManualTeamBets = newPlayers.some(function (p) {
       return p.bets.some(function (b) { return normalizeBetVal(b) !== ""; });
     });
-    if (hasManualTeamBets && !confirm("팀전 자동 계산으로 전환하면 기존 직접 입력한 내기 점수가 팀전 결과로 자동 계산됩니다. 전환할까요?")) {
+    if (hasManualTeamBets && !confirm(targetModeLabel + " 자동 계산으로 전환하면 기존 내기 점수가 " + targetModeLabel + " 결과로 자동 계산됩니다. 전환할까요?")) {
       return;
     }
     roundState.betManualHoles = new Array(18).fill(false);
@@ -2952,7 +2990,7 @@ function applyPlayerNamesFromModal() {
   roundState.players = newPlayers;
   ensureHoleBonuses(roundState);
   roundState.gameConfig = {
-    mode: rsGameModeDraft,
+    mode: (rsGameModeDraft === "draw") ? "team" : rsGameModeDraft,
     skinsUnit: unitVal,
     skinsCarryOver: !!rsSkinsCarryDraft,
     skinsUseHdcp: !!rsSkinsHdcpDraft,
@@ -2960,7 +2998,7 @@ function applyPlayerNamesFromModal() {
     nearCount: nearCountVal,
     longBonus: longVal,
     longCount: longCountVal,
-    teamType: (TEAM_TYPE_DESCS[rsTeamTypeDraft] ? rsTeamTypeDraft : "mul"),
+    teamType: (rsGameModeDraft === "draw") ? "draw" : ((TEAM_TYPE_DESCS[rsTeamTypeDraft] && rsTeamTypeDraft !== "draw") ? rsTeamTypeDraft : "mul"),
     jokerPreset: (JOKER_PRESETS[rsTeamJokerDraft] ? rsTeamJokerDraft : "bogey"),
     drawCalc: (rsDrawCalcDraft === "mul") ? "mul" : "add",
     teamCarryOver: !!rsTeamCarryDraft,
@@ -3362,7 +3400,7 @@ function renderHdcpKeypadModal() {
       var valCls = (dVal === "") ? "bk-pc-val empty" : "bk-pc-val";
       var chipCls = "bk-player-chip" + (p === hkState.activeIdx ? " active" : "");
       html += '<button type="button" class="' + chipCls + '" onclick="selectHdcpKeypadPlayer(' + p + ')">' +
-        '<span class="bk-pc-name">' + ((rsGameModeDraft !== "skins" && !(rsGameModeDraft === "team" && rsTeamTypeDraft === "draw")) ? getTeamDotHtml(rsTeamDrafts[p]) : "") + escapeHtmlText(names[p]) + '</span>' +
+        '<span class="bk-pc-name">' + ((rsGameModeDraft !== "skins" && rsGameModeDraft !== "draw") ? getTeamDotHtml(rsTeamDrafts[p]) : "") + escapeHtmlText(names[p]) + '</span>' +
         '<span class="' + valCls + '">' + escapeHtmlText(displayVal) + '</span>' +
         '</button>';
     }
@@ -3899,7 +3937,7 @@ function clearAllBetPlayers() {
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
   renderBetKeypadModal();
-  showToast("🗑 " + bkState.hole + "H 내기 입력을 모두 지웠습니다.", 1500);
+  showToast("🗑 " + bkState.hole + "H " + getBetModeDisplayInfo(roundState).name + " 입력을 모두 지웠습니다.", 1500);
 }
 
 function resetHoleBetToAuto() {
@@ -4374,13 +4412,21 @@ function renderScorecardModalBody() {
         (potInfo.totalAwarded > 0 ? '<span>배정: <b>' + potInfo.totalAwarded + '불</b></span>' : '') +
         '</div>';
     } else if (scCfg.mode === "team") {
-      var scTeamLabel = (TEAM_TYPE_LABELS[scCfg.teamType] || scCfg.teamType) + (scCfg.teamType === "draw" ? ("(" + (scCfg.drawCalc === "mul" ? "곱하기" : "더하기") + ")") : "");
-      bodyHtml += '<div class="sc-pot-summary">' +
-        '<span>👥 팀전: <b>' + scTeamLabel + '</b></span>' +
-        '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
-        '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
-        (scCfg.teamType === "draw" ? '<span style="display:inline-flex;align-items:center;gap:4px;">' + buildMiniBlackStickSvg(28, 10) + '조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' : '') +
-        '</div>';
+      if (scCfg.teamType === "draw") {
+        bodyHtml += '<div class="sc-pot-summary">' +
+          '<span>🎲 뽑기: <b>' + (scCfg.drawCalc === "mul" ? "곱하기" : "더하기") + '</b></span>' +
+          '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
+          '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
+          '<span style="display:inline-flex;align-items:center;gap:4px;">' + buildMiniBlackStickSvg(28, 10) + '조커: <b>' + (JOKER_PRESETS[scCfg.jokerPreset] || JOKER_PRESETS.bogey).label + '</b></span>' +
+          '</div>';
+      } else {
+        var scTeamLabel = TEAM_TYPE_LABELS[scCfg.teamType] || scCfg.teamType;
+        bodyHtml += '<div class="sc-pot-summary">' +
+          '<span>👥 팀전: <b>' + scTeamLabel + '</b></span>' +
+          '<span>' + (scCfg.teamCarryOver ? '이월 ON' : '이월 OFF') + '</span>' +
+          '<span>' + (scCfg.teamUseHdcp ? '핸디 ON' : '핸디 OFF') + '</span>' +
+          '</div>';
+      }
     }
     var showFixedTeamTot = isFixedTeamDisplayActive(roundState);
     var scUnit = getGameBetUnitSuffix(roundState);
@@ -4807,8 +4853,12 @@ function generateBetCardCanvas() {
   if (betCfgCard.mode === "skins" && potCard) {
     betSubLine = roundState.dateStr + "  ·  스킨스 총 상금 " + potCard.totalPot + "불 (1인 참가비 " + potCard.perPlayer + "불)";
   } else if (betCfgCard.mode === "team") {
-    var cardTeamLabel = (TEAM_TYPE_LABELS[betCfgCard.teamType] || betCfgCard.teamType) + (betCfgCard.teamType === "draw" ? ("(" + (betCfgCard.drawCalc === "mul" ? "곱하기" : "더하기") + ")") : "");
-    betSubLine = roundState.dateStr + "  ·  팀전(" + cardTeamLabel + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ")" + (betCfgCard.teamType === "draw" ? (" · 조커 " + (JOKER_PRESETS[betCfgCard.jokerPreset] || JOKER_PRESETS.bogey).label) : "");
+    if (betCfgCard.teamType === "draw") {
+      betSubLine = roundState.dateStr + "  ·  뽑기(" + (betCfgCard.drawCalc === "mul" ? "곱하기" : "더하기") + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ") · 조커 " + (JOKER_PRESETS[betCfgCard.jokerPreset] || JOKER_PRESETS.bogey).label;
+    } else {
+      var cardTeamLabel = TEAM_TYPE_LABELS[betCfgCard.teamType] || betCfgCard.teamType;
+      betSubLine = roundState.dateStr + "  ·  팀전(" + cardTeamLabel + " · " + (betCfgCard.teamCarryOver ? "이월 ON" : "이월 OFF") + ")";
+    }
   }
   ctx.fillText(betSubLine, pad, 92);
 

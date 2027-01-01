@@ -8,16 +8,16 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231do">
+  <meta name="app-version" content="20261231dp">
   <title>Golf Mate · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Mate">
-  <link rel="manifest" href="manifest.json?v=20261231do">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231do">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231do">
+  <link rel="manifest" href="manifest.json?v=20261231dp">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231dp">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231dp">
   <script>
     try {
       if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231do">
-  <link rel="stylesheet" href="css/round.css?v=20261231do">
+  <link rel="stylesheet" href="css/app.css?v=20261231dp">
+  <link rel="stylesheet" href="css/round.css?v=20261231dp">
 </head>
 
 <body>
@@ -147,12 +147,14 @@
           <div class="rs-game-grid">
             <button type="button" class="rs-game-btn active" id="rsGameBtn_none"
               onclick="selectSetupGameMode('none')">없음</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_team" onclick="selectSetupGameMode('team')">👥
-              팀전</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_skins" onclick="selectSetupGameMode('skins')">🏆
-              스킨스</button>
-            <button type="button" class="rs-game-btn" id="rsGameBtn_manual" onclick="selectSetupGameMode('manual')">✏️
-              직접입력</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_draw"
+              onclick="selectSetupGameMode('draw')">뽑기</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_team"
+              onclick="selectSetupGameMode('team')">팀전</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_skins"
+              onclick="selectSetupGameMode('skins')">스킨스</button>
+            <button type="button" class="rs-game-btn" id="rsGameBtn_manual"
+              onclick="selectSetupGameMode('manual')">직접입력</button>
           </div>
           <div class="rs-skins-opts" id="rsSkinsOptsBox" style="display:none;">
             <div class="rs-skins-intro">경기 중 스코어 입력하면 내기 금액이 자동 계산됩니다(수정가능)</div>
@@ -216,9 +218,9 @@
             <div class="rs-hdcp-holes-box" id="rsSkinsHdcpHolesBox" style="display:none;"></div>
           </div>
           <div class="rs-team-opts" id="rsTeamOptsBox" style="display:none;">
-            <div class="rs-team-intro">스코어 입력 시 홀별 팀 승부가 자동 계산됩니다(수정가능)</div>
-            <div class="rs-team-opts-title">경기 방식 선택</div>
-            <div class="rs-team-type-grid">
+            <div class="rs-team-intro" id="rsTeamIntro">스코어 입력 시 홀별 팀 승부가 자동 계산됩니다(수정가능)</div>
+            <div class="rs-team-opts-title" id="rsTeamTypeTitle">경기 방식 선택</div>
+            <div class="rs-team-type-grid" id="rsTeamTypeGrid">
               <button type="button" class="rs-team-type-btn active" id="rsTeamType_mul"
                 onclick="selectSetupTeamType('mul')">곱하기</button>
               <button type="button" class="rs-team-type-btn" id="rsTeamType_add"
@@ -227,8 +229,6 @@
                 onclick="selectSetupTeamType('fourball')">포볼</button>
               <button type="button" class="rs-team-type-btn" id="rsTeamType_highlow"
                 onclick="selectSetupTeamType('highlow')">하이-로우</button>
-              <button type="button" class="rs-team-type-btn" id="rsTeamType_draw"
-                onclick="selectSetupTeamType('draw')">뽑기</button>
             </div>
             <div class="rs-team-rule-desc" id="rsTeamRuleDesc">팀 타수 곱으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, A팀 승)</div>
             <div class="rs-team-joker-box" id="rsTeamJokerRow" style="display:none;">
@@ -964,7 +964,7 @@
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
       <div class="gg-title" style="color:#1b5e20;">📲 Golf Mate 앱 설치</div>
       <div class="pwa-icon-preview-wrap">
-        <img src="icons/icon-192.png?v=20261231do" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
+        <img src="icons/icon-192.png?v=20261231dp" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
         <div class="pwa-icon-preview-name">Golf Mate</div>
       </div>
       <div id="pwaGuideAndroidBox" style="display:none;">
@@ -1010,8 +1010,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231do"></script>
-  <script src="js/gps-map.js?v=20261231do"></script>
+  <script src="js/round-app.js?v=20261231dp"></script>
+  <script src="js/gps-map.js?v=20261231dp"></script>
 </body>
 
 </html>
