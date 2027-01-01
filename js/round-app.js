@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231de";
+var APP_BUILD_VERSION = "20261231df";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -245,6 +245,126 @@ function calcTeamBetTotals(players, state) {
   res.redSum = Math.round(res.redSum * 100) / 100;
   res.blueSum = Math.round(res.blueSum * 100) / 100;
   return res;
+}
+
+function isFixedTeamBetBoard(state) {
+  if (!state || !Array.isArray(state.players)) return false;
+  var cfg = ensureGameConfig(state);
+  if (cfg.mode !== "team" || cfg.teamType === "draw") return false;
+  var hasRed = false;
+  var hasBlue = false;
+  for (var i = 0; i < state.players.length; i++) {
+    if (state.players[i].team === "red") hasRed = true;
+    else if (state.players[i].team === "blue") hasBlue = true;
+  }
+  return hasRed && hasBlue;
+}
+
+function getFixedTeamBetRows(state) {
+  if (!isFixedTeamBetBoard(state)) return null;
+  var defs = [
+    { key: "red", dot: "🔴", label: "A팀" },
+    { key: "blue", dot: "🔵", label: "B팀" }
+  ];
+  return defs.map(function (def) {
+    var members = [];
+    var memberNames = [];
+    (state.players || []).forEach(function (p, idx) {
+      if (p.team === def.key) {
+        members.push(idx);
+        memberNames.push(p.name);
+      }
+    });
+    var holeVals = [];
+    var totalSum = 0;
+    var filled = 0;
+    for (var h = 0; h < 18; h++) {
+      var vals = [];
+      for (var mi = 0; mi < members.length; mi++) {
+        var pl = state.players[members[mi]];
+        var v = normalizeBetVal(Array.isArray(pl.bets) ? pl.bets[h] : "");
+        if (typeof v === "number") vals.push(v);
+      }
+      if (vals.length > 0) {
+        var teamVal = Math.max.apply(null, vals);
+        holeVals.push(teamVal);
+        totalSum += teamVal;
+        filled++;
+      } else {
+        holeVals.push("");
+      }
+    }
+    totalSum = Math.round(totalSum * 100) / 100;
+    if (Object.is(totalSum, -0)) totalSum = 0;
+    return {
+      key: def.key,
+      dot: def.dot,
+      label: def.label,
+      members: members,
+      memberNames: memberNames,
+      holeVals: holeVals,
+      totalSum: totalSum,
+      filled: filled
+    };
+  });
+}
+
+function getHoleTeamGroups(state, hIdx) {
+  if (!state || !Array.isArray(state.players)) return null;
+  var cfg = ensureGameConfig(state);
+  if (cfg.mode !== "team") return null;
+  var pars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
+  var hPar = Number(pars[hIdx]) || 4;
+  var jokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
+  var jokerGross = Math.max(1, hPar + jokerInfo.diff);
+
+  var isDraw = (cfg.teamType === "draw");
+  var drawRow = isDraw ? ensureHoleDraws(state)[hIdx] : null;
+  if (isDraw && !Array.isArray(drawRow)) return null;
+  var jokerTeamCol = isDraw ? getDrawJokerTeamColor(drawRow) : "";
+
+  var teamA = { key: "red", dot: "🔴", label: isDraw ? "빨강팀" : "A팀", memberIndices: [], members: [], holeVal: "" };
+  var teamB = { key: isDraw ? "green" : "blue", dot: isDraw ? "🟢" : "🔵", label: isDraw ? "녹색팀" : "B팀", memberIndices: [], members: [], holeVal: "" };
+
+  for (var i = 0; i < state.players.length; i++) {
+    var p = state.players[i];
+    var target = null;
+    var isJoker = false;
+    if (isDraw) {
+      var tip = drawRow[i];
+      if (tip === "red") target = teamA;
+      else if (tip === "green") target = teamB;
+      else if (tip === "black") {
+        isJoker = true;
+        target = (jokerTeamCol === "red") ? teamA : teamB;
+      }
+    } else {
+      if (p.team === "red") target = teamA;
+      else if (p.team === "blue") target = teamB;
+    }
+    if (!target) continue;
+    var rawSc = normalizeScoreVal(Array.isArray(p.scores) ? p.scores[hIdx] : "");
+    var gross = (rawSc === "") ? null : (hPar + rawSc);
+    target.memberIndices.push(i);
+    target.members.push({ idx: i, name: p.name, gross: gross, isJoker: isJoker, jokerGross: jokerGross });
+  }
+
+  if (teamA.memberIndices.length === 0 || teamB.memberIndices.length === 0) return null;
+
+  [teamA, teamB].forEach(function (tg) {
+    var vals = [];
+    for (var mi = 0; mi < tg.memberIndices.length; mi++) {
+      var pl = state.players[tg.memberIndices[mi]];
+      var bv = normalizeBetVal(Array.isArray(pl.bets) ? pl.bets[hIdx] : "");
+      if (typeof bv === "number") vals.push(bv);
+    }
+    if (vals.length > 0) {
+      var picked = Math.max.apply(null, vals);
+      tg.holeVal = Object.is(picked, -0) ? 0 : picked;
+    }
+  });
+
+  return [teamA, teamB];
 }
 
 function createDefaultRoundState(courseKey) {
@@ -1743,44 +1863,66 @@ function openBetResultPopup(holeNum, res) {
     }
 
     if (playersRow) {
-      var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
-      var brJokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
-      var brJokerGross = Math.max(1, brHPar + brJokerInfo.diff);
-      playersRow.innerHTML = roundState.players.map(function (p, idx) {
-        var val = normalizeBetVal(Array.isArray(p.bets) ? p.bets[hIdx] : "");
-        var isWinChip = (typeof val === "number" && val > 0);
-        var prefixHtml = "";
-        var isDrawJokerChip = false;
-        if (isTeam) {
-          if (cfg.teamType === "draw" && Array.isArray(drawRow)) {
-            var tip = drawRow[idx];
-            if (tip === "red") prefixHtml = "<span>🔴</span>";
-            else if (tip === "green") prefixHtml = "<span>🟢</span>";
-            else if (tip === "black") {
-              isDrawJokerChip = true;
-              var jDotPop = (getDrawJokerTeamColor(drawRow) === "red") ? "🔴" : "🟢";
-              prefixHtml = '<span>' + jDotPop + '</span>' + buildMiniBlackStickSvg(24, 9);
+      var brTeamGroups = isTeam ? getHoleTeamGroups(roundState, hIdx) : null;
+      if (brTeamGroups) {
+        playersRow.innerHTML = brTeamGroups.map(function (tg) {
+          var isWinChip = (typeof tg.holeVal === "number" && tg.holeVal > 0);
+          var valStr = (tg.holeVal === "") ? "-" : (tg.holeVal > 0 ? (formatSignedBet(tg.holeVal) + unitSuffix) : ("0" + unitSuffix));
+          var memHtml = tg.members.map(function (m) {
+            var scTxt = "";
+            if (m.gross !== null) {
+              scTxt = m.isJoker ? ("(" + m.gross + "→<b>" + m.jokerGross + "</b>)") : ("(" + m.gross + ")");
             }
-          } else {
-            if (p.team === "red") prefixHtml = "<span>🔴</span>";
-            else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
+            return escapeHtmlText(m.name) + scTxt;
+          }).join(" · ");
+          return '<div class="br-team-chip' + (isWinChip ? ' is-win' : '') + '">' +
+            '<div class="br-tc-top">' +
+            '<span class="br-tc-title">' + tg.dot + ' ' + tg.label + '</span>' +
+            '<span class="br-pc-val' + (isWinChip ? ' pos' : '') + '">' + valStr + '</span>' +
+            '</div>' +
+            '<div class="br-tc-members">' + memHtml + '</div>' +
+            '</div>';
+        }).join("");
+      } else {
+        var drawRow = (isTeam && cfg.teamType === "draw") ? ensureHoleDraws(roundState)[hIdx] : null;
+        var brJokerInfo = JOKER_PRESETS[cfg.jokerPreset] || JOKER_PRESETS.bogey;
+        var brJokerGross = Math.max(1, brHPar + brJokerInfo.diff);
+        playersRow.innerHTML = roundState.players.map(function (p, idx) {
+          var val = normalizeBetVal(Array.isArray(p.bets) ? p.bets[hIdx] : "");
+          var isWinChip = (typeof val === "number" && val > 0);
+          var prefixHtml = "";
+          var isDrawJokerChip = false;
+          if (isTeam) {
+            if (cfg.teamType === "draw" && Array.isArray(drawRow)) {
+              var tip = drawRow[idx];
+              if (tip === "red") prefixHtml = "<span>🔴</span>";
+              else if (tip === "green") prefixHtml = "<span>🟢</span>";
+              else if (tip === "black") {
+                isDrawJokerChip = true;
+                var jDotPop = (getDrawJokerTeamColor(drawRow) === "red") ? "🔴" : "🟢";
+                prefixHtml = '<span>' + jDotPop + '</span>' + buildMiniBlackStickSvg(24, 9);
+              }
+            } else {
+              if (p.team === "red") prefixHtml = "<span>🔴</span>";
+              else if (p.team === "blue") prefixHtml = "<span>🔵</span>";
+            }
           }
-        }
-        var brRawSc = normalizeScoreVal(Array.isArray(p.scores) ? p.scores[hIdx] : "");
-        var brScoreHtml = "";
-        if (brRawSc !== "") {
-          if (isDrawJokerChip) {
-            brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + '→<b>' + brJokerGross + '</b>)</span>';
-          } else {
-            brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + ')</span>';
+          var brRawSc = normalizeScoreVal(Array.isArray(p.scores) ? p.scores[hIdx] : "");
+          var brScoreHtml = "";
+          if (brRawSc !== "") {
+            if (isDrawJokerChip) {
+              brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + '→<b>' + brJokerGross + '</b>)</span>';
+            } else {
+              brScoreHtml = '<span class="br-pc-score">(' + (brHPar + brRawSc) + ')</span>';
+            }
           }
-        }
-        var valStr = (val === "") ? "-" : (val > 0 ? (formatSignedBet(val) + unitSuffix) : ("0" + unitSuffix));
-        return '<div class="br-player-chip' + (isWinChip ? ' is-win' : '') + '">' +
-          '<span class="br-pc-name-wrap"><span class="br-pc-name">' + prefixHtml + escapeHtmlText(p.name) + '</span>' + brScoreHtml + '</span>' +
-          '<span class="br-pc-val' + (isWinChip ? ' pos' : '') + '">' + valStr + '</span>' +
-          '</div>';
-      }).join("");
+          var valStr = (val === "") ? "-" : (val > 0 ? (formatSignedBet(val) + unitSuffix) : ("0" + unitSuffix));
+          return '<div class="br-player-chip' + (isWinChip ? ' is-win' : '') + '">' +
+            '<span class="br-pc-name-wrap"><span class="br-pc-name">' + prefixHtml + escapeHtmlText(p.name) + '</span>' + brScoreHtml + '</span>' +
+            '<span class="br-pc-val' + (isWinChip ? ' pos' : '') + '">' + valStr + '</span>' +
+            '</div>';
+        }).join("");
+      }
     }
 
     if (reasonEl) {
@@ -1904,15 +2046,16 @@ function renderMiniScorecard(scrollToActive) {
 
   var players = roundState.players;
   var isBet = (miniBoardMode === "bet");
+  var useTeamBetBoard = isBet && isFixedTeamBetBoard(roundState);
   var wrapEl = document.getElementById("miniScorecardWrap");
   if (wrapEl) {
     wrapEl.className = "mini-sc-wrap " + (isBet ? "mode-bet" : "mode-score");
   }
   var openTab = isBet ? "bet" : "score";
-  var nameLabel = isBet ? "💰 내기" : "⛳ 스코어";
+  var nameLabel = useTeamBetBoard ? "💰 팀" : (isBet ? "💰 내기" : "⛳ 스코어");
   var sumLabel = isBet ? "내기합" : "총점";
 
-  var html = '<table class="mini-sc-table"><thead><tr>' +
+  var html = '<table class="mini-sc-table' + (useTeamBetBoard ? ' is-team-bet' : '') + '"><thead><tr>' +
     '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + nameLabel + '</th>';
   for (var h = 1; h <= 18; h++) {
     var curThCls = (h === currentHole) ? " msc-cur-hole" : "";
@@ -1920,43 +2063,66 @@ function renderMiniScorecard(scrollToActive) {
   }
   html += '<th class="msc-col-sum" onclick="openScorecardModal(\'' + openTab + '\')">' + sumLabel + '</th></tr></thead><tbody>';
 
-  var showFixedTeamMsc = isFixedTeamDisplayActive(roundState);
-  players.forEach(function (p) {
-    html += '<tr><td class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + (showFixedTeamMsc ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</td>';
-    if (isBet) {
-      var bets = Array.isArray(p.bets) ? p.bets : [];
-      var bs = calcPlayerBetSummary(p);
-      for (var hb = 1; hb <= 18; hb++) {
-        var bVal = normalizeBetVal(bets[hb - 1]);
-        var curTdClsB = (hb === currentHole) ? " msc-cur-hole" : "";
-        if (bVal !== "") {
-          var bCls = bVal > 0 ? " sc-bet-pos" : (bVal < 0 ? " sc-bet-neg" : "");
-          html += '<td class="msc-col-hole' + curTdClsB + bCls + '" onclick="goToHole(' + hb + ')">' + formatSignedBet(bVal) + '</td>';
+  if (useTeamBetBoard) {
+    var teamRowsMsc = getFixedTeamBetRows(roundState) || [];
+    teamRowsMsc.forEach(function (tr) {
+      html += '<tr><td class="msc-col-name is-team-cell" onclick="openScorecardModal(\'bet\')">' +
+        '<div class="msc-team-lbl">' + tr.dot + ' ' + tr.label + '</div>' +
+        '<div class="msc-team-members">' + escapeHtmlText(tr.memberNames.join("·")) + '</div>' +
+        '</td>';
+      for (var htb = 1; htb <= 18; htb++) {
+        var tbVal = tr.holeVals[htb - 1];
+        var curTdClsTb = (htb === currentHole) ? " msc-cur-hole" : "";
+        if (tbVal !== "") {
+          var tbCls = tbVal > 0 ? " sc-bet-pos" : (tbVal < 0 ? " sc-bet-neg" : "");
+          html += '<td class="msc-col-hole' + curTdClsTb + tbCls + '" onclick="goToHole(' + htb + ')">' + formatSignedBet(tbVal) + '</td>';
         } else {
-          html += '<td class="msc-col-hole' + curTdClsB + '" style="color:#adb5bd;" onclick="goToHole(' + hb + ')">.</td>';
+          html += '<td class="msc-col-hole' + curTdClsTb + '" style="color:#adb5bd;" onclick="goToHole(' + htb + ')">.</td>';
         }
       }
-      var bSumCls = bs.filled > 0 ? (bs.sum > 0 ? " sc-bet-pos" : (bs.sum < 0 ? " sc-bet-neg" : "")) : "";
-      var bSumTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState)) : "-";
-      html += '<td class="msc-col-sum' + bSumCls + '" onclick="openScorecardModal(\'bet\')">' + bSumTxt + '</td></tr>';
-    } else {
-      var s = calcPlayerSummary(p);
-      for (var h2 = 1; h2 <= 18; h2++) {
-        var val = normalizeScoreVal(p.scores[h2 - 1]);
-        var curTdCls = (h2 === currentHole) ? " msc-cur-hole" : "";
-        if (val !== "") {
-          var valCls = val < 0 ? " sc-val-birdie" : (val === 0 ? " sc-val-par" : "");
-          var txt = val > 0 ? ("+" + val) : String(val);
-          html += '<td class="msc-col-hole' + curTdCls + valCls + '" onclick="goToHole(' + h2 + ')">' + txt + '</td>';
-        } else {
-          html += '<td class="msc-col-hole' + curTdCls + '" style="color:#adb5bd;" onclick="goToHole(' + h2 + ')">.</td>';
+      var tbSumCls = tr.filled > 0 ? (tr.totalSum > 0 ? " sc-bet-pos" : (tr.totalSum < 0 ? " sc-bet-neg" : "")) : "";
+      var tbSumTxt = tr.filled > 0 ? (formatSignedBet(tr.totalSum) + "점") : "-";
+      html += '<td class="msc-col-sum' + tbSumCls + '" onclick="openScorecardModal(\'bet\')">' + tbSumTxt + '</td></tr>';
+    });
+  } else {
+    var showFixedTeamMsc = isFixedTeamDisplayActive(roundState);
+    players.forEach(function (p) {
+      html += '<tr><td class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + (showFixedTeamMsc ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</td>';
+      if (isBet) {
+        var bets = Array.isArray(p.bets) ? p.bets : [];
+        var bs = calcPlayerBetSummary(p);
+        for (var hb = 1; hb <= 18; hb++) {
+          var bVal = normalizeBetVal(bets[hb - 1]);
+          var curTdClsB = (hb === currentHole) ? " msc-cur-hole" : "";
+          if (bVal !== "") {
+            var bCls = bVal > 0 ? " sc-bet-pos" : (bVal < 0 ? " sc-bet-neg" : "");
+            html += '<td class="msc-col-hole' + curTdClsB + bCls + '" onclick="goToHole(' + hb + ')">' + formatSignedBet(bVal) + '</td>';
+          } else {
+            html += '<td class="msc-col-hole' + curTdClsB + '" style="color:#adb5bd;" onclick="goToHole(' + hb + ')">.</td>';
+          }
         }
+        var bSumCls = bs.filled > 0 ? (bs.sum > 0 ? " sc-bet-pos" : (bs.sum < 0 ? " sc-bet-neg" : "")) : "";
+        var bSumTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + getGameBetUnitSuffix(roundState)) : "-";
+        html += '<td class="msc-col-sum' + bSumCls + '" onclick="openScorecardModal(\'bet\')">' + bSumTxt + '</td></tr>';
+      } else {
+        var s = calcPlayerSummary(p);
+        for (var h2 = 1; h2 <= 18; h2++) {
+          var val = normalizeScoreVal(p.scores[h2 - 1]);
+          var curTdCls = (h2 === currentHole) ? " msc-cur-hole" : "";
+          if (val !== "") {
+            var valCls = val < 0 ? " sc-val-birdie" : (val === 0 ? " sc-val-par" : "");
+            var txt = val > 0 ? ("+" + val) : String(val);
+            html += '<td class="msc-col-hole' + curTdCls + valCls + '" onclick="goToHole(' + h2 + ')">' + txt + '</td>';
+          } else {
+            html += '<td class="msc-col-hole' + curTdCls + '" style="color:#adb5bd;" onclick="goToHole(' + h2 + ')">.</td>';
+          }
+        }
+        var diffText = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
+        var sumCellText = s.filled > 0 ? (diffText + "(" + s.strokeSum + ")") : "-";
+        html += '<td class="msc-col-sum" onclick="openScorecardModal(\'score\')">' + sumCellText + '</td></tr>';
       }
-      var diffText = s.diffSum > 0 ? ("+" + s.diffSum) : (s.diffSum === 0 ? "E" : String(s.diffSum));
-      var sumCellText = s.filled > 0 ? (diffText + "(" + s.strokeSum + ")") : "-";
-      html += '<td class="msc-col-sum" onclick="openScorecardModal(\'score\')">' + sumCellText + '</td></tr>';
-    }
-  });
+    });
+  }
 
   html += '</tbody></table>';
   var prevScroll = scrollEl.scrollLeft;
@@ -1967,7 +2133,7 @@ function renderMiniScorecard(scrollToActive) {
     requestAnimationFrame(function () {
       var activeTh = document.getElementById("mscHoleTh_" + currentHole);
       if (activeTh && scrollEl) {
-        var leftFixedW = 64;
+        var leftFixedW = useTeamBetBoard ? 82 : 64;
         var rightFixedW = 68;
         var visibleW = scrollEl.clientWidth - leftFixedW - rightFixedW;
         var visibleCenter = leftFixedW + (visibleW / 2);
@@ -3240,7 +3406,9 @@ function renderSkinsKeypadModal() {
 var bkState = {
   hole: 1,
   activeIdx: 0,
-  drafts: []
+  drafts: [],
+  teamMode: false,
+  teamDrafts: ["", ""]
 };
 
 function ensureNotesArray(state) {
@@ -3395,7 +3563,18 @@ function openBetKeypadModal(startIdx) {
   ensurePlayerArrays(roundState);
   ensureNotesArray(roundState);
   bkState.hole = currentHole;
-  bkState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < roundState.players.length) ? startIdx : 0;
+  var tGroupsOpen = getHoleTeamGroups(roundState, currentHole - 1);
+  if (tGroupsOpen) {
+    bkState.teamMode = true;
+    bkState.teamDrafts = tGroupsOpen.map(function (tg) {
+      return tg.holeVal === "" ? "" : String(tg.holeVal);
+    });
+    bkState.activeIdx = (typeof startIdx === "number" && tGroupsOpen[1].memberIndices.indexOf(startIdx) >= 0) ? 1 : 0;
+  } else {
+    bkState.teamMode = false;
+    bkState.teamDrafts = ["", ""];
+    bkState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < roundState.players.length) ? startIdx : 0;
+  }
   bkState.drafts = roundState.players.map(function (p) {
     var v = normalizeBetVal(p.bets[currentHole - 1]);
     return v === "" ? "" : String(v);
@@ -3413,8 +3592,28 @@ function closeBetKeypadModal() {
 }
 
 function commitBetDraftToState(idx) {
-  if (!roundState || !roundState.players[idx]) return;
+  if (!roundState) return;
   var cm = ensureGameConfig(roundState).mode;
+  if (bkState.teamMode) {
+    var tGroupsC = getHoleTeamGroups(roundState, bkState.hole - 1);
+    if (!tGroupsC || !tGroupsC[idx]) return;
+    if (cm === "skins" || cm === "team") {
+      ensureBetManualHoles(roundState)[bkState.hole - 1] = true;
+    }
+    var rawT = bkState.teamDrafts[idx];
+    var normT = normalizeBetVal(rawT);
+    tGroupsC[idx].memberIndices.forEach(function (mIdx) {
+      if (roundState.players[mIdx]) {
+        roundState.players[mIdx].bets[bkState.hole - 1] = normT;
+        bkState.drafts[mIdx] = (normT === "") ? "" : String(normT);
+      }
+    });
+    recalcGameBetsIfAuto();
+    saveActiveRoundToStorage();
+    renderHole(currentHole, false);
+    return;
+  }
+  if (!roundState.players[idx]) return;
   if (cm === "skins" || cm === "team") {
     ensureBetManualHoles(roundState)[bkState.hole - 1] = true;
   }
@@ -3427,15 +3626,19 @@ function commitBetDraftToState(idx) {
 }
 
 function selectBetKeypadPlayer(idx) {
-  if (!roundState || idx < 0 || idx >= roundState.players.length) return;
+  if (!roundState) return;
+  var maxLen = bkState.teamMode ? 2 : roundState.players.length;
+  if (idx < 0 || idx >= maxLen) return;
   bkState.activeIdx = idx;
   renderBetKeypadModal();
 }
 
 function pressBetKey(key) {
   var idx = bkState.activeIdx;
-  if (!roundState || !roundState.players[idx]) return;
-  var cur = bkState.drafts[idx] || "";
+  if (!roundState) return;
+  if (!bkState.teamMode && !roundState.players[idx]) return;
+  if (bkState.teamMode && idx !== 0 && idx !== 1) return;
+  var cur = bkState.teamMode ? (bkState.teamDrafts[idx] || "") : (bkState.drafts[idx] || "");
 
   if (key === "CLR") {
     cur = "";
@@ -3466,7 +3669,8 @@ function pressBetKey(key) {
     }
   }
 
-  bkState.drafts[idx] = cur;
+  if (bkState.teamMode) bkState.teamDrafts[idx] = cur;
+  else bkState.drafts[idx] = cur;
   commitBetDraftToState(idx);
   renderBetKeypadModal();
 }
@@ -3477,6 +3681,7 @@ function clearAllBetPlayers() {
   if (clm === "skins" || clm === "team") {
     ensureBetManualHoles(roundState)[bkState.hole - 1] = true;
   }
+  bkState.teamDrafts = ["", ""];
   for (var i = 0; i < roundState.players.length; i++) {
     bkState.drafts[i] = "";
     roundState.players[i].bets[bkState.hole - 1] = "";
@@ -3503,6 +3708,12 @@ function resetHoleBetToAuto() {
     var v = normalizeBetVal(p.bets[bkState.hole - 1]);
     return v === "" ? "" : String(v);
   });
+  var tGroupsR = getHoleTeamGroups(roundState, bkState.hole - 1);
+  if (tGroupsR) {
+    bkState.teamDrafts = tGroupsR.map(function (tg) {
+      return tg.holeVal === "" ? "" : String(tg.holeVal);
+    });
+  }
   saveActiveRoundToStorage();
   renderHole(currentHole, false);
   renderBetKeypadModal();
@@ -3514,7 +3725,8 @@ function betKeypadNextOrDone() {
     closeBetKeypadModal();
     return;
   }
-  if (bkState.activeIdx < roundState.players.length - 1) {
+  var maxLen = bkState.teamMode ? 2 : roundState.players.length;
+  if (bkState.activeIdx < maxLen - 1) {
     bkState.activeIdx++;
     renderBetKeypadModal();
   } else {
@@ -3576,6 +3788,17 @@ function renderBetKeypadModal() {
       closeBtn.classList.add("is-confirm-only");
     }
     return;
+  }
+
+  var tGroups = (!isBonusOnly && cfg.mode === "team") ? getHoleTeamGroups(roundState, bkState.hole - 1) : null;
+  bkState.teamMode = !!tGroups;
+  if (bkState.teamMode) {
+    if (bkState.activeIdx !== 0 && bkState.activeIdx !== 1) bkState.activeIdx = 0;
+    if (!isHoleManual) {
+      bkState.teamDrafts = tGroups.map(function (tg) {
+        return tg.holeVal === "" ? "" : String(tg.holeVal);
+      });
+    }
   }
 
   var scoreSummary = buildScoreSummaryResult(bkState.hole);
@@ -3641,35 +3864,17 @@ function renderBetKeypadModal() {
 
   if (sumEl) {
     if (cfg.mode === "team") {
-      var tAVal = null;
-      var tBVal = null;
       var isDrawTeam = (cfg.teamType === "draw");
-      var drawRowSum = isDrawTeam ? ensureHoleDraws(roundState)[bkState.hole - 1] : null;
-      if (isDrawTeam && !Array.isArray(drawRowSum)) {
-        sumEl.textContent = "합계: 0점";
-      } else {
-        var jokerColSum = isDrawTeam ? getDrawJokerTeamColor(drawRowSum) : "";
-        for (var ti = 0; ti < roundState.players.length; ti++) {
-          var tv = normalizeBetVal(bkState.drafts[ti]);
-          if (tv === "") continue;
-          var pTeamKey = "";
-          if (isDrawTeam) {
-            var tipSum = drawRowSum[ti];
-            if (tipSum === "red") pTeamKey = "A";
-            else if (tipSum === "green") pTeamKey = "B";
-            else if (tipSum === "black") pTeamKey = (jokerColSum === "red") ? "A" : "B";
-          } else {
-            if (roundState.players[ti].team === "red") pTeamKey = "A";
-            else if (roundState.players[ti].team === "blue") pTeamKey = "B";
-          }
-          if (pTeamKey === "A" && (tAVal === null || Math.abs(tv) > Math.abs(tAVal))) tAVal = tv;
-          if (pTeamKey === "B" && (tBVal === null || Math.abs(tv) > Math.abs(tBVal))) tBVal = tv;
-        }
-        var aPtsDisp = (tAVal === null) ? 0 : tAVal;
-        var bPtsDisp = (tBVal === null) ? 0 : tBVal;
+      if (bkState.teamMode) {
+        var aDraftNorm = normalizeBetVal(bkState.teamDrafts[0]);
+        var bDraftNorm = normalizeBetVal(bkState.teamDrafts[1]);
+        var aPtsDisp = (aDraftNorm === "") ? 0 : aDraftNorm;
+        var bPtsDisp = (bDraftNorm === "") ? 0 : bDraftNorm;
         sumEl.textContent = isDrawTeam
           ? ("🔴 " + formatSignedBet(aPtsDisp) + " · 🟢 " + formatSignedBet(bPtsDisp) + "점")
           : ("A " + formatSignedBet(aPtsDisp) + " · B " + formatSignedBet(bPtsDisp) + "점");
+      } else {
+        sumEl.textContent = "합계: 0점";
       }
       sumEl.className = "bk-sum-badge balanced";
     } else if (cfg.mode === "skins") {
@@ -3683,42 +3888,83 @@ function renderBetKeypadModal() {
 
   if (rowEl) {
     var html = "";
-    roundState.players.forEach(function (p, i) {
-      var d = bkState.drafts[i] || "";
-      var displayVal = "입력";
-      var valCls = "bk-pc-val empty";
-      if (d === "-") {
-        displayVal = "-";
-        valCls = "bk-pc-val neg";
-      } else if (d !== "") {
-        var n = normalizeBetVal(d);
-        if (n !== "") {
-          var unitSuffixBk = (cfg.mode === "skins") ? "불" : "";
-          displayVal = ((d.charAt(d.length - 1) === ".") ? (n > 0 ? ("+" + d) : d) : formatSignedBet(n)) + unitSuffixBk;
-          valCls = "bk-pc-val";
-          if (n > 0) valCls += " pos";
-          else if (n < 0) valCls += " neg";
+    if (bkState.teamMode && tGroups) {
+      tGroups.forEach(function (tg, ti) {
+        var dT = bkState.teamDrafts[ti] || "";
+        var dispT = "입력";
+        var valClsT = "bk-pc-val empty";
+        if (dT === "-") {
+          dispT = "-";
+          valClsT = "bk-pc-val neg";
+        } else if (dT !== "") {
+          var nT = normalizeBetVal(dT);
+          if (nT !== "") {
+            dispT = ((dT.charAt(dT.length - 1) === ".") ? (nT > 0 ? ("+" + dT) : dT) : formatSignedBet(nT)) + "점";
+            valClsT = "bk-pc-val";
+            if (nT > 0) valClsT += " pos";
+            else if (nT < 0) valClsT += " neg";
+          }
         }
-      }
-      var sRow = (scoreSummary && Array.isArray(scoreSummary.rows)) ? scoreSummary.rows[i] : null;
-      var pcScoreHtml = "";
-      if (sRow && sRow.gross !== null) {
-        var isLow = (sRow.gross === scoreSummary.minGross);
-        pcScoreHtml = '<span class="bk-pc-score' + (isLow ? ' is-low' : '') + '">(' + sRow.gross + ')</span>';
-      }
-      var chipCls = "bk-player-chip" + (i === bkState.activeIdx ? " active" : "");
-      html += '<button type="button" class="' + chipCls + '" onclick="selectBetKeypadPlayer(' + i + ')">' +
-        '<span class="bk-pc-name-wrap"><span class="bk-pc-name">' + (isFixedTeamDisplayActive(roundState) ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</span>' + pcScoreHtml + '</span>' +
-        '<span class="' + valCls + '">' + escapeHtmlText(displayVal) + '</span>' +
-        '</button>';
-    });
+        var memTxt = tg.members.map(function (m) {
+          var scTxt = "";
+          if (m.gross !== null) {
+            scTxt = m.isJoker ? ("(" + m.gross + "→<b>" + m.jokerGross + "</b>)") : ("(" + m.gross + ")");
+          }
+          return escapeHtmlText(m.name) + scTxt;
+        }).join(" · ");
+        var tChipCls = "bk-player-chip is-team-chip" + (ti === bkState.activeIdx ? " active" : "");
+        html += '<button type="button" class="' + tChipCls + '" onclick="selectBetKeypadPlayer(' + ti + ')">' +
+          '<div class="bk-tc-top">' +
+          '<span class="bk-tc-title">' + tg.dot + ' ' + tg.label + '</span>' +
+          '<span class="' + valClsT + '">' + escapeHtmlText(dispT) + '</span>' +
+          '</div>' +
+          '<div class="bk-tc-members">' + memTxt + '</div>' +
+          '</button>';
+      });
+    } else {
+      roundState.players.forEach(function (p, i) {
+        var d = bkState.drafts[i] || "";
+        var displayVal = "입력";
+        var valCls = "bk-pc-val empty";
+        if (d === "-") {
+          displayVal = "-";
+          valCls = "bk-pc-val neg";
+        } else if (d !== "") {
+          var n = normalizeBetVal(d);
+          if (n !== "") {
+            var unitSuffixBk = (cfg.mode === "skins") ? "불" : "";
+            displayVal = ((d.charAt(d.length - 1) === ".") ? (n > 0 ? ("+" + d) : d) : formatSignedBet(n)) + unitSuffixBk;
+            valCls = "bk-pc-val";
+            if (n > 0) valCls += " pos";
+            else if (n < 0) valCls += " neg";
+          }
+        }
+        var sRow = (scoreSummary && Array.isArray(scoreSummary.rows)) ? scoreSummary.rows[i] : null;
+        var pcScoreHtml = "";
+        if (sRow && sRow.gross !== null) {
+          var isLow = (sRow.gross === scoreSummary.minGross);
+          pcScoreHtml = '<span class="bk-pc-score' + (isLow ? ' is-low' : '') + '">(' + sRow.gross + ')</span>';
+        }
+        var chipCls = "bk-player-chip" + (i === bkState.activeIdx ? " active" : "");
+        html += '<button type="button" class="' + chipCls + '" onclick="selectBetKeypadPlayer(' + i + ')">' +
+          '<span class="bk-pc-name-wrap"><span class="bk-pc-name">' + (isFixedTeamDisplayActive(roundState) ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</span>' + pcScoreHtml + '</span>' +
+          '<span class="' + valCls + '">' + escapeHtmlText(displayVal) + '</span>' +
+          '</button>';
+      });
+    }
     rowEl.innerHTML = html;
   }
 
   if (nextBtn) {
-    var isLast = (bkState.activeIdx >= roundState.players.length - 1);
-    nextBtn.textContent = isLast ? "완료 ✓" : "다음 사람 ▶";
-    nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
+    if (bkState.teamMode && tGroups) {
+      var isLastT = (bkState.activeIdx >= 1);
+      nextBtn.textContent = isLastT ? "완료 ✓" : (tGroups[1].dot + " " + tGroups[1].label + " ▶");
+      nextBtn.className = "bk-btn-next" + (isLastT ? " is-done" : "");
+    } else {
+      var isLast = (bkState.activeIdx >= roundState.players.length - 1);
+      nextBtn.textContent = isLast ? "완료 ✓" : "다음 사람 ▶";
+      nextBtn.className = "bk-btn-next" + (isLast ? " is-done" : "");
+    }
   }
 
   if (nextHoleBtn) {
@@ -3732,7 +3978,9 @@ function renderBetKeypadModal() {
 
   var signKeyEl = document.getElementById("bkSignKey");
   if (signKeyEl) {
-    var activeDraft = String(bkState.drafts[bkState.activeIdx] || "");
+    var activeDraft = bkState.teamMode
+      ? String(bkState.teamDrafts[bkState.activeIdx] || "")
+      : String(bkState.drafts[bkState.activeIdx] || "");
     signKeyEl.classList.toggle("active", activeDraft.charAt(0) === "-");
   }
 }
@@ -3752,39 +4000,71 @@ function switchScorecardTab(tab) {
 }
 
 function buildBetHalfTableHtml(startHole, endHole, sumLabel) {
-  var players = (roundState && roundState.players) ? roundState.players : [];
-  var html = '<table class="sc-table"><thead><tr><th class="sc-col-name">이름</th>';
+  var useTeamBoard = isFixedTeamBetBoard(roundState);
+  var html = '<table class="sc-table' + (useTeamBoard ? ' is-team-bet' : '') + '"><thead><tr><th class="sc-col-name">' + (useTeamBoard ? '팀' : '이름') + '</th>';
   for (var h = startHole; h <= endHole; h++) {
     html += '<th>' + h + '</th>';
   }
   html += '<th class="sc-col-sum">' + sumLabel + '</th></tr></thead><tbody>';
 
-  var showFixedTeamBh = isFixedTeamDisplayActive(roundState);
-  players.forEach(function (p) {
-    var bets = Array.isArray(p.bets) ? p.bets : [];
-    var halfSum = 0;
-    var filled = 0;
-    html += '<tr><td class="sc-col-name">' + (showFixedTeamBh ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</td>';
-    for (var h2 = startHole; h2 <= endHole; h2++) {
-      var val = normalizeBetVal(bets[h2 - 1]);
-      if (val !== "") {
-        halfSum += val;
-        filled++;
-        var cls = val > 0 ? "sc-bet-pos" : (val < 0 ? "sc-bet-neg" : "");
-        html += '<td class="' + cls + '">' + formatSignedBet(val) + '</td>';
-      } else {
-        html += '<td style="color:#adb5bd;">.</td>';
+  if (useTeamBoard) {
+    var teamRowsBh = getFixedTeamBetRows(roundState) || [];
+    teamRowsBh.forEach(function (tr) {
+      var halfSum = 0;
+      var filled = 0;
+      html += '<tr><td class="sc-col-name">' +
+        '<div class="sc-team-lbl">' + tr.dot + ' ' + tr.label + '</div>' +
+        '<div class="sc-team-members">' + escapeHtmlText(tr.memberNames.join("·")) + '</div>' +
+        '</td>';
+      for (var h2 = startHole; h2 <= endHole; h2++) {
+        var val = tr.holeVals[h2 - 1];
+        if (val !== "") {
+          halfSum += val;
+          filled++;
+          var cls = val > 0 ? "sc-bet-pos" : (val < 0 ? "sc-bet-neg" : "");
+          html += '<td class="' + cls + '">' + formatSignedBet(val) + '</td>';
+        } else {
+          html += '<td style="color:#adb5bd;">.</td>';
+        }
       }
-    }
-    var sumCls = "";
-    var sumTxt = "-";
-    if (filled > 0) {
-      halfSum = Math.round(halfSum * 100) / 100;
-      sumTxt = formatSignedBet(halfSum);
-      sumCls = halfSum > 0 ? " sc-bet-pos" : (halfSum < 0 ? " sc-bet-neg" : "");
-    }
-    html += '<td class="sc-col-sum' + sumCls + '">' + sumTxt + '</td></tr>';
-  });
+      var sumCls = "";
+      var sumTxt = "-";
+      if (filled > 0) {
+        halfSum = Math.round(halfSum * 100) / 100;
+        sumTxt = formatSignedBet(halfSum);
+        sumCls = halfSum > 0 ? " sc-bet-pos" : (halfSum < 0 ? " sc-bet-neg" : "");
+      }
+      html += '<td class="sc-col-sum' + sumCls + '">' + sumTxt + '</td></tr>';
+    });
+  } else {
+    var players = (roundState && roundState.players) ? roundState.players : [];
+    var showFixedTeamBh = isFixedTeamDisplayActive(roundState);
+    players.forEach(function (p) {
+      var bets = Array.isArray(p.bets) ? p.bets : [];
+      var halfSum = 0;
+      var filled = 0;
+      html += '<tr><td class="sc-col-name">' + (showFixedTeamBh ? getTeamDotHtml(p.team) : "") + escapeHtmlText(p.name) + '</td>';
+      for (var h2 = startHole; h2 <= endHole; h2++) {
+        var val = normalizeBetVal(bets[h2 - 1]);
+        if (val !== "") {
+          halfSum += val;
+          filled++;
+          var cls = val > 0 ? "sc-bet-pos" : (val < 0 ? "sc-bet-neg" : "");
+          html += '<td class="' + cls + '">' + formatSignedBet(val) + '</td>';
+        } else {
+          html += '<td style="color:#adb5bd;">.</td>';
+        }
+      }
+      var sumCls = "";
+      var sumTxt = "-";
+      if (filled > 0) {
+        halfSum = Math.round(halfSum * 100) / 100;
+        sumTxt = formatSignedBet(halfSum);
+        sumCls = halfSum > 0 ? " sc-bet-pos" : (halfSum < 0 ? " sc-bet-neg" : "");
+      }
+      html += '<td class="sc-col-sum' + sumCls + '">' + sumTxt + '</td></tr>';
+    });
+  }
 
   html += '</tbody></table>';
   return html;
@@ -3890,29 +4170,37 @@ function renderScorecardModalBody() {
     var showFixedTeamTot = isFixedTeamDisplayActive(roundState);
     var scUnit = getGameBetUnitSuffix(roundState);
     bodyHtml += '<div class="sc-bet-tot-list">';
-    (roundState.players || []).forEach(function (p) {
-      var bs = calcPlayerBetSummary(p);
-      var totDot = showFixedTeamTot ? getTeamDotHtml(p.team) : "";
-      if (scCfg.mode === "skins" && potInfo && bs.filled > 0) {
-        var netVal = Math.round((bs.sum - potInfo.perPlayer) * 100) / 100;
-        if (Object.is(netVal, -0)) netVal = 0;
-        var netCls = netVal > 0 ? "sc-bet-pos" : (netVal < 0 ? "sc-bet-neg" : "");
-        bodyHtml += '<div class="sc-bet-tot-row"><span>' + totDot + escapeHtmlText(p.name) + '</span>' +
-          '<span class="sc-bet-tot-vals"><span class="sc-bet-won">획득 ' + formatSignedBet(bs.sum) + '불</span>' +
-          '<span class="sc-bet-net ' + netCls + '">순손익 ' + formatSignedBet(netVal) + '불</span></span></div>';
-      } else {
-        var valTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + scUnit) : "-";
-        var cls = bs.filled > 0 ? (bs.sum > 0 ? "sc-bet-pos" : (bs.sum < 0 ? "sc-bet-neg" : "")) : "";
-        bodyHtml += '<div class="sc-bet-tot-row"><span>' + totDot + escapeHtmlText(p.name) + '</span><span class="' + cls + '">' + valTxt + '</span></div>';
-      }
-    });
-    var teamTot = calcTeamBetTotals(roundState.players || [], roundState);
-    if (teamTot.hasTeams) {
-      if (teamTot.redCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + scUnit + '</span></div>';
-      }
-      if (teamTot.blueCount > 0) {
-        bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 B팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + scUnit + '</span></div>';
+    if (isFixedTeamBetBoard(roundState)) {
+      var scTeamRows = getFixedTeamBetRows(roundState) || [];
+      scTeamRows.forEach(function (tr) {
+        var rowCls = (tr.key === "red") ? "red" : "blue";
+        bodyHtml += '<div class="sc-bet-team-row ' + rowCls + '"><span>' + tr.dot + ' ' + tr.label + ' (' + escapeHtmlText(tr.memberNames.join(" · ")) + ')</span><span>' + (tr.filled > 0 ? (formatSignedBet(tr.totalSum) + scUnit) : "-") + '</span></div>';
+      });
+    } else {
+      (roundState.players || []).forEach(function (p) {
+        var bs = calcPlayerBetSummary(p);
+        var totDot = showFixedTeamTot ? getTeamDotHtml(p.team) : "";
+        if (scCfg.mode === "skins" && potInfo && bs.filled > 0) {
+          var netVal = Math.round((bs.sum - potInfo.perPlayer) * 100) / 100;
+          if (Object.is(netVal, -0)) netVal = 0;
+          var netCls = netVal > 0 ? "sc-bet-pos" : (netVal < 0 ? "sc-bet-neg" : "");
+          bodyHtml += '<div class="sc-bet-tot-row"><span>' + totDot + escapeHtmlText(p.name) + '</span>' +
+            '<span class="sc-bet-tot-vals"><span class="sc-bet-won">획득 ' + formatSignedBet(bs.sum) + '불</span>' +
+            '<span class="sc-bet-net ' + netCls + '">순손익 ' + formatSignedBet(netVal) + '불</span></span></div>';
+        } else {
+          var valTxt = bs.filled > 0 ? (formatSignedBet(bs.sum) + scUnit) : "-";
+          var cls = bs.filled > 0 ? (bs.sum > 0 ? "sc-bet-pos" : (bs.sum < 0 ? "sc-bet-neg" : "")) : "";
+          bodyHtml += '<div class="sc-bet-tot-row"><span>' + totDot + escapeHtmlText(p.name) + '</span><span class="' + cls + '">' + valTxt + '</span></div>';
+        }
+      });
+      var teamTot = calcTeamBetTotals(roundState.players || [], roundState);
+      if (teamTot.hasTeams) {
+        if (teamTot.redCount > 0) {
+          bodyHtml += '<div class="sc-bet-team-row red"><span>🔴 A팀 (' + teamTot.redCount + '명)</span><span>' + formatSignedBet(teamTot.redSum) + scUnit + '</span></div>';
+        }
+        if (teamTot.blueCount > 0) {
+          bodyHtml += '<div class="sc-bet-team-row blue"><span>🔵 B팀 (' + teamTot.blueCount + '명)</span><span>' + formatSignedBet(teamTot.blueSum) + scUnit + '</span></div>';
+        }
       }
     }
     bodyHtml += '</div>';
@@ -4239,17 +4527,22 @@ function generateScorecardCanvas() {
 // Render high-resolution (1200px wide) PNG Bet / Side-Game Card for KakaoTalk sharing
 function generateBetCardCanvas() {
   var players = (roundState && roundState.players) ? roundState.players : [];
+  var useTeamBoard = isFixedTeamBetBoard(roundState);
+  var teamRows = useTeamBoard ? (getFixedTeamBetRows(roundState) || []) : null;
   var teamTot = calcTeamBetTotals(players, roundState);
   var betMemos = getFilledHoleMemos();
   var teamRowsCount = (teamTot.redCount > 0 ? 1 : 0) + (teamTot.blueCount > 0 ? 1 : 0);
+  var rowCount = useTeamBoard ? teamRows.length : players.length;
   var W = 1200;
   var pad = 36;
-  var rowH = 54;
+  var rowH = useTeamBoard ? 68 : 54;
   var headerH = 126;
   var sectionTitleH = 40;
   var tableHeadH = 48;
-  var halfTableH = sectionTitleH + tableHeadH + (players.length * rowH) + 22;
-  var summaryH = 44 + (players.length * 56) + (teamRowsCount > 0 ? (teamRowsCount * 56 + 10) : 0) + 26;
+  var halfTableH = sectionTitleH + tableHeadH + (rowCount * rowH) + 22;
+  var summaryH = useTeamBoard
+    ? (44 + (teamRows.length * 60) + 26)
+    : (44 + (players.length * 56) + (teamRowsCount > 0 ? (teamRowsCount * 56 + 10) : 0) + 26);
   var memoSectionH = betMemos.length > 0 ? (44 + betMemos.length * 46 + 16) : 0;
   var footerH = 44;
   var H = headerH + (halfTableH * 2) + summaryH + memoSectionH + footerH + pad;
@@ -4297,10 +4590,10 @@ function generateBetCardCanvas() {
     y += sectionTitleH;
 
     var tableW = W - pad * 2;
-    var nameColW = 190;
+    var nameColW = useTeamBoard ? 240 : 190;
     var sumColW = 148;
     var holeColW = (tableW - nameColW - sumColW) / 9;
-    var bodyH = tableHeadH + players.length * rowH;
+    var bodyH = tableHeadH + rowCount * rowH;
 
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(pad, y, tableW, bodyH);
@@ -4313,65 +4606,120 @@ function generateBetCardCanvas() {
     ctx.fillStyle = "#ffffff";
     ctx.font = "800 21px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("이름", pad + nameColW / 2, y + tableHeadH / 2);
+    ctx.fillText(useTeamBoard ? "팀" : "이름", pad + nameColW / 2, y + tableHeadH / 2);
     for (var i = 0; i < 9; i++) {
       ctx.fillText(String(startHole + i), pad + nameColW + i * holeColW + holeColW / 2, y + tableHeadH / 2);
     }
     ctx.fillText(sumLabel, pad + nameColW + 9 * holeColW + sumColW / 2, y + tableHeadH / 2);
     y += tableHeadH;
 
-    players.forEach(function (pl, pIdx) {
-      if (pIdx % 2 === 1) {
-        ctx.fillStyle = "#f8f9fa";
-        ctx.fillRect(pad, y, tableW, rowH);
-      }
-      ctx.strokeStyle = "#dee2e6";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(pad, y);
-      ctx.lineTo(pad + tableW, y);
-      ctx.stroke();
+    if (useTeamBoard) {
+      teamRows.forEach(function (tr, tIdx) {
+        if (tIdx % 2 === 1) {
+          ctx.fillStyle = "#f8f9fa";
+          ctx.fillRect(pad, y, tableW, rowH);
+        }
+        ctx.strokeStyle = "#dee2e6";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(pad + tableW, y);
+        ctx.stroke();
 
-      ctx.fillStyle = "#212529";
-      ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText((isFixedTeamDisplayActive(roundState) ? getTeamPrefixText(pl.team) : "") + pl.name.slice(0, 9), pad + 16, y + rowH / 2);
+        ctx.fillStyle = (tr.key === "red") ? "#c92a2a" : "#1864ab";
+        ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(tr.dot + " " + tr.label, pad + 16, y + rowH * 0.34);
+        ctx.fillStyle = "#495057";
+        ctx.font = "700 17px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.fillText(tr.memberNames.join(" · "), pad + 16, y + rowH * 0.72);
 
-      var bets = Array.isArray(pl.bets) ? pl.bets : [];
-      var halfSum = 0;
-      var filled = 0;
-      ctx.textAlign = "center";
-
-      for (var i2 = 0; i2 < 9; i2++) {
-        var val = normalizeBetVal(bets[startHole - 1 + i2]);
-        var cx = pad + nameColW + i2 * holeColW + holeColW / 2;
-        var cy = y + rowH / 2;
-        if (val !== "") {
-          halfSum += val;
-          filled++;
-          ctx.fillStyle = val > 0 ? "#1971c2" : (val < 0 ? "#c92a2a" : "#495057");
-          ctx.font = "800 21px -apple-system, sans-serif";
-          ctx.fillText(formatSignedBet(val), cx, cy);
+        var halfSum = 0;
+        var filled = 0;
+        ctx.textAlign = "center";
+        for (var i2 = 0; i2 < 9; i2++) {
+          var val = tr.holeVals[startHole - 1 + i2];
+          var cx = pad + nameColW + i2 * holeColW + holeColW / 2;
+          var cy = y + rowH / 2;
+          if (val !== "") {
+            halfSum += val;
+            filled++;
+            ctx.fillStyle = val > 0 ? "#1971c2" : (val < 0 ? "#c92a2a" : "#495057");
+            ctx.font = "800 21px -apple-system, sans-serif";
+            ctx.fillText(formatSignedBet(val), cx, cy);
+          } else {
+            ctx.fillStyle = "#adb5bd";
+            ctx.font = "600 20px -apple-system, sans-serif";
+            ctx.fillText("-", cx, cy);
+          }
+        }
+        var sumX = pad + nameColW + 9 * holeColW + sumColW / 2;
+        if (filled > 0) {
+          halfSum = Math.round(halfSum * 100) / 100;
+          ctx.fillStyle = halfSum > 0 ? "#1971c2" : (halfSum < 0 ? "#c92a2a" : "#343a40");
+          ctx.font = "800 22px -apple-system, sans-serif";
+          ctx.fillText(formatSignedBet(halfSum), sumX, y + rowH / 2);
         } else {
           ctx.fillStyle = "#adb5bd";
           ctx.font = "600 20px -apple-system, sans-serif";
-          ctx.fillText("-", cx, cy);
+          ctx.fillText("-", sumX, y + rowH / 2);
         }
-      }
+        y += rowH;
+      });
+    } else {
+      players.forEach(function (pl, pIdx) {
+        if (pIdx % 2 === 1) {
+          ctx.fillStyle = "#f8f9fa";
+          ctx.fillRect(pad, y, tableW, rowH);
+        }
+        ctx.strokeStyle = "#dee2e6";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(pad + tableW, y);
+        ctx.stroke();
 
-      var sumX = pad + nameColW + 9 * holeColW + sumColW / 2;
-      if (filled > 0) {
-        halfSum = Math.round(halfSum * 100) / 100;
-        ctx.fillStyle = halfSum > 0 ? "#1971c2" : (halfSum < 0 ? "#c92a2a" : "#343a40");
-        ctx.font = "800 22px -apple-system, sans-serif";
-        ctx.fillText(formatSignedBet(halfSum), sumX, y + rowH / 2);
-      } else {
-        ctx.fillStyle = "#adb5bd";
-        ctx.font = "600 20px -apple-system, sans-serif";
-        ctx.fillText("-", sumX, y + rowH / 2);
-      }
-      y += rowH;
-    });
+        ctx.fillStyle = "#212529";
+        ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText((isFixedTeamDisplayActive(roundState) ? getTeamPrefixText(pl.team) : "") + pl.name.slice(0, 9), pad + 16, y + rowH / 2);
+
+        var bets = Array.isArray(pl.bets) ? pl.bets : [];
+        var halfSum = 0;
+        var filled = 0;
+        ctx.textAlign = "center";
+
+        for (var i2 = 0; i2 < 9; i2++) {
+          var val = normalizeBetVal(bets[startHole - 1 + i2]);
+          var cx = pad + nameColW + i2 * holeColW + holeColW / 2;
+          var cy = y + rowH / 2;
+          if (val !== "") {
+            halfSum += val;
+            filled++;
+            ctx.fillStyle = val > 0 ? "#1971c2" : (val < 0 ? "#c92a2a" : "#495057");
+            ctx.font = "800 21px -apple-system, sans-serif";
+            ctx.fillText(formatSignedBet(val), cx, cy);
+          } else {
+            ctx.fillStyle = "#adb5bd";
+            ctx.font = "600 20px -apple-system, sans-serif";
+            ctx.fillText("-", cx, cy);
+          }
+        }
+
+        var sumX = pad + nameColW + 9 * holeColW + sumColW / 2;
+        if (filled > 0) {
+          halfSum = Math.round(halfSum * 100) / 100;
+          ctx.fillStyle = halfSum > 0 ? "#1971c2" : (halfSum < 0 ? "#c92a2a" : "#343a40");
+          ctx.font = "800 22px -apple-system, sans-serif";
+          ctx.fillText(formatSignedBet(halfSum), sumX, y + rowH / 2);
+        } else {
+          ctx.fillStyle = "#adb5bd";
+          ctx.font = "600 20px -apple-system, sans-serif";
+          ctx.fillText("-", sumX, y + rowH / 2);
+        }
+        y += rowH;
+      });
+    }
 
     ctx.strokeStyle = "#e9ecef";
     ctx.lineWidth = 1;
@@ -4397,69 +4745,87 @@ function generateBetCardCanvas() {
   curY += 40;
 
   var cardUnit = getGameBetUnitSuffix(roundState);
-  players.forEach(function (pl) {
-    var bs = calcPlayerBetSummary(pl);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(pad, curY, W - pad * 2, 48);
-    ctx.strokeStyle = "#dee2e6";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(pad, curY, W - pad * 2, 48);
+  if (useTeamBoard) {
+    teamRows.forEach(function (tr) {
+      var isRed = (tr.key === "red");
+      ctx.fillStyle = isRed ? "#fff5f5" : "#e7f5ff";
+      ctx.fillRect(pad, curY, W - pad * 2, 52);
+      ctx.strokeStyle = isRed ? "#ffa8a8" : "#74c0fc";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, curY, W - pad * 2, 52);
+      ctx.fillStyle = isRed ? "#c92a2a" : "#1864ab";
+      ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(tr.dot + " " + tr.label + " (" + tr.memberNames.join(" · ") + ")", pad + 20, curY + 26);
+      ctx.textAlign = "right";
+      ctx.fillText(tr.filled > 0 ? (formatSignedBet(tr.totalSum) + cardUnit + "  (" + tr.filled + "H)") : "미입력", W - pad - 20, curY + 26);
+      curY += 60;
+    });
+  } else {
+    players.forEach(function (pl) {
+      var bs = calcPlayerBetSummary(pl);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(pad, curY, W - pad * 2, 48);
+      ctx.strokeStyle = "#dee2e6";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad, curY, W - pad * 2, 48);
 
-    ctx.fillStyle = "#212529";
-    ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText((isFixedTeamDisplayActive(roundState) ? getTeamPrefixText(pl.team) : "") + pl.name, pad + 20, curY + 24);
+      ctx.fillStyle = "#212529";
+      ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText((isFixedTeamDisplayActive(roundState) ? getTeamPrefixText(pl.team) : "") + pl.name, pad + 20, curY + 24);
 
-    ctx.textAlign = "right";
-    if (bs.filled > 0) {
-      if (betCfgCard.mode === "skins" && potCard) {
-        var netP = Math.round((bs.sum - potCard.perPlayer) * 100) / 100;
-        if (Object.is(netP, -0)) netP = 0;
-        ctx.fillStyle = netP > 0 ? "#1971c2" : (netP < 0 ? "#c92a2a" : "#343a40");
-        ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-        ctx.fillText("획득 " + formatSignedBet(bs.sum) + "불  ·  순손익 " + formatSignedBet(netP) + "불", W - pad - 20, curY + 24);
+      ctx.textAlign = "right";
+      if (bs.filled > 0) {
+        if (betCfgCard.mode === "skins" && potCard) {
+          var netP = Math.round((bs.sum - potCard.perPlayer) * 100) / 100;
+          if (Object.is(netP, -0)) netP = 0;
+          ctx.fillStyle = netP > 0 ? "#1971c2" : (netP < 0 ? "#c92a2a" : "#343a40");
+          ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+          ctx.fillText("획득 " + formatSignedBet(bs.sum) + "불  ·  순손익 " + formatSignedBet(netP) + "불", W - pad - 20, curY + 24);
+        } else {
+          ctx.fillStyle = bs.sum > 0 ? "#1971c2" : (bs.sum < 0 ? "#c92a2a" : "#343a40");
+          ctx.font = "800 25px -apple-system, sans-serif";
+          ctx.fillText(formatSignedBet(bs.sum) + cardUnit + "  (" + bs.filled + "H)", W - pad - 20, curY + 24);
+        }
       } else {
-        ctx.fillStyle = bs.sum > 0 ? "#1971c2" : (bs.sum < 0 ? "#c92a2a" : "#343a40");
-        ctx.font = "800 25px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-        ctx.fillText(formatSignedBet(bs.sum) + cardUnit + "  (" + bs.filled + "H)", W - pad - 20, curY + 24);
+        ctx.fillStyle = "#868e96";
+        ctx.font = "700 21px -apple-system, sans-serif";
+        ctx.fillText("미입력", W - pad - 20, curY + 24);
       }
-    } else {
-      ctx.fillStyle = "#868e96";
-      ctx.font = "700 21px -apple-system, sans-serif";
-      ctx.fillText("미입력", W - pad - 20, curY + 24);
-    }
-    curY += 56;
-  });
+      curY += 56;
+    });
 
-  if (teamTot.hasTeams) {
-    curY += 10;
-    if (teamTot.redCount > 0) {
-      ctx.fillStyle = "#fff5f5";
-      ctx.fillRect(pad, curY, W - pad * 2, 48);
-      ctx.strokeStyle = "#ffa8a8";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(pad, curY, W - pad * 2, 48);
-      ctx.fillStyle = "#c92a2a";
-      ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText("🔴 A팀 합계 (" + teamTot.redCount + "명)", pad + 20, curY + 24);
-      ctx.textAlign = "right";
-      ctx.fillText(formatSignedBet(teamTot.redSum) + cardUnit, W - pad - 20, curY + 24);
-      curY += 56;
-    }
-    if (teamTot.blueCount > 0) {
-      ctx.fillStyle = "#e7f5ff";
-      ctx.fillRect(pad, curY, W - pad * 2, 48);
-      ctx.strokeStyle = "#74c0fc";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(pad, curY, W - pad * 2, 48);
-      ctx.fillStyle = "#1864ab";
-      ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText("🔵 B팀 합계 (" + teamTot.blueCount + "명)", pad + 20, curY + 24);
-      ctx.textAlign = "right";
-      ctx.fillText(formatSignedBet(teamTot.blueSum) + cardUnit, W - pad - 20, curY + 24);
-      curY += 56;
+    if (teamTot.hasTeams) {
+      curY += 10;
+      if (teamTot.redCount > 0) {
+        ctx.fillStyle = "#fff5f5";
+        ctx.fillRect(pad, curY, W - pad * 2, 48);
+        ctx.strokeStyle = "#ffa8a8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, curY, W - pad * 2, 48);
+        ctx.fillStyle = "#c92a2a";
+        ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("🔴 A팀 합계 (" + teamTot.redCount + "명)", pad + 20, curY + 24);
+        ctx.textAlign = "right";
+        ctx.fillText(formatSignedBet(teamTot.redSum) + cardUnit, W - pad - 20, curY + 24);
+        curY += 56;
+      }
+      if (teamTot.blueCount > 0) {
+        ctx.fillStyle = "#e7f5ff";
+        ctx.fillRect(pad, curY, W - pad * 2, 48);
+        ctx.strokeStyle = "#74c0fc";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, curY, W - pad * 2, 48);
+        ctx.fillStyle = "#1864ab";
+        ctx.font = "800 23px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("🔵 B팀 합계 (" + teamTot.blueCount + "명)", pad + 20, curY + 24);
+        ctx.textAlign = "right";
+        ctx.fillText(formatSignedBet(teamTot.blueSum) + cardUnit, W - pad - 20, curY + 24);
+        curY += 56;
+      }
     }
   }
 

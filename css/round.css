@@ -1934,6 +1934,62 @@
   background: #ebfbee;
 }
 
+.br-team-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  min-width: 0;
+}
+
+.br-team-chip.is-win {
+  border-color: #2f9e44;
+  background: #ebfbee;
+}
+
+.br-tc-top,
+.bk-tc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+}
+
+.br-tc-title,
+.bk-tc-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #212529;
+  white-space: nowrap;
+}
+
+.br-tc-members,
+.bk-tc-members {
+  font-size: 11px;
+  font-weight: 700;
+  color: #495057;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.br-tc-members b,
+.bk-tc-members b {
+  color: #212529;
+  font-weight: 900;
+}
+
+.bk-player-chip.is-team-chip {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 10px;
+}
+
 .br-pc-name-wrap {
   display: inline-flex;
   align-items: baseline;
@@ -2641,6 +2697,38 @@
 #miniScorecardWrap.mode-bet .mini-sc-table td.msc-col-name,
 #miniScorecardWrap.mode-bet .mini-sc-table td.msc-col-sum {
   background: #f0f6ff;
+}
+
+.mini-sc-table.is-team-bet .msc-col-name {
+  width: 82px;
+  min-width: 82px;
+  max-width: 82px;
+  padding: 3px 4px;
+  line-height: 1.15;
+}
+
+.sc-table.is-team-bet .sc-col-name {
+  width: 82px;
+  padding: 4px 5px;
+  line-height: 1.2;
+}
+
+.msc-team-lbl,
+.sc-team-lbl {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #212529;
+  white-space: nowrap;
+}
+
+.msc-team-members,
+.sc-team-members {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #495057;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 5-Stick Orange Draw Tube Results (2 Red, 2 Green, 1 Black) */
