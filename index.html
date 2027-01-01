@@ -8,14 +8,14 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231ci">
+  <meta name="app-version" content="20261231cj">
   <title>Golf Round · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Round">
-  <link rel="manifest" href="manifest.json?v=20261231ci">
+  <link rel="manifest" href="manifest.json?v=20261231cj">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231ci">
-  <link rel="stylesheet" href="css/round.css?v=20261231ci">
+  <link rel="stylesheet" href="css/app.css?v=20261231cj">
+  <link rel="stylesheet" href="css/round.css?v=20261231cj">
 </head>
 
 <body>
@@ -279,7 +279,7 @@
                   onclick="toggleSetupTeamHdcp()">핸디 OFF</button>
               </div>
             </div>
-            <div class="rs-skins-hint" style="color:#1e40af;">• 니어, 롱기도 따로 선정한다면 경기 중에 메모에 적어놓으세요</div>
+            <div class="rs-skins-hint" style="color:#1e40af;">• 니어, 롱기는 홀 결과 팝업이나 내기수정에서 우승자를 선택할 수 있습니다</div>
             <div class="rs-hdcp-holes-box is-team" id="rsTeamHdcpHolesBox" style="display:none;"></div>
           </div>
         </div>
@@ -535,7 +535,7 @@
         </div>
       </div>
       <div class="br-footer">
-        <button type="button" class="br-btn br-btn-edit" onclick="editBetFromResultPopup()">✏️ 내기수정</button>
+        <button type="button" class="br-btn br-btn-edit" id="brEditBetBtn" onclick="editBetFromResultPopup()">✏️ 내기수정</button>
         <button type="button" class="br-btn br-btn-ok" onclick="closeBetResultPopup()">확인</button>
         <button type="button" class="br-btn br-btn-next" id="brNextHoleBtn" onclick="nextHoleFromResultPopup()">다음 홀 ▶</button>
       </div>
@@ -970,8 +970,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231ci"></script>
-  <script src="js/gps-map.js?v=20261231ci"></script>
+  <script src="js/round-app.js?v=20261231cj"></script>
+  <script src="js/gps-map.js?v=20261231cj"></script>
 </body>
 
 </html>
