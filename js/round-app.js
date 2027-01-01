@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cv";
+var APP_BUILD_VERSION = "20261231cw";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -5502,33 +5502,65 @@ function renderDrawTubeMarkup(names, drawnSticks) {
     if (remain[t0] > 0) remain[t0]--;
   }
   var hasOtherColors = (groups.red.length + groups.green.length > 0);
-  var jokerJoinDot = (getDrawJokerTeamColor(drawnSticks.slice(0, drawnCount)) === "red") ? "🔴" : "🟢";
+  var jokerTeamColor = getDrawJokerTeamColor(drawnSticks.slice(0, drawnCount));
+  var jokerJoinDot = (jokerTeamColor === "red") ? "🔴" : "🟢";
 
-  var rowsHtml = '<div class="dt-stick-list">';
+  var items = [];
   for (var i = 0; i < drawnCount; i++) {
     var tip = drawnSticks[i];
     if (!DT_STICK_META[tip]) continue;
-    var meta = DT_STICK_META[tip];
-    var badgeTxt = (tip === "black" && hasOtherColors) ? (meta.label + " (" + jokerJoinDot + "팀)") : meta.label;
-    rowsHtml += '<div class="dt-stick-row tip-' + tip + '">' +
-      '<span class="dt-stick-name">' + escapeHtmlText(names[i]) + '</span>' +
-      buildOrangeStickSvg(tip, false) +
-      '<span class="dt-stick-badge tip-' + tip + '">' + badgeTxt + '</span>' +
-      '</div>';
+    var effectiveTeam = (tip === "black") ? (hasOtherColors ? jokerTeamColor : "black") : tip;
+    items.push({ idx: i, name: names[i], tip: tip, effectiveTeam: effectiveTeam });
   }
+
+  var teamOrder = (items.length > 0 && items[0].effectiveTeam === "green")
+    ? ["green", "red", "black"]
+    : ["red", "green", "black"];
+
+  var groupedByTeam = { red: [], green: [], black: [] };
+  items.forEach(function (it) {
+    if (groupedByTeam[it.effectiveTeam]) groupedByTeam[it.effectiveTeam].push(it);
+  });
+
+  var rowsHtml = '<div class="dt-stick-list">';
+  var prevTeam = "";
+  teamOrder.forEach(function (teamKey) {
+    var teamItems = groupedByTeam[teamKey];
+    for (var ti = 0; ti < teamItems.length; ti++) {
+      var item = teamItems[ti];
+      var meta = DT_STICK_META[item.tip];
+      var badgeTxt = (item.tip === "black" && hasOtherColors) ? (meta.label + " (" + jokerJoinDot + "팀)") : meta.label;
+      var rowCls = "dt-stick-row tip-" + item.tip;
+      if (item.tip === "black" && hasOtherColors) {
+        rowCls += " join-" + jokerTeamColor;
+      }
+      if (prevTeam && prevTeam !== item.effectiveTeam) {
+        rowCls += " is-team-break";
+      }
+      prevTeam = item.effectiveTeam;
+      rowsHtml += '<div class="' + rowCls + '">' +
+        '<span class="dt-stick-name">' + escapeHtmlText(item.name) + '</span>' +
+        buildOrangeStickSvg(item.tip, false) +
+        '<span class="dt-stick-badge tip-' + item.tip + '">' + badgeTxt + '</span>' +
+        '</div>';
+    }
+  });
   rowsHtml += '</div>';
 
   var summaryParts = [];
-  ["red", "green", "black"].forEach(function (k) {
-    if (groups[k].length > 0) {
-      if (k === "black" && hasOtherColors) {
-        summaryParts.push(DT_STICK_META.black.dot + " 검정(" + groups.black.map(escapeHtmlText).join(", ") + " → " + jokerJoinDot + "팀 합류)");
-      } else {
-        summaryParts.push(DT_STICK_META[k].dot + " " + DT_STICK_META[k].label + "(" + groups[k].map(escapeHtmlText).join(", ") + ")");
-      }
+  teamOrder.forEach(function (teamKey) {
+    var teamItems = groupedByTeam[teamKey];
+    if (teamItems.length === 0) return;
+    var memberLabels = teamItems.map(function (it) {
+      return escapeHtmlText(it.name) + (it.tip === "black" ? "⚫" : "");
+    });
+    if (teamKey === "black") {
+      summaryParts.push(DT_STICK_META.black.dot + " 검정(" + memberLabels.join(", ") + ")");
+    } else {
+      summaryParts.push(DT_STICK_META[teamKey].dot + " " + DT_STICK_META[teamKey].label + "(" + memberLabels.join(", ") + ")");
     }
   });
-  var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join(" · ") + '</div>';
+  var summaryHtml = '<div class="dt-stick-summary">' + summaryParts.join("  vs  ") + '</div>';
 
   var leftovers = [];
   ["red", "green", "black"].forEach(function (k) {
