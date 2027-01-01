@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dw";
+var APP_BUILD_VERSION = "20261231dx";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1872,6 +1872,7 @@ function renderHole(holeNum, scrollMiniSc) {
   if (!roundState) return;
   var h = Math.max(1, Math.min(18, Number(holeNum) || 1));
   var holeChanged = (h !== currentHole) || !!scrollMiniSc;
+  if (holeChanged && typeof closeDrawRemindModal === "function") closeDrawRemindModal();
   currentHole = h;
 
   var titleEl = document.getElementById("holeTitle");
@@ -2355,16 +2356,64 @@ function prevHole() {
   if (currentHole > 1) renderHole(currentHole - 1, true);
 }
 
-function saveAndNextHole() {
-  if (isLiveViewerMode) {
-    if (currentHole < 18) {
-      renderHole(currentHole + 1, true);
-    } else {
-      openScorecardModal(miniBoardMode === "bet" ? "bet" : "score");
+function needsDrawBeforeNextHole(h) {
+  if (isLiveViewerMode || !roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return false;
+  var cfg = ensureGameConfig(roundState);
+  if (cfg.mode !== "team" || cfg.teamType !== "draw") return false;
+  if (!isHoleFilled(h)) return false;
+  if (ensureBetManualHoles(roundState)[h - 1]) return false;
+  var drawInfo = getEffectiveHoleDrawInfo(roundState, h - 1);
+  if (drawInfo && Array.isArray(drawInfo.draw) && drawInfo.draw.length >= roundState.players.length) {
+    var allValid = true;
+    for (var i = 0; i < roundState.players.length; i++) {
+      var sv = drawInfo.draw[i];
+      if (sv !== "red" && sv !== "green" && sv !== "black") {
+        allValid = false;
+        break;
+      }
     }
+    if (allValid) return false;
+  }
+  return true;
+}
+
+function openDrawRemindModal(h) {
+  var modal = document.getElementById("drawRemindModal");
+  if (!modal) {
+    proceedSaveAndNextHole();
     return;
   }
-  saveActiveRoundToStorage();
+  var titleEl = document.getElementById("drawRemindTitle");
+  var msgEl = document.getElementById("drawRemindMsg");
+  var skipBtn = document.getElementById("drawRemindSkipBtn");
+  if (titleEl) titleEl.textContent = h + "H 뽑기통을 아직 안 뽑았습니다";
+  if (msgEl) {
+    msgEl.innerHTML = (h < 18)
+      ? ("<b>" + h + "H 점수는 저장되었습니다.</b><br>뽑기통을 뽑으면 팀·승부가 자동 계산됩니다.<br>실물 사용·건너뛰기는 <b style=\"white-space:nowrap;\">그냥 다음 홀</b>을 눌러 주세요.")
+      : ("<b>18H 점수는 저장되었습니다.</b><br>뽑기통을 뽑으면 마지막 홀 승부와 합계가 자동 계산됩니다.<br>건너뛰기는 <b style=\"white-space:nowrap;\">그냥 카드 보기</b>를 눌러 주세요.");
+  }
+  if (skipBtn) skipBtn.textContent = (h < 18) ? "그냥 다음 홀" : "그냥 카드 보기";
+  modal.style.display = "flex";
+}
+
+function closeDrawRemindModal() {
+  var modal = document.getElementById("drawRemindModal");
+  if (modal) modal.style.display = "none";
+}
+
+function openDrawTubeFromRemindModal() {
+  closeDrawRemindModal();
+  if (!roundState || isLiveViewerMode) return;
+  openDrawTubeModal();
+}
+
+function skipDrawAndProceedNextHole() {
+  closeDrawRemindModal();
+  if (!roundState || isLiveViewerMode) return;
+  proceedSaveAndNextHole();
+}
+
+function proceedSaveAndNextHole() {
   if (currentHole < 18) {
     var savedHole = currentHole;
     if (typeof stopShotMeasureOnSave === "function") {
@@ -2377,6 +2426,9 @@ function saveAndNextHole() {
     renderHole(savedHole + 1, true);
     showToast("✅ " + savedHole + "H 저장 완료! → " + (savedHole + 1) + "H 이동" + missingWarn, prevMissing.length > 0 ? 3800 : 2500);
   } else {
+    if (typeof stopShotMeasureOnSave === "function") {
+      stopShotMeasureOnSave(18);
+    }
     var allMissing18 = getMissingHolesList(18);
     if (allMissing18.length > 0) {
       showToast("✅ 18H 저장 완료!\n⚠️ 미입력 홀(" + allMissing18.map(function (m) { return m + "H"; }).join(", ") + ")을 확인해주세요.", 4000);
@@ -2385,6 +2437,23 @@ function saveAndNextHole() {
     }
     openScorecardModal();
   }
+}
+
+function saveAndNextHole() {
+  if (isLiveViewerMode) {
+    if (currentHole < 18) {
+      renderHole(currentHole + 1, true);
+    } else {
+      openScorecardModal(miniBoardMode === "bet" ? "bet" : "score");
+    }
+    return;
+  }
+  saveActiveRoundToStorage();
+  if (needsDrawBeforeNextHole(currentHole)) {
+    openDrawRemindModal(currentHole);
+    return;
+  }
+  proceedSaveAndNextHole();
 }
 
 var miniBoardMode = "score"; // "score" | "bet"
@@ -3194,6 +3263,7 @@ function applyPlayerNamesFromModal() {
   recordFrequentPlayers(newPlayers);
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
+  if (typeof closeDrawRemindModal === "function") closeDrawRemindModal();
   renderHole(currentHole, false);
   showScorecardScreen();
   showToast(wasEditMode ? "✅ 경기 설정이 적용되었습니다." : "⛳ 경기를 시작합니다!", 1800);
@@ -3223,6 +3293,7 @@ function confirmAndExecuteNewRound() {
   }
   if (typeof closeBuddyPickerModal === "function") closeBuddyPickerModal();
   if (typeof closeMultPickerModal === "function") closeMultPickerModal();
+  if (typeof closeDrawRemindModal === "function") closeDrawRemindModal();
   var curCourseKey = roundState.courseKey || DEFAULT_FALLBACK_COURSE_KEY;
   var curTeeKey = roundState.teeKey || "white";
   roundState = createDefaultRoundState(curCourseKey);
@@ -6011,6 +6082,7 @@ function enterLiveViewerMode(roomId) {
   liveViewerRoomId = roomId;
   liveViewerHasLoadedOnce = false;
   liveViewerLocalTeeSet = false;
+  if (typeof closeDrawRemindModal === "function") closeDrawRemindModal();
   applyLiveViewerUiChrome(true);
   showScorecardScreen();
   setLiveViewerStatus("연결 중...", false);
@@ -6061,6 +6133,7 @@ function resetToFreshDayRound(showNotice) {
   if (typeof closeScorecardModal === "function") closeScorecardModal();
   if (typeof closeDrawTubeModal === "function") closeDrawTubeModal();
   if (typeof closeMultPickerModal === "function") closeMultPickerModal();
+  if (typeof closeDrawRemindModal === "function") closeDrawRemindModal();
   if (typeof closeCoursePickerModal === "function") closeCoursePickerModal();
   if (typeof closeLiveShareModal === "function") closeLiveShareModal();
   miniBoardMode = "score";

@@ -8,16 +8,16 @@
   <meta http-equiv="Expires" content="0">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="app-version" content="20261231dw">
+  <meta name="app-version" content="20261231dx">
   <title>Golf Mate · 스코어카드 &amp; GPS</title>
   <meta name="theme-color" content="#7b1e3a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Golf Mate">
-  <link rel="manifest" href="manifest.json?v=20261231dw">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231dw">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231dw">
+  <link rel="manifest" href="manifest.json?v=20261231dx">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261231dx">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261231dx">
   <script>
     try {
       if (/KAKAOTALK/i.test(navigator.userAgent || "") && window.top === window.self) {
@@ -25,8 +25,8 @@
       }
     } catch (e) { }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=20261231dw">
-  <link rel="stylesheet" href="css/round.css?v=20261231dw">
+  <link rel="stylesheet" href="css/app.css?v=20261231dx">
+  <link rel="stylesheet" href="css/round.css?v=20261231dx">
 </head>
 
 <body>
@@ -471,6 +471,35 @@
       <div class="gg-btns">
         <button type="button" class="gg-btn-sub" onclick="closeNewRoundConfirmModal()">취소</button>
         <button type="button" class="nr-btn-danger" onclick="confirmAndExecuteNewRound()">초기화 진행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draw Tube Reminder Modal (A안: Remind when scores filled in draw mode without draw) -->
+  <div id="drawRemindModal" class="mode-modal-backdrop" style="z-index:10470;"
+    onclick="if(event.target===this) closeDrawRemindModal()">
+    <div class="mode-modal-card gg-card dr-remind-card">
+      <div class="dr-head">
+        <div class="dr-title-wrap">
+          <svg width="14" height="23" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M11 11 C11 4.5, 29 4.5, 29 11 Z" fill="#ffb703" stroke="#9a3412" stroke-width="1.2" />
+            <rect x="6" y="10" width="28" height="6.5" rx="2.2" fill="#ff922b" stroke="#9a3412" stroke-width="1.2" />
+            <path d="M8.5 16.5 H31.5 L30 62.5 C30 65.5, 10 65.5, 10 62.5 Z" fill="#ff7b00" stroke="#9a3412" stroke-width="1.2" />
+            <rect x="11.5" y="17.5" width="3.2" height="44" rx="1.6" fill="rgba(255,255,255,0.36)" />
+            <polygon points="15.5,31 24.5,31 20,41" fill="none" stroke="#111111" stroke-width="2" stroke-linejoin="round" />
+            <rect x="9.6" y="53.5" width="20.8" height="2.6" fill="#111111" />
+            <rect x="9.9" y="57.8" width="20.2" height="2.6" fill="#111111" />
+          </svg>
+          <span class="dr-title" id="drawRemindTitle">뽑기통 미진행 안내</span>
+        </div>
+        <button type="button" class="sc-close-btn" onclick="closeDrawRemindModal()">✕</button>
+      </div>
+      <div class="gg-box dr-remind-box" id="drawRemindMsg">
+        점수는 저장되었습니다. 뽑기통을 뽑으면 이번 홀 승부가 자동 계산됩니다.
+      </div>
+      <div class="gg-btns">
+        <button type="button" class="gg-btn-sub" id="drawRemindSkipBtn" onclick="skipDrawAndProceedNextHole()">그냥 다음 홀</button>
+        <button type="button" class="dr-btn-open" id="drawRemindOpenBtn" onclick="openDrawTubeFromRemindModal()">뽑기통 열기</button>
       </div>
     </div>
   </div>
@@ -1003,7 +1032,7 @@
     <div class="mode-modal-card gg-card" style="border-top:5px solid #1b5e20;">
       <div class="gg-title" style="color:#1b5e20;">📲 Golf Mate 앱 설치</div>
       <div class="pwa-icon-preview-wrap">
-        <img src="icons/icon-192.png?v=20261231dw" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
+        <img src="icons/icon-192.png?v=20261231dx" alt="Golf Mate 앱 아이콘" class="pwa-icon-preview-img">
         <div class="pwa-icon-preview-name">Golf Mate</div>
       </div>
       <div id="pwaGuideAndroidBox" style="display:none;">
@@ -1049,8 +1078,8 @@
   <script src="courses/manifest.js?v=20261229a"></script>
   <script src="CourseData.js?v=20261229a"></script>
   <!-- Standalone Round App & Full GPS/Green Engine -->
-  <script src="js/round-app.js?v=20261231dw"></script>
-  <script src="js/gps-map.js?v=20261231dw"></script>
+  <script src="js/round-app.js?v=20261231dx"></script>
+  <script src="js/gps-map.js?v=20261231dx"></script>
 </body>
 
 </html>
