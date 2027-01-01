@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cx";
+var APP_BUILD_VERSION = "20261231cy";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -5525,6 +5525,9 @@ function renderDrawTubeMarkup(names, drawnSticks) {
   var pars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
   var hIdx = Math.max(0, (Number(currentHole) || 1) - 1);
   var hPar = Number(pars[hIdx]) || 4;
+  var cfg = (typeof ensureGameConfig === "function" && roundState) ? ensureGameConfig(roundState) : null;
+  var jokerInfo = (cfg && JOKER_PRESETS[cfg.jokerPreset]) ? JOKER_PRESETS[cfg.jokerPreset] : JOKER_PRESETS.bogey;
+  var jokerGross = Math.max(1, hPar + jokerInfo.diff);
 
   var rowsHtml = '<div class="dt-stick-list">';
   var prevTeam = "";
@@ -5533,7 +5536,7 @@ function renderDrawTubeMarkup(names, drawnSticks) {
     for (var ti = 0; ti < teamItems.length; ti++) {
       var item = teamItems[ti];
       var meta = DT_STICK_META[item.tip];
-      var badgeTxt = (item.tip === "black" && hasOtherColors) ? (meta.label + " (" + jokerJoinDot + "팀)") : meta.label;
+      var badgeTxt = meta.label;
       var rowCls = "dt-stick-row tip-" + item.tip;
       if (item.tip === "black" && hasOtherColors) {
         rowCls += " join-" + jokerTeamColor;
@@ -5546,7 +5549,11 @@ function renderDrawTubeMarkup(names, drawnSticks) {
       if (roundState && Array.isArray(roundState.players) && roundState.players[item.idx] && Array.isArray(roundState.players[item.idx].scores)) {
         var rawSc = normalizeScoreVal(roundState.players[item.idx].scores[hIdx]);
         if (rawSc !== "") {
-          scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')</span>';
+          if (item.tip === "black") {
+            scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')→<b>(' + jokerGross + ')</b></span>';
+          } else {
+            scoreHtml = '<span class="dt-stick-score">(' + (hPar + rawSc) + ')</span>';
+          }
         }
       }
       rowsHtml += '<div class="' + rowCls + '">' +

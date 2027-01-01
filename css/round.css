@@ -2635,7 +2635,7 @@
   display: inline-flex;
   align-items: baseline;
   min-width: 46px;
-  max-width: 116px;
+  max-width: 136px;
   flex-shrink: 0;
 }
 
@@ -2654,6 +2654,11 @@
   font-weight: 800;
   color: #495057;
   margin-left: 2px;
+}
+
+.dt-stick-score b {
+  color: #212529;
+  font-weight: 900;
 }
 
 .dt-stick-svg {
