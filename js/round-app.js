@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cm";
+var APP_BUILD_VERSION = "20261231cn";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2552,6 +2552,33 @@ function applyPlayerNamesFromModal() {
   var nearCountVal = parseSetupBonusCount("rsNearCountInput");
   var longCountVal = parseSetupBonusCount("rsLongCountInput");
 
+  if (rsGameModeDraft === "skins") {
+    var existingHb = ensureHoleBonuses(roundState);
+    var pCountForHb = newPlayers.length;
+    var nearUsedHoles = [];
+    var longUsedHoles = [];
+    for (var hi = 0; hi < 18; hi++) {
+      if (existingHb[hi] && existingHb[hi].near >= 0 && existingHb[hi].near < pCountForHb) nearUsedHoles.push(hi);
+      if (existingHb[hi] && existingHb[hi].long >= 0 && existingHb[hi].long < pCountForHb) longUsedHoles.push(hi);
+    }
+    var nearTrimHoles = (nearUsedHoles.length > nearCountVal) ? nearUsedHoles.slice(nearCountVal) : [];
+    var longTrimHoles = (longUsedHoles.length > longCountVal) ? longUsedHoles.slice(longCountVal) : [];
+    if (nearTrimHoles.length > 0 || longTrimHoles.length > 0) {
+      var trimMsgs = [];
+      if (nearTrimHoles.length > 0) {
+        trimMsgs.push("니어 초과: " + nearTrimHoles.map(function (hIdx) { return (hIdx + 1) + "H"; }).join(", "));
+      }
+      if (longTrimHoles.length > 0) {
+        trimMsgs.push("롱기 초과: " + longTrimHoles.map(function (hIdx) { return (hIdx + 1) + "H"; }).join(", "));
+      }
+      if (!confirm("설정한 니어/롱기 갯수가 이미 선택된 홀 수보다 적습니다.\n초과된 홀의 선택을 해제하고 적용할까요?\n\n" + trimMsgs.join("\n"))) {
+        return;
+      }
+      nearTrimHoles.forEach(function (hIdx) { existingHb[hIdx].near = -1; });
+      longTrimHoles.forEach(function (hIdx) { existingHb[hIdx].long = -1; });
+    }
+  }
+
   roundState.players = newPlayers;
   ensureHoleBonuses(roundState);
   roundState.gameConfig = {
@@ -3045,10 +3072,13 @@ function toggleHoleBonusWinner(kind, pIdx, holeNumOpt) {
     } else {
       if (prevWinner >= 0 && prevWinner < N) {
         var prevCur = normalizeBetVal(roundState.players[prevWinner].bets[h0]);
-        var prevNum = Math.round((((prevCur === "") ? 0 : prevCur) - amt) * 100) / 100;
-        if (Object.is(prevNum, -0)) prevNum = 0;
-        roundState.players[prevWinner].bets[h0] = prevNum;
-        if (isBkOpenForHole) bkState.drafts[prevWinner] = String(prevNum);
+        if (prevCur !== "") {
+          var prevNum = Math.round((prevCur - amt) * 100) / 100;
+          if (prevNum < 0) prevNum = 0;
+          if (Object.is(prevNum, -0)) prevNum = 0;
+          roundState.players[prevWinner].bets[h0] = prevNum;
+          if (isBkOpenForHole) bkState.drafts[prevWinner] = String(prevNum);
+        }
       }
       if (nextWinner >= 0 && nextWinner < N) {
         var nextCur = normalizeBetVal(roundState.players[nextWinner].bets[h0]);
@@ -3183,6 +3213,11 @@ function clearAllBetPlayers() {
   for (var i = 0; i < roundState.players.length; i++) {
     bkState.drafts[i] = "";
     roundState.players[i].bets[bkState.hole - 1] = "";
+  }
+  var hbClear = ensureHoleBonuses(roundState);
+  if (hbClear[bkState.hole - 1]) {
+    hbClear[bkState.hole - 1].near = -1;
+    hbClear[bkState.hole - 1].long = -1;
   }
   recalcGameBetsIfAuto();
   saveActiveRoundToStorage();
