@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dz";
+var APP_BUILD_VERSION = "20261231ea";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -498,7 +498,7 @@ var JOKER_PRESETS = {
 var TEAM_TYPE_LABELS = {
   mul: "곱하기",
   add: "더하기",
-  fourball: "포볼",
+  fourball: "베스트볼",
   highlow: "하이-로우",
   draw: "뽑기"
 };
@@ -1065,7 +1065,7 @@ function recalcTeamBets(state, dryRun) {
         }
         results.push({
           status: "incomplete",
-          reason: (type === "mul" ? "곱하기" : "더하기") + "는 양 팀 인원이 같아야 합니다 (불균형 팀은 포볼 선택)",
+          reason: (type === "mul" ? "곱하기" : "더하기") + "는 양 팀 인원이 같아야 합니다 (불균형 팀은 베스트볼 선택)",
           effectiveDraw: null,
           carriedDraw: false,
           carryFromHole: 0,
@@ -2839,10 +2839,10 @@ function syncSetupTeamRuleDescHint() {
     highlow: isTeamDraft && (isTwo || isThree || isFourUnbalanced)
   };
   var titleMap = {
-    mul: isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
-    add: isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
+    mul: isThree ? "3명(2:1)은 베스트볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
+    add: isThree ? "3명(2:1)은 베스트볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
     fourball: "",
-    highlow: isTwo ? "하이-로우는 4명(2:2) 전용입니다" : (isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "각 팀 2명씩(2:2) 배정해야 합니다" : ""))
+    highlow: isTwo ? "하이-로우는 4명(2:2) 전용입니다" : (isThree ? "3명(2:1)은 베스트볼만 가능합니다" : (isFourUnbalanced ? "각 팀 2명씩(2:2) 배정해야 합니다" : ""))
   };
   ["mul", "add", "fourball", "highlow"].forEach(function (k) {
     var btn = document.getElementById("rsTeamType_" + k);
@@ -2861,13 +2861,13 @@ function syncSetupTeamRuleDescHint() {
   if (isDrawDraft) {
     descEl.textContent = TEAM_TYPE_DESCS.draw;
   } else if (isTeamDraft && isThree && rsTeamTypeDraft !== "fourball") {
-    warnTxt = "3명(2:1) 팀전은 포볼만 가능합니다.\n'포볼'을 선택하세요.";
+    warnTxt = "3명(2:1) 팀전은 베스트볼만 가능합니다.\n'베스트볼'을 선택하세요.";
     descEl.textContent = warnTxt;
   } else if (isTeamDraft && isTwo && rsTeamTypeDraft === "highlow") {
-    warnTxt = "하이-로우는 4명(2:2) 전용입니다.\n곱하기·더하기·포볼을 선택하세요.";
+    warnTxt = "하이-로우는 4명(2:2) 전용입니다.\n곱하기·더하기·베스트볼을 선택하세요.";
     descEl.textContent = warnTxt;
   } else if (isTeamDraft && isFourUnbalanced && rsTeamTypeDraft !== "fourball") {
-    warnTxt = "3:1 팀전은 '포볼'만 가능합니다.\n2:2로 맞추거나 '포볼'을 선택하세요.";
+    warnTxt = "3:1 팀전은 '베스트볼'만 가능합니다.\n2:2로 맞추거나 '베스트볼'을 선택하세요.";
     descEl.textContent = warnTxt;
   } else {
     descEl.textContent = TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul;
@@ -3300,9 +3300,9 @@ function applyPlayerNamesFromModal() {
     var blueCount = newPlayers.filter(function (p) { return p.team === "blue"; }).length;
     if (rsTeamTypeDraft === "highlow" && (redCount < 2 || blueCount < 2)) {
       if (newPlayers.length === 2) {
-        alert("하이-로우는 각 팀 2명씩(4명, 2:2)일 때만 진행할 수 있습니다.\n2명(1:1) 경기는 곱하기·더하기·포볼 중 선택해 주세요.");
+        alert("하이-로우는 각 팀 2명씩(4명, 2:2)일 때만 진행할 수 있습니다.\n2명(1:1) 경기는 곱하기·더하기·베스트볼 중 선택해 주세요.");
       } else if (newPlayers.length === 3) {
-        alert("3명(2:1) 팀전은 포볼(베스트볼) 방식만 가능합니다.\n경기 방식에서 '포볼'을 선택해 주세요.");
+        alert("3명(2:1) 팀전은 베스트볼 방식만 가능합니다.\n경기 방식에서 '베스트볼'을 선택해 주세요.");
       } else {
         alert("하이-로우는 각 팀 2명씩(2:2) 배정해야 합니다.\nA팀과 B팀에 각각 2명씩 선택해 주세요.");
       }
@@ -3310,9 +3310,9 @@ function applyPlayerNamesFromModal() {
     }
     if ((rsTeamTypeDraft === "mul" || rsTeamTypeDraft === "add") && redCount !== blueCount) {
       if (newPlayers.length === 3) {
-        alert("3명(2:1) 팀전은 포볼(베스트볼) 방식만 가능합니다.\n경기 방식에서 '포볼'을 선택해 주세요.");
+        alert("3명(2:1) 팀전은 베스트볼 방식만 가능합니다.\n경기 방식에서 '베스트볼'을 선택해 주세요.");
       } else {
-        alert((TEAM_TYPE_LABELS[rsTeamTypeDraft] || "해당") + " 방식은 양 팀 인원이 같아야(2:2) 합니다.\n2:2로 배정하거나 '포볼' 방식을 선택해 주세요.");
+        alert((TEAM_TYPE_LABELS[rsTeamTypeDraft] || "해당") + " 방식은 양 팀 인원이 같아야(2:2) 합니다.\n2:2로 배정하거나 '베스트볼' 방식을 선택해 주세요.");
       }
       return;
     }
