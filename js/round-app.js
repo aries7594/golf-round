@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231di";
+var APP_BUILD_VERSION = "20261231dj";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1510,29 +1510,47 @@ function renderHoleHeaderMeta(holeNum) {
 function updateHoleBetBtn(h) {
   if (!roundState) return;
   var holeBetBtn = document.getElementById("holeBetBtn");
-  if (!holeBetBtn) return;
+  var holeBonusBtn = document.getElementById("holeBonusBtn");
+  if (isLiveViewerMode) {
+    if (holeBetBtn) holeBetBtn.style.display = "none";
+    if (holeBonusBtn) holeBonusBtn.style.display = "none";
+    return;
+  }
   var hbIcon = document.getElementById("holeBetBtnIcon");
   var hbText = document.getElementById("holeBetBtnText");
+  var hbBonusText = document.getElementById("holeBonusBtnText");
   var hbCfg = ensureGameConfig(roundState);
   var hbCur = ensureHoleBonuses(roundState)[h - 1];
   var hasHoleBonus = !!(hbCur && (hbCur.near >= 0 || hbCur.long >= 0));
   var hasHoleMemo = Array.isArray(roundState.notes) && String(roundState.notes[h - 1] || "").trim() !== "";
-  var hasHoleBet = hasHoleBonus || hasHoleMemo || roundState.players.some(function (p) {
+  var isNone = (hbCfg.mode === "none");
+  var hasHoleBet = hasHoleMemo || roundState.players.some(function (p) {
     return normalizeBetVal(Array.isArray(p.bets) ? p.bets[h - 1] : "") !== "";
   });
-  if (hbCfg.mode === "none") {
-    var hasHoleBonusOrMemo = hasHoleBonus || hasHoleMemo;
-    if (hbIcon) hbIcon.textContent = "🎯";
-    if (hbText) hbText.textContent = "니어·롱기";
-    holeBetBtn.title = hasHoleBonusOrMemo ? "현재 홀 니어·롱기·메모 수정" : "현재 홀 니어·롱기 입력";
-    holeBetBtn.classList.toggle("has-bet", hasHoleBonusOrMemo);
-    return;
+
+  if (holeBetBtn) {
+    if (isNone) {
+      holeBetBtn.style.display = "none";
+    } else {
+      holeBetBtn.style.display = "inline-flex";
+      var bm = getBetModeDisplayInfo(roundState);
+      if (hbIcon) hbIcon.textContent = bm.icon;
+      if (hbText) hbText.textContent = hasHoleBet ? (bm.name + "수정") : (bm.name + "입력");
+      holeBetBtn.title = "현재 홀 " + bm.name + (hasHoleBet ? " 수정" : " 입력");
+      holeBetBtn.classList.toggle("has-bet", hasHoleBet);
+    }
   }
-  var bm = getBetModeDisplayInfo(roundState);
-  if (hbIcon) hbIcon.textContent = bm.icon;
-  if (hbText) hbText.textContent = hasHoleBet ? (bm.name + "수정") : (bm.name + "입력");
-  holeBetBtn.title = "현재 홀 " + bm.name + (hasHoleBet ? " 수정" : " 입력");
-  holeBetBtn.classList.toggle("has-bet", hasHoleBet);
+
+  if (holeBonusBtn) {
+    var showBonusBtn = (hbCfg.mode === "skins")
+      ? ((hbCfg.nearBonus > 0 && hbCfg.nearCount > 0) || (hbCfg.longBonus > 0 && hbCfg.longCount > 0))
+      : true;
+    holeBonusBtn.style.display = showBonusBtn ? "inline-flex" : "none";
+    if (hbBonusText) hbBonusText.textContent = "니어·롱기";
+    var hasBonusState = isNone ? (hasHoleBonus || hasHoleMemo) : hasHoleBonus;
+    holeBonusBtn.title = hasBonusState ? "현재 홀 니어·롱기 수정" : "현재 홀 니어·롱기 입력";
+    holeBonusBtn.classList.toggle("has-bet", hasBonusState);
+  }
 }
 
 function renderHole(holeNum, scrollMiniSc) {
@@ -1949,7 +1967,11 @@ function openBetResultPopup(holeNum, res) {
     editBtn.textContent = (isScoreSummary && !hasAnyBetHere) ? ("✏️ " + bmPop.name + "입력") : ("✏️ " + bmPop.name + "수정");
   }
 
-  renderBonusBarInto(document.getElementById("brBonusBar"), holeNum);
+  var brBonusEl = document.getElementById("brBonusBar");
+  if (brBonusEl) {
+    brBonusEl.style.display = "none";
+    brBonusEl.innerHTML = "";
+  }
   var brMemoLbl = document.getElementById("brHoleMemoLbl");
   if (brMemoLbl) brMemoLbl.textContent = "📝 " + holeNum + "H 메모";
   var brMemoInp = document.getElementById("brHoleMemoInput");
@@ -3420,7 +3442,8 @@ var bkState = {
   activeIdx: 0,
   drafts: [],
   teamMode: false,
-  teamDrafts: ["", ""]
+  teamDrafts: ["", ""],
+  bonusOnly: false
 };
 
 function ensureNotesArray(state) {
@@ -3575,6 +3598,7 @@ function openBetKeypadModal(startIdx) {
   ensurePlayerArrays(roundState);
   ensureNotesArray(roundState);
   bkState.hole = currentHole;
+  bkState.bonusOnly = (ensureGameConfig(roundState).mode === "none");
   var tGroupsOpen = getHoleTeamGroups(roundState, currentHole - 1);
   if (tGroupsOpen) {
     bkState.teamMode = true;
@@ -3591,6 +3615,20 @@ function openBetKeypadModal(startIdx) {
     var v = normalizeBetVal(p.bets[currentHole - 1]);
     return v === "" ? "" : String(v);
   });
+  var memoInput = document.getElementById("bkHoleMemoInput");
+  if (memoInput) memoInput.value = roundState.notes[bkState.hole - 1] || "";
+  renderBetKeypadModal();
+  var modal = document.getElementById("betKeypadModal");
+  if (modal) modal.style.display = "flex";
+}
+
+function openBonusPickerModal() {
+  if (isLiveViewerMode) return;
+  if (!roundState || !Array.isArray(roundState.players) || roundState.players.length === 0) return;
+  ensurePlayerArrays(roundState);
+  ensureNotesArray(roundState);
+  bkState.hole = currentHole;
+  bkState.bonusOnly = true;
   var memoInput = document.getElementById("bkHoleMemoInput");
   if (memoInput) memoInput.value = roundState.notes[bkState.hole - 1] || "";
   renderBetKeypadModal();
@@ -3766,7 +3804,7 @@ function renderBetKeypadModal() {
     });
   }
 
-  var isBonusOnly = (cfg.mode === "none");
+  var isBonusOnly = !!bkState.bonusOnly || (cfg.mode === "none");
   var bkPars = (typeof getOfficialPars === "function") ? getOfficialPars() : [];
   var bkHPar = Number(bkPars[bkState.hole - 1]) || 4;
   var titleEl = document.getElementById("bkModalTitle");
@@ -3779,12 +3817,13 @@ function renderBetKeypadModal() {
   var closeBtn = document.getElementById("bkCloseBtn");
   var sumEl = document.getElementById("bkHoleSumBadge");
   var rowEl = document.getElementById("bkPlayersRow");
+  var bkBonusEl = document.getElementById("bkBonusBar");
 
   if (memoLblEl) memoLblEl.textContent = "📝 " + bkState.hole + "H 메모";
-  renderBonusBarInto(document.getElementById("bkBonusBar"), bkState.hole);
 
   if (isBonusOnly) {
-    if (titleEl) titleEl.textContent = "🎯 " + bkState.hole + "H (Par " + bkHPar + ") 니어 · 롱기";
+    renderBonusBarInto(bkBonusEl, bkState.hole);
+    if (titleEl) titleEl.textContent = bkState.hole + "H (Par " + bkHPar + ") 니어 · 롱기";
     if (reasonEl) {
       reasonEl.style.display = "none";
       reasonEl.textContent = "";
@@ -3800,6 +3839,11 @@ function renderBetKeypadModal() {
       closeBtn.classList.add("is-confirm-only");
     }
     return;
+  }
+
+  if (bkBonusEl) {
+    bkBonusEl.style.display = "none";
+    bkBonusEl.innerHTML = "";
   }
 
   var tGroups = (!isBonusOnly && cfg.mode === "team") ? getHoleTeamGroups(roundState, bkState.hole - 1) : null;
@@ -5236,11 +5280,13 @@ function applyLiveViewerUiChrome(active) {
   var liveShareBtn = document.getElementById("liveShareBtn");
   var setupBtn = document.getElementById("setupPlayersBtn");
   var betBtn = document.getElementById("holeBetBtn");
+  var bonusBtn = document.getElementById("holeBonusBtn");
   var exitBtn = document.getElementById("exitViewerBtn");
   var banner = document.getElementById("liveViewerBanner");
   if (liveShareBtn) liveShareBtn.style.display = active ? "none" : "";
   if (setupBtn) setupBtn.style.display = active ? "none" : "";
   if (betBtn) betBtn.style.display = active ? "none" : "";
+  if (bonusBtn) bonusBtn.style.display = active ? "none" : "";
   if (exitBtn) exitBtn.style.display = active ? "" : "none";
   if (banner) banner.style.display = active ? "flex" : "none";
 }
