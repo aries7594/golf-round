@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231co";
+var APP_BUILD_VERSION = "20261231cp";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -84,10 +84,10 @@ function ensurePlayerArrays(rs) {
     rs.roundId = makeRoundId();
   }
   var legacyDefaultMap = {
-    "플레이어 1": "A",
-    "플레이어 2": "B",
-    "플레이어 3": "C",
-    "플레이어 4": "D"
+    "플레이어 1": "선수1",
+    "플레이어 2": "선수2",
+    "플레이어 3": "선수3",
+    "플레이어 4": "선수4"
   };
   rs.players.forEach(function (p) {
     if (p && typeof p.name === "string" && legacyDefaultMap[p.name]) {
@@ -882,15 +882,6 @@ function loadActiveRoundFromStorage() {
     }
     ensurePlayerArrays(parsed);
     ensureGameConfig(parsed);
-    var legacyNames = ["A", "B", "C", "D"];
-    var newDefaultNames = ["선수1", "선수2", "선수3", "선수4"];
-    if (parsed.players.length <= 4 && parsed.players.every(function (p, idx) {
-      return p && p.name === legacyNames[idx];
-    })) {
-      parsed.players.forEach(function (p, idx) {
-        p.name = newDefaultNames[idx];
-      });
-    }
     return parsed;
   } catch (e) {
     return null;
