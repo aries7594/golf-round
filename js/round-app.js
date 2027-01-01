@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231ea";
+var APP_BUILD_VERSION = "20261231eb";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -506,7 +506,7 @@ var TEAM_TYPE_LABELS = {
 var TEAM_TYPE_DESCS = {
   mul: "팀 타수 곱으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, A팀 승)",
   add: "팀 타수 합으로 홀별 승부(A팀: 4,6점, B팀: 5,5점, 비김)",
-  fourball: "팀 내 더 잘 친 사람 1명의 스코어로 홀별 승부",
+  fourball: "팀 내 더 잘 친 사람 1명의 스코어로 홀별 승부. 2:1, 3:1 승부도 가능.",
   highlow: "매 홀 팀 내 최저타(잘 친 사람)끼리 1점 + 최고타(못 친 사람)끼리 1점으로 총 2점 승부",
   draw: "매 홀 뽑기통으로 2:2 팀을 랜덤 결성해 승부 (이월 ON 시 팀 유지)"
 };
