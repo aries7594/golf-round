@@ -3032,68 +3032,10 @@
   line-height: 1.15;
 }
 
-#scorecardModal {
-  padding: 10px 8px;
-}
-
-#scorecardModal .sc-modal-card {
-  padding: 12px 8px;
-}
-
 .sc-table.is-team-bet .sc-col-name {
-  width: 66px;
-  padding: 4px 3px;
-  line-height: 1.18;
-}
-
-.sc-table.is-team-bet .sc-col-sum {
-  width: 44px;
-  padding: 4px 2px;
-}
-
-.mini-sc-table.is-team-bet thead th,
-.sc-table.is-team-bet thead th {
-  vertical-align: top;
-  padding-top: 4px;
-  padding-bottom: 3px;
-}
-
-.mini-sc-table.is-team-bet thead th {
-  height: 36px;
-}
-
-.sc-table.is-team-bet thead th {
-  height: 34px;
-}
-
-.msc-mult-tag,
-.sc-mult-tag {
-  display: block;
-  margin: 1px auto 0;
-  width: fit-content;
-  border-radius: 999px;
-  background: #e11d48;
-  color: #ffffff;
-  font-weight: 900;
-  line-height: 1.25;
-}
-
-.msc-mult-tag {
-  padding: 0 4px;
-  font-size: 9.5px;
-  letter-spacing: -0.2px;
-}
-
-.sc-mult-tag {
-  padding: 0 2px;
-  font-size: 7.5px;
-  letter-spacing: -0.4px;
-}
-
-#miniScorecardWrap.mode-bet .mini-sc-table th.msc-cur-hole .msc-mult-tag {
-  background: #be123c;
-  color: #ffffff;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  width: 82px;
+  padding: 4px 5px;
+  line-height: 1.2;
 }
 
 .msc-team-lbl,
