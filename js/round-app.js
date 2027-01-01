@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231df";
+var APP_BUILD_VERSION = "20261231dg";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -190,6 +190,13 @@ function getGameBetUnitSuffix(state) {
   if (cfg.mode === "skins") return "불";
   if (cfg.mode === "team") return "점";
   return "";
+}
+
+function getBetModeDisplayInfo(state) {
+  var m = state ? ensureGameConfig(state).mode : "none";
+  if (m === "team") return { name: "팀전", icon: "👥", sumLabel: "팀전합" };
+  if (m === "skins") return { name: "스킨스", icon: "🏆", sumLabel: "스킨스합" };
+  return { name: "내기", icon: "💰", sumLabel: "내기합" };
 }
 
 function isFixedTeamDisplayActive(state) {
@@ -1521,9 +1528,10 @@ function updateHoleBetBtn(h) {
     holeBetBtn.classList.toggle("has-bet", hasHoleBonusOrMemo);
     return;
   }
-  if (hbIcon) hbIcon.textContent = "💰";
-  if (hbText) hbText.textContent = hasHoleBet ? "내기수정" : "내기입력";
-  holeBetBtn.title = hasHoleBet ? "현재 홀 내기 수정" : "현재 홀 내기 입력";
+  var bm = getBetModeDisplayInfo(roundState);
+  if (hbIcon) hbIcon.textContent = bm.icon;
+  if (hbText) hbText.textContent = hasHoleBet ? (bm.name + "수정") : (bm.name + "입력");
+  holeBetBtn.title = "현재 홀 " + bm.name + (hasHoleBet ? " 수정" : " 입력");
   holeBetBtn.classList.toggle("has-bet", hasHoleBet);
 }
 
@@ -1937,7 +1945,8 @@ function openBetResultPopup(holeNum, res) {
     var hasAnyBetHere = isScoreSummary && roundState.players.some(function (p) {
       return normalizeBetVal(Array.isArray(p.bets) ? p.bets[hIdx] : "") !== "";
     });
-    editBtn.textContent = (isScoreSummary && !hasAnyBetHere) ? "✏️ 내기입력" : "✏️ 내기수정";
+    var bmPop = getBetModeDisplayInfo(roundState);
+    editBtn.textContent = (isScoreSummary && !hasAnyBetHere) ? ("✏️ " + bmPop.name + "입력") : ("✏️ " + bmPop.name + "수정");
   }
 
   renderBonusBarInto(document.getElementById("brBonusBar"), holeNum);
@@ -2051,9 +2060,12 @@ function renderMiniScorecard(scrollToActive) {
   if (wrapEl) {
     wrapEl.className = "mini-sc-wrap " + (isBet ? "mode-bet" : "mode-score");
   }
+  var bmMsc = getBetModeDisplayInfo(roundState);
+  var miniModeBetBtnEl = document.getElementById("miniModeBetBtn");
+  if (miniModeBetBtnEl) miniModeBetBtnEl.textContent = bmMsc.icon + " " + bmMsc.name + " 보기";
   var openTab = isBet ? "bet" : "score";
-  var nameLabel = useTeamBetBoard ? "💰 팀" : (isBet ? "💰 내기" : "⛳ 스코어");
-  var sumLabel = isBet ? "내기합" : "총점";
+  var nameLabel = useTeamBetBoard ? (bmMsc.icon + " 팀") : (isBet ? (bmMsc.icon + " " + bmMsc.name) : "⛳ 스코어");
+  var sumLabel = isBet ? bmMsc.sumLabel : "총점";
 
   var html = '<table class="mini-sc-table' + (useTeamBetBoard ? ' is-team-bet' : '') + '"><thead><tr>' +
     '<th class="msc-col-name" onclick="openScorecardModal(\'' + openTab + '\')">' + nameLabel + '</th>';
@@ -3803,8 +3815,9 @@ function renderBetKeypadModal() {
 
   var scoreSummary = buildScoreSummaryResult(bkState.hole);
 
+  var bmBk = getBetModeDisplayInfo(roundState);
   if (titleEl) {
-    titleEl.textContent = "💰 " + bkState.hole + "H (Par " + bkHPar + ") 내기 입력";
+    titleEl.textContent = bmBk.icon + " " + bkState.hole + "H (Par " + bkHPar + ") " + bmBk.name + " 입력";
   }
   if (sumEl) sumEl.style.display = "";
   if (rowEl) rowEl.style.display = "";
@@ -4129,8 +4142,11 @@ function buildHalfTableHtml(startHole, endHole, sumLabel) {
 function renderScorecardModalBody() {
   if (!roundState) return;
   var isBet = (scModalTab === "bet");
+  var bmSc = getBetModeDisplayInfo(roundState);
+  var betBtnElTop = document.getElementById("scTabBetBtn");
+  if (betBtnElTop) betBtnElTop.textContent = bmSc.icon + " " + bmSc.name + " 기록표";
   var titleEl = document.getElementById("scorecardModalTitle");
-  if (titleEl) titleEl.textContent = isBet ? "💰 내기 기록표" : "📋 전체 스코어카드";
+  if (titleEl) titleEl.textContent = isBet ? (bmSc.icon + " " + bmSc.name + " 기록표") : "📋 전체 스코어카드";
 
   var metaEl = document.getElementById("scorecardCourseMeta");
   if (metaEl) {
@@ -4145,9 +4161,9 @@ function renderScorecardModalBody() {
   var bodyHtml = "";
   if (isBet) {
     bodyHtml =
-      '<div class="sc-section-label">[전반 OUT (1H ~ 9H) 내기 기록]</div>' +
+      '<div class="sc-section-label">[전반 OUT (1H ~ 9H) ' + bmSc.name + ' 기록]</div>' +
       buildBetHalfTableHtml(1, 9, "OUT") +
-      '<div class="sc-section-label">[후반 IN (10H ~ 18H) 내기 기록]</div>' +
+      '<div class="sc-section-label">[후반 IN (10H ~ 18H) ' + bmSc.name + ' 기록]</div>' +
       buildBetHalfTableHtml(10, 18, "IN") +
       '<div class="sc-section-label">[최종 누적 합계]</div>';
     var scCfg = ensureGameConfig(roundState);
@@ -4565,7 +4581,8 @@ function generateBetCardCanvas() {
   ctx.font = "800 36px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("💰 " + (roundState.courseName || "Golf Round") + " · 내기 기록표", pad, 48);
+  var bmCard = getBetModeDisplayInfo(roundState);
+  ctx.fillText(bmCard.icon + " " + (roundState.courseName || "Golf Round") + " · " + bmCard.name + " 기록표", pad, 48);
 
   ctx.fillStyle = "rgba(255,255,255,0.88)";
   ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
@@ -4888,7 +4905,7 @@ function downloadScorecardImage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    var label = (scModalTab === "bet") ? "내기 기록표" : "스코어카드";
+    var label = (scModalTab === "bet") ? (getBetModeDisplayInfo(roundState).name + " 기록표") : "스코어카드";
     showToast("💾 " + label + " 이미지(PNG)가 저장되었습니다!", 2600);
   } catch (e) {
     showToast("⚠️ 이미지 저장 중 오류가 발생했습니다.", 2600);
@@ -4909,7 +4926,7 @@ function shareScorecardImage() {
       }
       var filename = getScorecardPngFilename();
       var file = new File([blob], filename, { type: "image/png" });
-      var label = (scModalTab === "bet") ? "내기 기록표" : "스코어카드";
+      var label = (scModalTab === "bet") ? (getBetModeDisplayInfo(roundState).name + " 기록표") : "스코어카드";
       if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
         navigator.share({
           title: (roundState.courseName || "Golf Round") + " " + label,
