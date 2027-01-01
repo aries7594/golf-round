@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dg";
+var APP_BUILD_VERSION = "20261231dh";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -5695,7 +5695,6 @@ function triggerDeferredPwaInstall() {
   deferredPwaPrompt.userChoice.then(function (choice) {
     if (choice && choice.outcome === "accepted") {
       closePwaInstallModal();
-      dismissPwaInstallBar();
       showToast("✅ 설치 완료! 앱 목록에서 Golf Round 아이콘을 찾아보세요.", 4200);
     }
     deferredPwaPrompt = null;
@@ -5753,12 +5752,9 @@ function initPwaInstallSupport() {
   window.addEventListener("appinstalled", function () {
     deferredPwaPrompt = null;
     closePwaInstallModal();
-    dismissPwaInstallBar();
   });
 
-  if (isIosSafariBrowser()) {
-    showPwaInstallBar("설치");
-  }
+  showPwaInstallBar("설치");
 }
 
 /* ============================================================================
