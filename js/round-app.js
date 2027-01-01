@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cs";
+var APP_BUILD_VERSION = "20261231ct";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2306,6 +2306,9 @@ function populateSetupFormFromState() {
   var isFreshDefaults = (landingScreenMode === "start" && !hasAnyRoundInput(roundState) &&
     Array.isArray(roundState.players) && roundState.players.length === 4 &&
     roundState.players.every(function (p, idx) { return p && p.name === ("선수" + (idx + 1)); }));
+  var hasAnySavedHdcp = Array.isArray(roundState.players) && roundState.players.some(function (p) {
+    return p && Math.round(Number(p.hdcp) || 0) > 0;
+  });
   for (var i = 0; i < 4; i++) {
     var inp = document.getElementById("rsPlayerInput_" + i);
     if (inp) {
@@ -2314,8 +2317,9 @@ function populateSetupFormFromState() {
     }
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
     if (hInp) {
-      var hv = (roundState.players[i] && Number(roundState.players[i].hdcp)) ? Math.round(Number(roundState.players[i].hdcp)) : 0;
-      hInp.value = hv > 0 ? String(hv) : "";
+      var hasPlayer = !!(roundState.players[i]);
+      var hv = (hasPlayer && Number(roundState.players[i].hdcp)) ? Math.round(Number(roundState.players[i].hdcp)) : 0;
+      hInp.value = hv > 0 ? String(hv) : ((hasPlayer && !isFreshDefaults && hasAnySavedHdcp) ? "0" : "");
     }
     rsTeamDrafts[i] = (roundState.players[i] && (roundState.players[i].team === "red" || roundState.players[i].team === "blue"))
       ? roundState.players[i].team
@@ -2639,8 +2643,10 @@ function openHdcpKeypadModal(startIdx) {
   hkState.activeIdx = (typeof startIdx === "number" && startIdx >= 0 && startIdx < 4) ? startIdx : 0;
   hkState.drafts = [0, 1, 2, 3].map(function (i) {
     var inp = document.getElementById("rsPlayerHdcp_" + i);
-    var n = inp ? Math.round(Number(inp.value) || 0) : 0;
-    if (!isFinite(n) || n <= 0) return "";
+    var raw = inp ? String(inp.value || "").trim() : "";
+    if (raw === "") return "";
+    var n = Math.round(Number(raw));
+    if (!isFinite(n) || n < 0) return "";
     return String(Math.min(18, n));
   });
   renderHdcpKeypadModal();
@@ -2662,9 +2668,13 @@ function selectHdcpKeypadPlayer(idx) {
 function syncHdcpDraftToInput(idx) {
   var inp = document.getElementById("rsPlayerHdcp_" + idx);
   if (!inp) return;
-  var d = hkState.drafts[idx] || "";
-  var n = Math.round(Number(d) || 0);
-  inp.value = (isFinite(n) && n > 0) ? String(Math.min(18, n)) : "";
+  var d = String(hkState.drafts[idx] || "").trim();
+  if (d === "") {
+    inp.value = "";
+  } else {
+    var n = Math.round(Number(d));
+    inp.value = (isFinite(n) && n >= 0) ? String(Math.min(18, n)) : "";
+  }
   updateSetupHdcpHolesPreview();
 }
 
@@ -2741,7 +2751,7 @@ function renderHdcpKeypadModal() {
     var activeIdxs = [];
     for (var k = 0; k < 4; k++) {
       var nInp = document.getElementById("rsPlayerInput_" + k);
-      if ((nInp && nInp.value.trim() !== "") || vals[k] > 0) activeIdxs.push(k);
+      if ((nInp && nInp.value.trim() !== "") || vals[k] > 0 || hkState.drafts[k] !== "") activeIdxs.push(k);
     }
     var group = activeIdxs.length >= 2 ? activeIdxs : [0, 1, 2, 3];
     var maxH = 0;
