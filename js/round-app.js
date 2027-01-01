@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231dy";
+var APP_BUILD_VERSION = "20261231dz";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var FREQUENT_PLAYERS_KEY = "golf_round_frequent_players_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
@@ -1059,6 +1059,20 @@ function recalcTeamBets(state, dryRun) {
         carryBefore: carryBeforeHole
       });
     } else {
+      if (type !== "draw" && type !== "fourball" && teamA.length !== teamB.length) {
+        if (!dryRun) {
+          for (var ub0 = 0; ub0 < N; ub0++) state.players[ub0].bets[h] = "";
+        }
+        results.push({
+          status: "incomplete",
+          reason: (type === "mul" ? "곱하기" : "더하기") + "는 양 팀 인원이 같아야 합니다 (불균형 팀은 포볼 선택)",
+          effectiveDraw: null,
+          carriedDraw: false,
+          carryFromHole: 0,
+          carryBefore: carryBeforeHole
+        });
+        continue;
+      }
       var scoreA, scoreB;
       var isMul = (type === "mul" || (type === "draw" && cfg.drawCalc === "mul"));
       var op = isMul ? "×" : "+";
@@ -1079,9 +1093,9 @@ function recalcTeamBets(state, dryRun) {
         teamA.forEach(function (x) { if (netMap[x] < netMap[fbAIdx]) fbAIdx = x; });
         var fbBIdx = teamB[0];
         teamB.forEach(function (x) { if (netMap[x] < netMap[fbBIdx]) fbBIdx = x; });
-        matchupText = (teamA.length === 1 && teamB.length === 1)
-          ? ("🔴 A팀 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 " + fmtTStroke(fbBIdx))
-          : ("🔴 A팀 최저 " + fmtTStroke(fbAIdx) + " vs 🔵 B팀 최저 " + fmtTStroke(fbBIdx));
+        var fbALbl = (teamA.length > 1 ? "최저 " : "") + fmtTStroke(fbAIdx);
+        var fbBLbl = (teamB.length > 1 ? "최저 " : "") + fmtTStroke(fbBIdx);
+        matchupText = "🔴 A팀 " + fbALbl + " vs 🔵 B팀 " + fbBLbl;
       } else if (type === "draw") {
         var rParts = teamA.map(function (x) { return state.players[x].name + fmtTStroke(x); });
         var gParts = teamB.map(function (x) { return state.players[x].name + fmtTStroke(x); });
@@ -2786,38 +2800,79 @@ function updateSkinsTotalPreview() {
   syncSetupTeamRuleDescHint();
 }
 
-function getSetupNamedPlayerCount() {
+function getSetupTeamSummary() {
   var isEditModePreview = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
-  var cnt = 0;
+  var total = 0;
+  var red = 0;
+  var blue = 0;
+  var allAssigned = true;
   for (var i = 0; i < 4; i++) {
     var pInp = document.getElementById("rsPlayerInput_" + i);
     var pNm = pInp ? pInp.value.trim() : "";
-    if (pNm !== "") cnt++;
-    else if (isEditModePreview && roundState && Array.isArray(roundState.players) && roundState.players[i]) cnt++;
+    var active = (pNm !== "") || (isEditModePreview && roundState && Array.isArray(roundState.players) && roundState.players[i]);
+    if (!active) continue;
+    total++;
+    if (rsTeamDrafts[i] === "red") red++;
+    else if (rsTeamDrafts[i] === "blue") blue++;
+    else allAssigned = false;
   }
-  return cnt;
+  return { total: total, red: red, blue: blue, allAssigned: allAssigned };
+}
+
+function getSetupNamedPlayerCount() {
+  return getSetupTeamSummary().total;
 }
 
 function syncSetupTeamRuleDescHint() {
   var descEl = document.getElementById("rsTeamRuleDesc");
   var isDrawDraft = (rsGameModeDraft === "draw");
   var isTeamDraft = (rsGameModeDraft === "team");
-  var namedCnt = getSetupNamedPlayerCount();
-  var hlBtn = document.getElementById("rsTeamType_highlow");
-  var hlUnavailable = (isTeamDraft && namedCnt === 2);
-  if (hlBtn) {
-    hlBtn.classList.toggle("is-unavailable", hlUnavailable);
-    hlBtn.setAttribute("aria-disabled", hlUnavailable ? "true" : "false");
-    hlBtn.title = hlUnavailable ? "하이-로우는 4명(2:2) 전용입니다" : "";
+  var summary = getSetupTeamSummary();
+  var isTwo = (summary.total === 2);
+  var isThree = (summary.total === 3);
+  var isFourUnbalanced = (summary.total === 4 && summary.allAssigned && summary.red > 0 && summary.blue > 0 && summary.red !== summary.blue);
+
+  var unavailMap = {
+    mul: isTeamDraft && (isThree || isFourUnbalanced),
+    add: isTeamDraft && (isThree || isFourUnbalanced),
+    fourball: false,
+    highlow: isTeamDraft && (isTwo || isThree || isFourUnbalanced)
+  };
+  var titleMap = {
+    mul: isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
+    add: isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "양 팀 인원이 같아야(2:2) 가능합니다" : ""),
+    fourball: "",
+    highlow: isTwo ? "하이-로우는 4명(2:2) 전용입니다" : (isThree ? "3명(2:1)은 포볼만 가능합니다" : (isFourUnbalanced ? "각 팀 2명씩(2:2) 배정해야 합니다" : ""))
+  };
+  ["mul", "add", "fourball", "highlow"].forEach(function (k) {
+    var btn = document.getElementById("rsTeamType_" + k);
+    if (!btn) return;
+    btn.classList.toggle("is-unavailable", !!unavailMap[k]);
+    btn.setAttribute("aria-disabled", unavailMap[k] ? "true" : "false");
+    btn.title = titleMap[k] || "";
+  });
+  var fbBtn = document.getElementById("rsTeamType_fourball");
+  if (fbBtn) {
+    fbBtn.classList.toggle("is-recommended", isTeamDraft && (isThree || isFourUnbalanced) && rsTeamTypeDraft !== "fourball");
   }
+
   if (!descEl) return;
+  var warnTxt = "";
   if (isDrawDraft) {
     descEl.textContent = TEAM_TYPE_DESCS.draw;
-  } else if (hlUnavailable && rsTeamTypeDraft === "highlow") {
-    descEl.textContent = "하이-로우는 4명(2:2) 전용입니다. 2명(1:1)은 곱하기·더하기·포볼을 선택하세요.";
+  } else if (isTeamDraft && isThree && rsTeamTypeDraft !== "fourball") {
+    warnTxt = "3명(2:1) 팀전은 포볼만 가능합니다.\n'포볼'을 선택하세요.";
+    descEl.textContent = warnTxt;
+  } else if (isTeamDraft && isTwo && rsTeamTypeDraft === "highlow") {
+    warnTxt = "하이-로우는 4명(2:2) 전용입니다.\n곱하기·더하기·포볼을 선택하세요.";
+    descEl.textContent = warnTxt;
+  } else if (isTeamDraft && isFourUnbalanced && rsTeamTypeDraft !== "fourball") {
+    warnTxt = "3:1 팀전은 '포볼'만 가능합니다.\n2:2로 맞추거나 '포볼'을 선택하세요.";
+    descEl.textContent = warnTxt;
   } else {
     descEl.textContent = TEAM_TYPE_DESCS[rsTeamTypeDraft] || TEAM_TYPE_DESCS.mul;
   }
+  descEl.classList.toggle("is-warn", warnTxt !== "");
 }
 
 function updateSetupHdcpHolesPreview() {
@@ -2970,6 +3025,7 @@ function toggleSetupPlayerTeam(idx, team) {
   if (idx < 0 || idx > 3) return;
   rsTeamDrafts[idx] = (rsTeamDrafts[idx] === team) ? "" : team;
   syncSetupTeamButtons();
+  syncSetupTeamRuleDescHint();
 }
 
 function hasAnyRoundInput(rs) {
@@ -3195,8 +3251,8 @@ function applyPlayerNamesFromModal() {
     alert("뽑기는 4명일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
-  if (rsGameModeDraft === "team" && newPlayers.length !== 2 && newPlayers.length !== 4) {
-    alert("팀전은 2명(1:1) 또는 4명(2:2)일 때만 시작할 수 있습니다.\n" + newPlayers.length + "명 경기는 '직접입력'으로 시작해 주세요.");
+  if (rsGameModeDraft === "team" && newPlayers.length < 2) {
+    alert("팀전은 2명 이상일 때만 시작할 수 있습니다.\n1명 경기는 '직접입력'으로 시작해 주세요.");
     return;
   }
 
@@ -3245,8 +3301,18 @@ function applyPlayerNamesFromModal() {
     if (rsTeamTypeDraft === "highlow" && (redCount < 2 || blueCount < 2)) {
       if (newPlayers.length === 2) {
         alert("하이-로우는 각 팀 2명씩(4명, 2:2)일 때만 진행할 수 있습니다.\n2명(1:1) 경기는 곱하기·더하기·포볼 중 선택해 주세요.");
+      } else if (newPlayers.length === 3) {
+        alert("3명(2:1) 팀전은 포볼(베스트볼) 방식만 가능합니다.\n경기 방식에서 '포볼'을 선택해 주세요.");
       } else {
         alert("하이-로우는 각 팀 2명씩(2:2) 배정해야 합니다.\nA팀과 B팀에 각각 2명씩 선택해 주세요.");
+      }
+      return;
+    }
+    if ((rsTeamTypeDraft === "mul" || rsTeamTypeDraft === "add") && redCount !== blueCount) {
+      if (newPlayers.length === 3) {
+        alert("3명(2:1) 팀전은 포볼(베스트볼) 방식만 가능합니다.\n경기 방식에서 '포볼'을 선택해 주세요.");
+      } else {
+        alert((TEAM_TYPE_LABELS[rsTeamTypeDraft] || "해당") + " 방식은 양 팀 인원이 같아야(2:2) 합니다.\n2:2로 배정하거나 '포볼' 방식을 선택해 주세요.");
       }
       return;
     }
@@ -5309,7 +5375,7 @@ function generateBetCardCanvas() {
         ctx.fillText(tr.dot + " " + tr.label, pad + 16, y + rowH * 0.34);
         ctx.fillStyle = "#495057";
         ctx.font = "700 17px -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif";
-        ctx.fillText(tr.memberNames.join(" · "), pad + 16, y + rowH * 0.72);
+        ctx.fillText(tr.memberNames.join(" · "), pad + 16, y + rowH * 0.72, nameColW - 28);
 
         var halfSum = 0;
         var filled = 0;

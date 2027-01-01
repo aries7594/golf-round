@@ -1146,6 +1146,31 @@
   border-style: dashed;
 }
 
+.rs-team-type-btn.active.is-unavailable {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  border-bottom-color: #64748b;
+  color: #64748b;
+  opacity: 0.72;
+}
+
+.rs-team-type-btn.is-recommended {
+  border-color: #2563eb;
+  border-bottom-color: #1d4ed8;
+  background: #eff6ff;
+  color: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.rs-team-rule-desc.is-warn {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+  font-weight: 800;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
 .rs-team-type-btn:active {
   transform: translateY(1px);
   box-shadow: none;
