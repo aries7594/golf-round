@@ -2,7 +2,7 @@
  * [round-app.js] Standalone 4-Player Golf Scorecard & GPS Nearest Course App
  * ============================================================================ */
 
-var APP_BUILD_VERSION = "20261231cr";
+var APP_BUILD_VERSION = "20261231cs";
 var ROUND_STORAGE_KEY = "golf_round_active_v1";
 var DEFAULT_FALLBACK_COURSE_KEY = "baylands";
 var FIREBASE_RTDB_URL = "https://golf-round-c775b-default-rtdb.firebaseio.com";
@@ -2112,10 +2112,16 @@ function updateSkinsTotalPreview() {
   var nearCnt = parseSetupBonusCount("rsNearCountInput");
   var longCnt = parseSetupBonusCount("rsLongCountInput");
 
+  var isEditModePreview = (typeof landingScreenMode !== "undefined" && landingScreenMode === "edit");
   var activePlayers = 0;
   for (var i = 0; i < 4; i++) {
     var pInp = document.getElementById("rsPlayerInput_" + i);
-    if (pInp && pInp.value.trim() !== "") activePlayers++;
+    var pNm = pInp ? pInp.value.trim() : "";
+    if (pNm !== "") {
+      activePlayers++;
+    } else if (isEditModePreview && roundState && Array.isArray(roundState.players) && roundState.players[i]) {
+      activePlayers++;
+    }
   }
   var N = activePlayers > 0 ? activePlayers : 4;
 
@@ -2129,7 +2135,7 @@ function updateSkinsTotalPreview() {
   var perEl = document.getElementById("rsSkinsPerPlayerVal");
   var formulaEl = document.getElementById("rsSkinsTotalFormula");
   if (totalEl) totalEl.textContent = formatPotNum(totalPot) + "불";
-  if (perEl) perEl.textContent = "1인 " + formatPotNum(perPlayer) + "불 (" + N + "명)";
+  if (perEl) perEl.textContent = "1인 " + formatPotNum(perPlayer) + "불 (" + (activePlayers > 0 ? (N + "명") : "4명 기준") + ")";
   if (formulaEl) {
     formulaEl.textContent =
       "18홀(" + formatPotNum(holesPot) + "불) + 니어(" + formatPotNum(nearAmt) + "불×" + nearCnt + ") + 롱기(" + formatPotNum(longAmt) + "불×" + longCnt + ")";
@@ -2167,14 +2173,6 @@ function updateSetupHdcpHolesPreview() {
     var hv = hInp ? Math.max(0, Math.min(18, Math.round(Number(hInp.value) || 0))) : 0;
     players.push({ name: nm, hdcp: hv });
   }
-  if (players.length === 0) {
-    for (var j = 0; j < 4; j++) {
-      var dhInp = document.getElementById("rsPlayerHdcp_" + j);
-      var dhv = dhInp ? Math.max(0, Math.min(18, Math.round(Number(dhInp.value) || 0))) : 0;
-      players.push({ name: "선수" + (j + 1), hdcp: dhv });
-    }
-  }
-
   var maxH = 0;
   players.forEach(function (pl) {
     if (pl.hdcp > maxH) maxH = pl.hdcp;
@@ -2305,11 +2303,14 @@ function populateSetupFormFromState() {
   if (!roundState) return;
   ensurePlayerArrays(roundState);
   var cfg = ensureGameConfig(roundState);
+  var isFreshDefaults = (landingScreenMode === "start" && !hasAnyRoundInput(roundState) &&
+    Array.isArray(roundState.players) && roundState.players.length === 4 &&
+    roundState.players.every(function (p, idx) { return p && p.name === ("선수" + (idx + 1)); }));
   for (var i = 0; i < 4; i++) {
     var inp = document.getElementById("rsPlayerInput_" + i);
     if (inp) {
       var nm = (roundState.players[i] && roundState.players[i].name) ? roundState.players[i].name : "";
-      inp.value = (nm === ("선수" + (i + 1))) ? "" : nm;
+      inp.value = isFreshDefaults ? "" : nm;
     }
     var hInp = document.getElementById("rsPlayerHdcp_" + i);
     if (hInp) {
@@ -2461,18 +2462,10 @@ function applyPlayerNamesFromModal() {
     newPlayers.push({ name: name, team: teamVal, hdcp: hdcpVal, scores: existingScores, bets: existingBets });
   }
   if (newPlayers.length === 0) {
-    for (var j = 0; j < 4; j++) {
-      var dScores = (roundState.players[j] && Array.isArray(roundState.players[j].scores))
-        ? roundState.players[j].scores.slice()
-        : new Array(18).fill("");
-      var dBets = (roundState.players[j] && Array.isArray(roundState.players[j].bets))
-        ? roundState.players[j].bets.slice()
-        : new Array(18).fill("");
-      var dTeam = (rsTeamDrafts[j] === "red" || rsTeamDrafts[j] === "blue") ? rsTeamDrafts[j] : "";
-      var dhInp = document.getElementById("rsPlayerHdcp_" + j);
-      var dHdcp = dhInp ? Math.max(0, Math.min(18, Math.round(Number(dhInp.value) || 0))) : 0;
-      newPlayers.push({ name: "선수" + (j + 1), team: dTeam, hdcp: dHdcp, scores: dScores, bets: dBets });
-    }
+    alert("플레이어 이름을 1명 이상 입력해 주세요.");
+    var firstInp = document.getElementById("rsPlayerInput_0");
+    if (firstInp) firstInp.focus();
+    return;
   }
 
   if (rsGameModeDraft === "skins" && newPlayers.length < 2) {
